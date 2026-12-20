@@ -36,6 +36,18 @@ const en = {
   formFilesTooBig: "Each file must be 10 MB or smaller.",
   formUploadFailed: "A file could not be uploaded. Please try again.",
   formRemoveFile: "Remove",
+  listTitle: "Requests",
+  listRefresh: "Refresh",
+  listRefreshing: "Refreshing…",
+  listLoading: "Loading requests…",
+  listEmpty: "No requests yet.",
+  listFailed: "Could not load the requests. Try Refresh.",
+  listCrewNote: "Note from the night crew:",
+  statusNew: "New",
+  statusTriaged: "Triaged",
+  statusInProgress: "In progress",
+  statusDone: "Done",
+  statusNeedsYou: "Needs you",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -77,6 +89,18 @@ const zh: Messages = {
   formFilesTooBig: "每个文件不能超过 10 MB。",
   formUploadFailed: "有文件上传失败，请重试。",
   formRemoveFile: "移除",
+  listTitle: "请求列表",
+  listRefresh: "刷新",
+  listRefreshing: "正在刷新…",
+  listLoading: "正在加载请求…",
+  listEmpty: "还没有请求。",
+  listFailed: "无法加载请求列表，请点“刷新”重试。",
+  listCrewNote: "夜班留言：",
+  statusNew: "新",
+  statusTriaged: "已分类",
+  statusInProgress: "处理中",
+  statusDone: "已完成",
+  statusNeedsYou: "需要你处理",
 };
 
 export const dictionary = { en, zh } satisfies Record<string, Messages>;

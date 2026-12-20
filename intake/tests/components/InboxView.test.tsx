@@ -1,0 +1,160 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { InboxView } from "@/components/InboxView";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
+import type { IntakeRequest } from "@/lib/types";
+
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+const first: IntakeRequest = {
+  id: "r1",
+  createdAt: "2026-12-20T10:00:00Z",
+  updatedAt: "2026-12-20T10:00:00Z",
+  sender: "Ada",
+  text: "Fix the login button",
+  language: "en",
+  status: "needs_you",
+  statusNote: "Which browser?",
+  attachments: [
+    {
+      id: "a1",
+      fileName: "shot.png",
+      kind: "image",
+      mimeType: "image/png",
+      sizeBytes: 2048,
+      storagePath: "requests/r1/a1-shot.png",
+    },
+  ],
+};
+const second: IntakeRequest = {
+  ...first,
+  id: "r2",
+  status: "done",
+  text: "Add CSV export",
+  statusNote: undefined,
+  attachments: [],
+};
+
+function listResponse(requests: IntakeRequest[]) {
+  return Response.json({ requests });
+}
+
+function renderInbox() {
+  render(
+    <LanguageProvider>
+      <LanguageSwitch />
+      <InboxView />
+    </LanguageProvider>,
+  );
+}
+
+function list() {
+  return within(screen.getByRole("region", { name: "Requests" }));
+}
+
+beforeEach(() => {
+  router.replace.mockReset();
+  vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+  window.localStorage.setItem(SENDER_NAME_STORAGE_KEY, "Ada");
+});
+
+describe("InboxView request list", () => {
+  it("shows each request with its status, crew note and download links", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([first, second])));
+    renderInbox();
+
+    expect(list().getByText("Loading requests…")).toBeTruthy();
+    expect(await list().findByText("Fix the login button")).toBeTruthy();
+
+    const items = list().getAllByRole("listitem").filter((item) => item.classList.contains("request-item"));
+    expect(items).toHaveLength(2);
+    expect(within(items[0]).getByText("Needs you")).toBeTruthy();
+    expect(within(items[0]).getByText("Which browser?")).toBeTruthy();
+    expect(within(items[0]).getByRole("link", { name: "shot.png" }).getAttribute("href")).toBe("/api/attachments/a1");
+    expect(within(items[0]).getByText("(2 KB)")).toBeTruthy();
+    expect(within(items[0]).getByText("Ada")).toBeTruthy();
+    expect(items[0].querySelector("time")?.getAttribute("datetime")).toBe("2026-12-20T10:00:00Z");
+    expect(within(items[1]).getByText("Done")).toBeTruthy();
+    expect(within(items[1]).queryByText("Note from the night crew:")).toBeNull();
+  });
+
+  it("switches the list to Chinese", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([first])));
+    renderInbox();
+    await list().findByText("Fix the login button");
+
+    fireEvent.click(screen.getByRole("button", { name: "中文" }));
+
+    const zhList = within(screen.getByRole("region", { name: "请求列表" }));
+    expect(zhList.getByText("需要你处理")).toBeTruthy();
+    expect(zhList.getByText("夜班留言：")).toBeTruthy();
+    expect(zhList.getByRole("button", { name: "刷新" })).toBeTruthy();
+  });
+
+  it("says so when there are no requests", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([])));
+    renderInbox();
+    expect(await list().findByText("No requests yet.")).toBeTruthy();
+  });
+
+  it("shows an error and recovers on refresh", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 500 }))
+      .mockResolvedValueOnce(listResponse([first]));
+    vi.stubGlobal("fetch", fetchMock);
+    renderInbox();
+
+    expect((await list().findByRole("alert")).textContent).toBe("Could not load the requests. Try Refresh.");
+    fireEvent.click(list().getByRole("button", { name: "Refresh" }));
+
+    expect(await list().findByText("Fix the login button")).toBeTruthy();
+    expect(list().queryByRole("alert")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith("/api/requests", { cache: "no-store" });
+  });
+
+  it("shows Refreshing… while a refresh runs", async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(listResponse([first]))
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => (finish = resolve)));
+    vi.stubGlobal("fetch", fetchMock);
+    renderInbox();
+    await list().findByText("Fix the login button");
+
+    fireEvent.click(list().getByRole("button", { name: "Refresh" }));
+
+    expect(list().getByRole("button", { name: "Refreshing…" })).toHaveProperty("disabled", true);
+    await act(async () => finish(listResponse([second, first])));
+    expect(list().getByRole("button", { name: "Refresh" })).toHaveProperty("disabled", false);
+    expect(list().getByText("Add CSV export")).toBeTruthy();
+  });
+
+  it("returns to the gate when the session has expired", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
+    renderInbox();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+  });
+
+  it("reloads the list after a request is sent", async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        return new Response("{}", { status: 201 });
+      }
+      return listResponse(fetchMock.mock.calls.length > 2 ? [second] : []);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderInbox();
+    await list().findByText("No requests yet.");
+
+    fireEvent.change(screen.getByLabelText("What should the night crew do?"), { target: { value: "Add CSV export" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+
+    expect(await list().findByText("Add CSV export")).toBeTruthy();
+    expect(fetchMock.mock.calls.filter(([url]) => url === "/api/requests")).toHaveLength(3);
+  });
+});
