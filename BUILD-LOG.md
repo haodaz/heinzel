@@ -5,3 +5,4 @@ What was built, with which tool, and which SonarQube issues were found and fixed
 | Date | Tool | What happened |
 |---|---|---|
 | 2026-12-20 | — | Repository created; SonarQube Cloud connected. |
+| 2026-12-20 | Tirion | Step 1: scaffolded `intake/` (Next.js 16, TypeScript, ESLint, Vitest), test workflow, Sonar settings, `.env.example`. |
