@@ -13,7 +13,9 @@ export interface GateConfig {
 export const MIN_SESSION_SECRET_LENGTH = 32;
 
 /** Reads the team-code settings from .env.local (or the host's environment variables). */
-export function readGateConfig(env: NodeJS.ProcessEnv = process.env): GateConfig {
+export function readGateConfig(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): GateConfig {
   const teamCode = env.TEAM_CODE?.trim();
   const sessionSecret = env.SESSION_SECRET?.trim();
   if (!teamCode) {

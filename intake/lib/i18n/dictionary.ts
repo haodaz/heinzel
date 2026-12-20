@@ -12,6 +12,14 @@ const en = {
   gateFailed: "Something went wrong. Please try again.",
   inboxTitle: "Inbox",
   signOut: "Sign out",
+  nameTitle: "Who is sending?",
+  nameLabel: "Your name",
+  nameHint: "Saved on this device only.",
+  nameSave: "Save",
+  nameCancel: "Cancel",
+  nameInvalid: "Enter a name of 1 to 60 characters.",
+  nameSendingAs: "Sending as",
+  nameChange: "Change",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -29,6 +37,14 @@ const zh: Messages = {
   gateFailed: "出错了，请重试。",
   inboxTitle: "收件箱",
   signOut: "退出",
+  nameTitle: "你是谁？",
+  nameLabel: "你的名字",
+  nameHint: "只保存在这台设备上。",
+  nameSave: "保存",
+  nameCancel: "取消",
+  nameInvalid: "请输入 1 到 60 个字符的名字。",
+  nameSendingAs: "提交人",
+  nameChange: "修改",
 };
 
 export const dictionary = { en, zh } satisfies Record<string, Messages>;
