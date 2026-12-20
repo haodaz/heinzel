@@ -26,3 +26,21 @@ export function readGateConfig(
   }
   return { teamCode, sessionSecret };
 }
+
+export interface SupabaseConfig {
+  url: string;
+  serviceRoleKey: string;
+}
+
+/** Reads the Supabase project URL and the server-only secret key. */
+export function readSupabaseConfig(env: Readonly<Record<string, string | undefined>> = process.env): SupabaseConfig {
+  const url = env.SUPABASE_URL?.trim();
+  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !URL.canParse(url) || new URL(url).protocol !== "https:") {
+    throw new ConfigError("SUPABASE_URL must be an https URL");
+  }
+  if (!serviceRoleKey) {
+    throw new ConfigError("SUPABASE_SERVICE_ROLE_KEY is not set");
+  }
+  return { url, serviceRoleKey };
+}

@@ -1,0 +1,78 @@
+// Shared shapes of a request, in the app (camelCase) and in the database (snake_case).
+
+import type { Locale } from "./i18n/locale";
+
+export const REQUEST_STATUSES = ["new", "triaged", "in_progress", "done", "needs_you"] as const;
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+export const ATTACHMENT_KINDS = ["image", "document", "spreadsheet"] as const;
+export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number];
+
+export interface Attachment {
+  id: string;
+  fileName: string;
+  kind: AttachmentKind;
+  mimeType: string;
+  sizeBytes: number;
+  /** requests/<requestId>/<attachmentId>-<safeName> in the private bucket. */
+  storagePath: string;
+}
+
+export interface IntakeRequest {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  sender: string;
+  text: string;
+  language: Locale;
+  status: RequestStatus;
+  statusNote?: string;
+  attachments: Attachment[];
+}
+
+export interface AttachmentRow {
+  id: string;
+  request_id: string;
+  created_at: string;
+  file_name: string;
+  kind: AttachmentKind;
+  mime_type: string;
+  size_bytes: number;
+  storage_path: string;
+}
+
+export interface RequestRow {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  sender: string;
+  text: string;
+  language: Locale;
+  status: RequestStatus;
+  status_note: string | null;
+}
+
+export function toAttachment(row: AttachmentRow): Attachment {
+  return {
+    id: row.id,
+    fileName: row.file_name,
+    kind: row.kind,
+    mimeType: row.mime_type,
+    sizeBytes: row.size_bytes,
+    storagePath: row.storage_path,
+  };
+}
+
+export function toIntakeRequest(row: RequestRow, attachments: readonly AttachmentRow[] = []): IntakeRequest {
+  return {
+    id: row.id,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    sender: row.sender,
+    text: row.text,
+    language: row.language,
+    status: row.status,
+    ...(row.status_note ? { statusNote: row.status_note } : {}),
+    attachments: attachments.map(toAttachment),
+  };
+}
