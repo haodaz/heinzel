@@ -99,9 +99,10 @@ describe("POST /api/requests", () => {
 
     expect(response.status).toBe(201);
     expect((await response.json()).request).toMatchObject({ id: row.id, status: "new", attachments: [] });
-    expect(fake.callsTo("requests", "insert")[0].args).toEqual([
-      { sender: "Ada", text: "Fix the login button", language: "en" },
-    ]);
+    const [inserted] = fake.callsTo("requests", "insert")[0].args as [Record<string, string>];
+    expect(inserted).toMatchObject({ sender: "Ada", text: "Fix the login button", language: "en" });
+    expect(inserted.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(fake.client.storage.from).not.toHaveBeenCalled();
   });
 
   it("answers 400 with the failing fields", async () => {
@@ -135,6 +136,14 @@ describe("POST /api/requests", () => {
     expect(await response.json()).toEqual({ error: "save_failed" });
   });
 
+  it("answers 409 when the request id is already taken", async () => {
+    useFake({ requests: [{ error: { message: "duplicate key", code: "23505" } }] });
+
+    const response = await post(JSON.stringify({ sender: "Ada", text: "Fix", language: "en", requestId: row.id }));
+
+    expect(response.status).toBe(409);
+  });
+
   it("answers 500 when Supabase is not configured", async () => {
     vi.mocked(getSupabase).mockImplementation(() => {
       throw new ConfigError("SUPABASE_SERVICE_ROLE_KEY is not set");
@@ -144,5 +153,101 @@ describe("POST /api/requests", () => {
     const response = await post(JSON.stringify({ sender: "Ada", text: "Fix", language: "en" }));
 
     expect(response.status).toBe(500);
+  });
+});
+
+describe("POST /api/requests with attachments", () => {
+  const ATTACHMENT_ID = "22222222-2222-4222-8222-222222222222";
+  const folder = `requests/${row.id}`;
+  const storagePath = `${folder}/${ATTACHMENT_ID}-Login_screen.png`;
+  const body = JSON.stringify({
+    sender: "Ada",
+    text: "See screenshot",
+    language: "en",
+    requestId: row.id,
+    attachments: [{ attachmentId: ATTACHMENT_ID, fileName: "Login screen.png" }],
+  });
+  const savedAttachment = {
+    id: ATTACHMENT_ID,
+    request_id: row.id,
+    created_at: row.created_at,
+    file_name: "Login screen.png",
+    kind: "image",
+    mime_type: "image/png",
+    size_bytes: 4321,
+    storage_path: storagePath,
+  };
+
+  function storageHolds(objects: unknown[]) {
+    return (fake: ReturnType<typeof useFake>) => fake.bucket.list.mockResolvedValue({ data: objects, error: null });
+  }
+
+  it("stores attachment rows with the size found in storage", async () => {
+    const fake = useFake({ requests: [{ data: row }], attachments: [{ data: [savedAttachment] }] });
+    storageHolds([{ name: `${ATTACHMENT_ID}-Login_screen.png`, metadata: { size: 4321 } }])(fake);
+
+    const response = await post(body);
+
+    expect(response.status).toBe(201);
+    expect((await response.json()).request.attachments).toEqual([
+      {
+        id: ATTACHMENT_ID,
+        fileName: "Login screen.png",
+        kind: "image",
+        mimeType: "image/png",
+        sizeBytes: 4321,
+        storagePath,
+      },
+    ]);
+    expect(fake.bucket.list).toHaveBeenCalledWith(folder, { limit: 100 });
+    expect(fake.callsTo("requests", "insert")[0].args[0]).toMatchObject({ id: row.id });
+    expect(fake.callsTo("attachments", "insert")[0].args[0]).toEqual([
+      {
+        id: ATTACHMENT_ID,
+        request_id: row.id,
+        file_name: "Login screen.png",
+        kind: "image",
+        mime_type: "image/png",
+        size_bytes: 4321,
+        storage_path: storagePath,
+      },
+    ]);
+  });
+
+  it("answers 400 when a file was never uploaded", async () => {
+    const fake = useFake({});
+    storageHolds([{ name: "other-file.png", metadata: { size: 1 } }, { name: "folder", metadata: null }])(fake);
+
+    const response = await post(body);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "attachment_missing" });
+    expect(fake.client.from).not.toHaveBeenCalled();
+  });
+
+  it("answers 500 when storage cannot be listed", async () => {
+    const fake = useFake({});
+    fake.bucket.list.mockResolvedValue({ data: null, error: { message: "storage down" } });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    expect((await post(body)).status).toBe(500);
+    expect(fake.client.from).not.toHaveBeenCalled();
+  });
+
+  it("removes the request again when the attachment rows cannot be saved", async () => {
+    const fake = useFake({
+      requests: [{ data: row }, { error: { message: "delete failed" } }],
+      attachments: [{ error: { message: "insert failed" } }],
+    });
+    storageHolds([{ name: `${ATTACHMENT_ID}-Login_screen.png`, metadata: { size: 4321 } }])(fake);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const response = await post(body);
+
+    expect(response.status).toBe(500);
+    expect(fake.callsTo("requests", "delete")).toHaveLength(1);
+    expect(fake.callsTo("requests", "eq")[0].args).toEqual(["id", row.id]);
+    expect(consoleError).toHaveBeenCalledWith("create attachments: insert failed");
+    expect(consoleError).toHaveBeenCalledWith("remove half-saved request: delete failed");
   });
 });

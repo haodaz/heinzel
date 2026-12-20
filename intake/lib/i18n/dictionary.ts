@@ -28,6 +28,14 @@ const en = {
   formInvalid: "Please check your request and try again.",
   formFailed: "Could not send the request. Please try again.",
   formNeedsName: "Enter your name above before sending a request.",
+  formFilesLabel: "Attachments (optional)",
+  formFilesHint: "Screenshots, PDF, Word, Markdown, Excel or CSV. Up to 5 files, 10 MB each.",
+  formFilesTooMany: "You can attach up to 5 files.",
+  formFilesBadType: "This file type is not accepted. Use an image, PDF, Word, Markdown, Excel or CSV file.",
+  formFilesEmpty: "One of the files is empty.",
+  formFilesTooBig: "Each file must be 10 MB or smaller.",
+  formUploadFailed: "A file could not be uploaded. Please try again.",
+  formRemoveFile: "Remove",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -61,6 +69,14 @@ const zh: Messages = {
   formInvalid: "请检查请求内容后重试。",
   formFailed: "请求发送失败，请重试。",
   formNeedsName: "请先在上面填写你的名字，再发送请求。",
+  formFilesLabel: "附件（可选）",
+  formFilesHint: "截图、PDF、Word、Markdown、Excel 或 CSV，最多 5 个文件，每个不超过 10 MB。",
+  formFilesTooMany: "最多只能附 5 个文件。",
+  formFilesBadType: "不支持这种文件类型。请使用图片、PDF、Word、Markdown、Excel 或 CSV 文件。",
+  formFilesEmpty: "有一个文件是空的。",
+  formFilesTooBig: "每个文件不能超过 10 MB。",
+  formUploadFailed: "有文件上传失败，请重试。",
+  formRemoveFile: "移除",
 };
 
 export const dictionary = { en, zh } satisfies Record<string, Messages>;

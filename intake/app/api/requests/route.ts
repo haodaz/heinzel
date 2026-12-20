@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { collectAttachmentRows, saveAttachments } from "@/lib/attachments.server";
 import { jsonError, logDbError, readJsonBody, tryGetSupabase } from "@/lib/http.server";
 import {
   ATTACHMENT_COLUMNS,
@@ -12,6 +14,7 @@ import { issuePaths, newRequestSchema } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 const LIST_LIMIT = 100;
+const UNIQUE_VIOLATION = "23505";
 
 type RequestRowWithAttachments = RequestRow & { attachments: AttachmentRow[] | null };
 
@@ -39,7 +42,7 @@ export async function GET() {
   );
 }
 
-/** Creates a request with status "new". */
+/** Creates a request with status "new", plus the attachments already uploaded for it. */
 export async function POST(request: Request) {
   const body = await readJsonBody(request);
   if (!body.ok) {
@@ -55,17 +58,32 @@ export async function POST(request: Request) {
     return jsonError("server_misconfigured", 500);
   }
 
-  const { sender, text, language } = parsed.data;
+  const { sender, text, language, attachments } = parsed.data;
+  const requestId = parsed.data.requestId ?? randomUUID();
+
+  const collected = await collectAttachmentRows(supabase, requestId, attachments);
+  if (!collected.ok) {
+    return collected.response;
+  }
+
   const { data, error } = await supabase
     .from("requests")
-    .insert({ sender, text, language })
+    .insert({ id: requestId, sender, text, language })
     .select(REQUEST_COLUMNS)
     .single();
+  if (error?.code === UNIQUE_VIOLATION) {
+    return jsonError("request_exists", 409);
+  }
   if (error || !data) {
     logDbError("create request", error);
     return jsonError("save_failed", 500);
   }
 
+  const savedAttachments = await saveAttachments(supabase, requestId, collected.rows);
+  if (savedAttachments === null) {
+    return jsonError("save_failed", 500);
+  }
+
   const row: RequestRow = data;
-  return NextResponse.json({ request: toIntakeRequest(row) }, { status: 201 });
+  return NextResponse.json({ request: toIntakeRequest(row, savedAttachments) }, { status: 201 });
 }

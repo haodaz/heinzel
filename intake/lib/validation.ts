@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES, MAX_FILE_NAME_LENGTH, cleanFileName, fileTypeOf } from "./attachments";
 import { LOCALES } from "./i18n/locale";
 import { normalizeSenderName } from "./senderName";
 import { MAX_TEXT_LENGTH } from "./types";
@@ -21,11 +22,47 @@ const textSchema = z
   .transform((value) => value.replaceAll("\u0000", "").trim())
   .pipe(z.string().min(1).max(MAX_TEXT_LENGTH));
 
-export const newRequestSchema = z.object({
-  sender: senderSchema,
-  text: textSchema,
-  language: z.enum(LOCALES),
+const fileNameSchema = z
+  .string()
+  .max(1000)
+  .transform(cleanFileName)
+  .pipe(z.string().min(1).max(MAX_FILE_NAME_LENGTH))
+  .refine((name) => fileTypeOf(name) !== null, "file type is not allowed");
+
+/** Body of POST /api/uploads: the files the browser is about to upload. */
+export const uploadPlanSchema = z.object({
+  files: z
+    .array(
+      z.object({
+        fileName: fileNameSchema,
+        sizeBytes: z.number().int().min(1).max(MAX_ATTACHMENT_BYTES),
+      }),
+    )
+    .min(1)
+    .max(MAX_ATTACHMENTS),
 });
+
+export const newRequestSchema = z
+  .object({
+    sender: senderSchema,
+    text: textSchema,
+    language: z.enum(LOCALES),
+    /** Set when files were uploaded first; it came from POST /api/uploads. */
+    requestId: z.uuid().optional(),
+    attachments: z
+      .array(z.object({ attachmentId: z.uuid(), fileName: fileNameSchema }))
+      .max(MAX_ATTACHMENTS)
+      .default([]),
+  })
+  .superRefine((request, ctx) => {
+    if (request.attachments.length > 0 && request.requestId === undefined) {
+      ctx.addIssue({ code: "custom", path: ["requestId"], message: "attachments need the requestId of their upload" });
+    }
+    const ids = new Set(request.attachments.map((attachment) => attachment.attachmentId));
+    if (ids.size !== request.attachments.length) {
+      ctx.addIssue({ code: "custom", path: ["attachments"], message: "attachment ids must be unique" });
+    }
+  });
 
 export type NewRequest = z.output<typeof newRequestSchema>;
 

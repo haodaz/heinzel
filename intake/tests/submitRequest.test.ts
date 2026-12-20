@@ -30,6 +30,65 @@ describe("submitRequest", () => {
     expect(failureOf(error)).toBe(reason);
   });
 
+  it("gets upload URLs, uploads each file, then creates the request", async () => {
+    const plan = {
+      requestId: "r1",
+      uploads: [
+        { attachmentId: "a1", fileName: "shot.png", mimeType: "image/png", signedUrl: "https://storage.test/a1" },
+        { attachmentId: "a2", fileName: "notes.md", mimeType: "text/markdown", signedUrl: "https://storage.test/a2" },
+      ],
+    };
+    const fetchMock = vi.fn(async (url: string) =>
+      url === "/api/uploads" ? Response.json(plan, { status: 201 }) : new Response("{}", { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const shot = new File(["png"], "shot.png", { type: "image/png" });
+    const notes = new File(["# hi"], "notes.md", { type: "" });
+
+    await submitRequest({ ...input, files: [shot, notes] });
+
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([url]) => url)).toEqual([
+      "/api/uploads",
+      "https://storage.test/a1",
+      "https://storage.test/a2",
+      "/api/requests",
+    ]);
+    expect(JSON.parse(String(calls[0][1].body))).toEqual({
+      files: [
+        { fileName: "shot.png", sizeBytes: 3 },
+        { fileName: "notes.md", sizeBytes: 4 },
+      ],
+    });
+    expect(calls[2][1]).toMatchObject({ method: "PUT", body: notes, headers: { "Content-Type": "text/markdown" } });
+    expect(JSON.parse(String(calls[3][1].body))).toEqual({
+      ...input,
+      requestId: "r1",
+      attachments: [
+        { attachmentId: "a1", fileName: "shot.png" },
+        { attachmentId: "a2", fileName: "notes.md" },
+      ],
+    });
+  });
+
+  it("stops with upload_failed when storage refuses a file", async () => {
+    const plan = {
+      requestId: "r1",
+      uploads: [{ attachmentId: "a1", fileName: "shot.png", mimeType: "image/png", signedUrl: "https://storage.test/a1" }],
+    };
+    const fetchMock = vi.fn(async (url: string) =>
+      url === "/api/uploads" ? Response.json(plan, { status: 201 }) : new Response("{}", { status: 400 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const error = await submitRequest({ ...input, files: [new File(["png"], "shot.png")] }).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(failureOf(error)).toBe("upload_failed");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("treats a network error as failed", () => {
     expect(failureOf(new TypeError("offline"))).toBe("failed");
   });

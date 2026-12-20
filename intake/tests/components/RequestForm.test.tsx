@@ -98,6 +98,98 @@ describe("RequestForm", () => {
     expect(screen.getByRole("button", { name: "Send request" })).toHaveProperty("disabled", false);
   });
 
+  it("lists chosen files and lets the sender remove one", () => {
+    renderForm();
+    const input = screen.getByLabelText("Attachments (optional)");
+
+    fireEvent.change(input, {
+      target: { files: [new File(["png"], "shot.png"), new File(["a,b,c"], "data.csv")] },
+    });
+
+    expect(screen.getByText("shot.png")).toBeTruthy();
+    expect(screen.getByText("(3 B)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove: shot.png" }));
+    expect(screen.queryByText("shot.png")).toBeNull();
+    expect(screen.getByText("data.csv")).toBeTruthy();
+  });
+
+  it("does not add the same file twice", () => {
+    renderForm();
+    const input = screen.getByLabelText("Attachments (optional)");
+    const file = new File(["png"], "shot.png");
+
+    fireEvent.change(input, { target: { files: [file] } });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(screen.getAllByText("shot.png")).toHaveLength(1);
+  });
+
+  it.each([
+    ["a forbidden type", [new File(["x"], "run.exe")], "This file type is not accepted."],
+    ["an empty file", [new File([], "empty.csv")], "One of the files is empty."],
+    ["more than five files", Array.from({ length: 6 }, (_, i) => new File(["x"], `f${i}.png`)), "You can attach up to 5 files."],
+  ])("refuses %s with a message", (_label, files, message) => {
+    renderForm();
+
+    fireEvent.change(screen.getByLabelText("Attachments (optional)"), { target: { files } });
+
+    expect(screen.getByRole("alert").textContent).toContain(message);
+    expect(screen.queryByRole("listitem")).toBeNull();
+  });
+
+  it("refuses a file over 10 MB", () => {
+    renderForm();
+    const big = new File(["x"], "big.pdf");
+    Object.defineProperty(big, "size", { value: 10 * 1024 * 1024 + 1 });
+
+    fireEvent.change(screen.getByLabelText("Attachments (optional)"), { target: { files: [big] } });
+
+    expect(screen.getByRole("alert").textContent).toBe("Each file must be 10 MB or smaller.");
+  });
+
+  it("uploads the chosen files with the request and clears them after sending", async () => {
+    const plan = {
+      requestId: "r1",
+      uploads: [{ attachmentId: "a1", fileName: "shot.png", mimeType: "image/png", signedUrl: "https://storage.test/a1" }],
+    };
+    const fetchMock = vi.fn(async (url: string) =>
+      url === "/api/uploads" ? Response.json(plan, { status: 201 }) : new Response("{}", { status: 201 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    renderForm();
+    fireEvent.change(screen.getByLabelText("Attachments (optional)"), {
+      target: { files: [new File(["png"], "shot.png")] },
+    });
+
+    typeAndSend("See screenshot");
+
+    await screen.findByRole("status");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(["/api/uploads", "https://storage.test/a1", "/api/requests"]);
+    expect(screen.queryByText("shot.png")).toBeNull();
+  });
+
+  it("shows a message when an upload fails", async () => {
+    const plan = {
+      requestId: "r1",
+      uploads: [{ attachmentId: "a1", fileName: "shot.png", mimeType: "image/png", signedUrl: "https://storage.test/a1" }],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url === "/api/uploads" ? Response.json(plan, { status: 201 }) : new Response("{}", { status: 500 }),
+      ),
+    );
+    renderForm();
+    fireEvent.change(screen.getByLabelText("Attachments (optional)"), {
+      target: { files: [new File(["png"], "shot.png")] },
+    });
+
+    typeAndSend("See screenshot");
+
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "A file could not be uploaded. Please try again.");
+    expect(screen.getByText("shot.png")).toBeTruthy();
+  });
+
   it("returns to the gate when the session has expired", async () => {
     respondWith(401);
     renderForm();

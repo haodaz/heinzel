@@ -11,3 +11,4 @@ What was built, with which tool, and which SonarQube issues were found and fixed
 | 2026-12-20 | Tirion | Step 4: sender-name prompt remembered on the device (1–60 chars, cleaned up), tests; CI now also runs `next build`, which caught a type error `tsc` alone missed. |
 | 2026-12-20 | Tirion | Step 5: Supabase migration (`requests`, `attachments`, status check, RLS on with no policies, private `attachments` bucket), server-only supabase-js client (accepts `sb_secret_` keys), shared types, tests. |
 | 2026-12-20 | Tirion | Step 6: `GET`/`POST /api/requests` with zod checks (tested against a fake Supabase client) and the text request form in the inbox. |
+| 2026-12-20 | Tirion | Step 7: attachments (type by extension, ≤10 MB, ≤5), `POST /api/uploads` signed upload URLs, browser uploads straight to Supabase Storage, attachment rows built from what storage really holds, tests. |
