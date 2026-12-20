@@ -7,3 +7,4 @@ What was built, with which tool, and which SonarQube issues were found and fixed
 | 2026-12-20 | — | Repository created; SonarQube Cloud connected. |
 | 2026-12-20 | Tirion | Step 1: scaffolded `intake/` (Next.js 16, TypeScript, ESLint, Vitest), test workflow, Sonar settings, `.env.example`. |
 | 2026-12-20 | Tirion | Step 2: one en/zh dictionary, 中文/English switch remembered on the device, tests for matching keys and the switch. |
+| 2026-12-20 | Tirion | Step 3: team-code gate (HMAC-signed httpOnly cookie, Next 16 `proxy.ts` guarding `/inbox` and `/api`), tests for right/wrong code, tampered and expired cookies. |

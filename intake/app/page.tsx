@@ -1,3 +1,9 @@
+import { TeamCodeForm } from "@/components/TeamCodeForm";
+
 export default function Home() {
-  return <main />;
+  return (
+    <main>
+      <TeamCodeForm />
+    </main>
+  );
 }

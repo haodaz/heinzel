@@ -3,5 +3,8 @@ import { afterEach } from "vitest";
 
 afterEach(() => {
   cleanup();
-  window.localStorage.clear();
+  // Node-environment tests (server code) have no window.
+  if (typeof window !== "undefined") {
+    window.localStorage.clear();
+  }
 });
