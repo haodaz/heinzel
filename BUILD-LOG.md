@@ -10,3 +10,4 @@ What was built, with which tool, and which SonarQube issues were found and fixed
 | 2026-12-20 | Tirion | Step 3: team-code gate (HMAC-signed httpOnly cookie, Next 16 `proxy.ts` guarding `/inbox` and `/api`), tests for right/wrong code, tampered and expired cookies. |
 | 2026-12-20 | Tirion | Step 4: sender-name prompt remembered on the device (1–60 chars, cleaned up), tests; CI now also runs `next build`, which caught a type error `tsc` alone missed. |
 | 2026-12-20 | Tirion | Step 5: Supabase migration (`requests`, `attachments`, status check, RLS on with no policies, private `attachments` bucket), server-only supabase-js client (accepts `sb_secret_` keys), shared types, tests. |
+| 2026-12-20 | Tirion | Step 6: `GET`/`POST /api/requests` with zod checks (tested against a fake Supabase client) and the text request form in the inbox. |

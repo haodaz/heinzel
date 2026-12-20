@@ -2,6 +2,8 @@
 
 import type { Locale } from "./i18n/locale";
 
+export const MAX_TEXT_LENGTH = 10_000;
+
 export const REQUEST_STATUSES = ["new", "triaged", "in_progress", "done", "needs_you"] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
@@ -51,6 +53,10 @@ export interface RequestRow {
   status: RequestStatus;
   status_note: string | null;
 }
+
+/** Columns selected from the database, matching RequestRow and AttachmentRow. */
+export const REQUEST_COLUMNS = "id, created_at, updated_at, sender, text, language, status, status_note";
+export const ATTACHMENT_COLUMNS = "id, request_id, created_at, file_name, kind, mime_type, size_bytes, storage_path";
 
 export function toAttachment(row: AttachmentRow): Attachment {
   return {

@@ -20,6 +20,14 @@ const en = {
   nameInvalid: "Enter a name of 1 to 60 characters.",
   nameSendingAs: "Sending as",
   nameChange: "Change",
+  formTitle: "New request",
+  formTextLabel: "What should the night crew do?",
+  formSubmit: "Send request",
+  formSending: "Sending…",
+  formSent: "Sent. The night crew will pick it up tonight.",
+  formInvalid: "Please check your request and try again.",
+  formFailed: "Could not send the request. Please try again.",
+  formNeedsName: "Enter your name above before sending a request.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -45,6 +53,14 @@ const zh: Messages = {
   nameInvalid: "请输入 1 到 60 个字符的名字。",
   nameSendingAs: "提交人",
   nameChange: "修改",
+  formTitle: "新请求",
+  formTextLabel: "要夜班做什么？",
+  formSubmit: "发送请求",
+  formSending: "正在发送…",
+  formSent: "已发送，夜班今晚会处理。",
+  formInvalid: "请检查请求内容后重试。",
+  formFailed: "请求发送失败，请重试。",
+  formNeedsName: "请先在上面填写你的名字，再发送请求。",
 };
 
 export const dictionary = { en, zh } satisfies Record<string, Messages>;
