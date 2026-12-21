@@ -49,13 +49,14 @@ describe("buildReceiptContent", () => {
     expect(content.title).toBe("请求回执");
     expect(content.number).toBe("HZ-0007");
     expect(content.fields.map(({ label, value }) => [label, value])).toEqual([
+      ["产品", "其他 / 不确定"],
       ["提交人", "王小明"],
       ["提交时间（北京时间）", expect.stringMatching(/2026年12月20日.*18:00/)],
       ["当前状态", "处理中"],
       ["请求内容", "修复登录按钮"],
       ["附件", "shot.png\ndata.csv"],
     ]);
-    expect(content.fields[2].status).toBe("in_progress");
+    expect(content.fields[3].status).toBe("in_progress");
     expect(content.next).toBe("夜班今晚处理，产品主创明早查看");
     expect(content.site).toBe("www.aiyeban.com");
   });
@@ -64,16 +65,27 @@ describe("buildReceiptContent", () => {
     const content = contentIn("en", { ...request, attachments: [], status: "done" });
     expect(content.title).toBe("Request receipt");
     expect(content.fields.map(({ label }) => label)).toEqual([
+      "Product",
       "Sender",
       "Sent (China time, UTC+8)",
       "Status",
       "Request",
       "Attachments",
     ]);
-    expect(content.fields[1].value).toMatch(/Dec 20, 2026.*6:00\sPM/);
-    expect(content.fields[2].value).toBe("Done");
-    expect(content.fields[4].value).toBe("None");
+    expect(content.fields[2].value).toMatch(/Dec 20, 2026.*6:00\sPM/);
+    expect(content.fields[3].value).toBe("Done");
+    expect(content.fields[5].value).toBe("None");
     expect(content.next).toBe("The night crew works on it tonight; the Product Creator reviews it in the morning");
+  });
+});
+
+describe("the product on the receipt", () => {
+  it("names the request's product, and hides the product note from the text", () => {
+    const zh = contentIn("zh", { ...request, projectId: "notice" });
+    expect(zh.fields[0]).toEqual({ label: "产品", value: "云溪家校通知" });
+    const noted = contentIn("en", { ...request, text: "Fix it\n\n—— 产品 / Product: afterschool (picked)" });
+    expect(noted.fields[0].value).toBe("Yunxi After-school Sign-up");
+    expect(noted.fields.find((field) => field.label === "Request")?.value).toBe("Fix it");
   });
 });
 

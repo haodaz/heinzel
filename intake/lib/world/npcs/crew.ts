@@ -3,7 +3,7 @@
 // the always-available topics.
 
 import { crewLine, creatorLine, inboxLine, sayNumbers } from "../dialogue";
-import { formatRequestNumber } from "../../receipt";
+import { cardLabel, textWithoutProjectNote } from "../../requestProject";
 import { choice, commonChoices, followUpNode, go, LEAVE, progressNode, thanksNode, type NpcDef, type Say, type TalkContext } from "../talkTypes";
 import { countKinds, type RequestKind } from "../triage";
 
@@ -13,7 +13,7 @@ function excerpt(text: string, max = 24): string {
   return chars.length > max ? `${chars.slice(0, max).join("")}…` : body;
 }
 
-const live = (ctx: TalkContext) => ({ stacks: ctx.stacks, creatorAwake: ctx.creatorAwake });
+const live = (ctx: TalkContext) => ({ stacks: ctx.stacks, creatorAwake: ctx.creatorAwake, locale: ctx.locale });
 
 export const FIXER: NpcDef = {
   id: "fixer",
@@ -39,7 +39,7 @@ export const FIXER: NpcDef = {
             : [
                 say(
                   { zh: "台上有 {count} 件。手上这件是 {number}：「{text}」", en: "{count} on the bench. In my hands: {number}, \"{text}\"" },
-                  { count: cards.length, number: formatRequestNumber(cards[0].requestNumber), text: excerpt(cards[0].text) },
+                  { count: cards.length, number: cardLabel(cards[0], ctx.locale), text: excerpt(textWithoutProjectNote(cards[0].text)) },
                 ),
               ],
         choices: commonChoices(say, true),

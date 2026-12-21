@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { portraitUrl } from "@/lib/world/manifest";
 import type { TalkChoice, TalkNode } from "@/lib/world/talk";
 import { typedText } from "@/lib/world/typewriter";
@@ -11,8 +11,11 @@ interface TalkViewProps {
   onChoose: (choice: TalkChoice) => void;
   /** Escape or the last "leave": end the conversation. */
   onClose: () => void;
-  /** A system card above the box for typed input (the request form, a follow-up answer, check-in). */
-  card?: ReactNode;
+  /**
+   * A system card for typed input is open above the box (the page renders it, so it survives topic changes): the
+   * choices and number keys wait until it closes.
+   */
+  inputOpen?: boolean;
   /** The accessible name of the box's "next line" button. */
   nextLabel?: string;
 }
@@ -28,7 +31,8 @@ function isTyping(target: EventTarget | null): boolean {
  * or a click). Typed input never goes in the box: it opens as a system card above it.
  * Give it a new `key` for every topic so it starts again from the first line.
  */
-export function TalkView({ talk, onChoose, onClose, card = null, nextLabel = "Next" }: Readonly<TalkViewProps>) {
+export function TalkView({ talk, onChoose, onClose, inputOpen = false, nextLabel = "Next" }: Readonly<TalkViewProps>) {
+  const card = inputOpen;
   const box = useRef<HTMLDivElement>(null);
   const firstChoice = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(0);
@@ -100,7 +104,6 @@ export function TalkView({ talk, onChoose, onClose, card = null, nextLabel = "Ne
         // eslint-disable-next-line @next/next/no-img-element -- a cut-out PNG from the art manifest, shown as is
         <img className="talk-portrait" src={portraitUrl(talk.portrait)} alt="" />
       )}
-      {card && <div className="talk-card">{card}</div>}
       <div ref={box} className="talk-box" tabIndex={-1}>
         {/* the whole box is one native button for "next" (Enter, Space and E also work from the keyboard) */}
         <button type="button" className="talk-advance" aria-label={nextLabel} tabIndex={-1} onClick={advance} />

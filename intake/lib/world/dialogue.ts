@@ -4,7 +4,9 @@
 import type { MessageKey } from "../i18n/dictionary";
 import { fill } from "../office/bubbles";
 import type { ElfRole, StationId } from "../office/stations";
+import type { Locale } from "../i18n/locale";
 import { formatRequestNumber } from "../receipt";
+import { cardLabel } from "../requestProject";
 import type { IntakeRequest } from "../types";
 import type { HotspotId } from "./layout";
 import type { PortraitRole } from "./manifest";
@@ -33,6 +35,12 @@ export interface DialogueContext {
   /** Cards at each station, top of the stack first (cardsByStation). */
   stacks: Readonly<Record<StationId, readonly IntakeRequest[]>>;
   creatorAwake: boolean;
+  /** With the visitor's language, crew lines name the product too ("家校通知 · HZ-0009"). */
+  locale?: Locale;
+}
+
+function label(request: IntakeRequest, context: DialogueContext): string {
+  return context.locale ? cardLabel(request, context.locale) : formatRequestNumber(request.requestNumber);
 }
 
 const CREW_LINES: Record<ElfRole, { name: MessageKey; work: MessageKey; idle: MessageKey }> = {
@@ -76,12 +84,12 @@ export function crewLine(role: ElfRole, context: DialogueContext, t: Translate):
     return t(lines.idle);
   }
   if (cards.length === 0) {
-    return fill(t("dlgTriageInbox"), { inbox: inbox.length, number: formatRequestNumber(inbox[0].requestNumber) });
+    return fill(t("dlgTriageInbox"), { inbox: inbox.length, number: label(inbox[0], context) });
   }
   const work = inbox.length === 0 ? lines.work : "dlgTriageWorkInbox";
   return fill(t(work), {
     count: cards.length,
-    number: formatRequestNumber(cards[0].requestNumber),
+    number: label(cards[0], context),
     inbox: inbox.length,
   });
 }

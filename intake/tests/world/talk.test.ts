@@ -123,6 +123,35 @@ describe("NPC conversations", () => {
     expect(bed.heading).toBe("产品主创的卧室");
   });
 
+  it("asks which product it is about: says a confident guess aloud, lists the candidates when torn, else asks", () => {
+    const sure = buildTalk(
+      { npc: "reception", node: "project" },
+      ctx("zh", { asking: { project: "notice", confident: true, reason: "page", candidates: ["notice"] } }),
+    );
+    expect(sure.lines).toEqual(["听起来是家校通知的问题，对吗？"]);
+    expect(sure.choices[0]).toEqual({ label: "对，是家校通知", action: { kind: "project", project: "notice", source: "guessed" } });
+    expect(sure.choices.map((c) => c.label)).toContain("不，是课后服务");
+    expect(sure.choices.at(-1)?.action).toEqual({ kind: "project", project: "other", source: "picked" });
+
+    const torn = buildTalk(
+      { npc: "reception", node: "project" },
+      ctx("en", { asking: { project: null, confident: false, reason: "ambiguous", candidates: ["afterschool", "notice"] } }),
+    );
+    expect(torn.lines).toEqual(["You mention After-school and Notices. Which product is it about?"]);
+    expect(torn.choices.map((c) => c.label)).toEqual(["Dashboard", "Notices", "After-school", "Workshop", "Not sure"]);
+
+    const blank = buildTalk({ npc: "reception", node: "project" }, ctx("zh"));
+    expect(blank.lines).toEqual(["是哪个产品的？"]);
+  });
+
+  it("names the product in crew lines (修理精灵：正在修 家校通知 · HZ-0009)", () => {
+    const withProject = [{ ...request(9, "in_progress"), projectId: "notice" }];
+    const talk = buildTalk({ npc: "fixer", node: "root" }, ctx("zh", { stacks: cardsByStation(withProject) }));
+    expect(talk.lines[0]).toContain("家校通知 · HZ-0009");
+    const en = buildTalk({ npc: "fixer", node: "working" }, ctx("en", { stacks: cardsByStation(withProject) }));
+    expect(en.lines[0]).toContain("Notices · HZ-0009");
+  });
+
   it("falls back to the opening for an unknown topic", () => {
     expect(buildTalk({ npc: "checker", node: "nope" }, ctx("en")).node).toBe("root");
   });

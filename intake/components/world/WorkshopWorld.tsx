@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { guessProject, type ProjectGuess } from "@/lib/projectGuess";
 import { myRequests, type BannerLine, type SideTab } from "@/lib/dashboard";
 import { cardsByStation } from "@/lib/office/stations";
 import type { IntakeRequest } from "@/lib/types";
@@ -12,7 +13,7 @@ import { classifyRequest, type RequestKind } from "@/lib/world/triage";
 import { isTouchDevice, prefersReducedMotion } from "@/lib/world3d/support";
 import type { Workshop } from "@/lib/world3d/engine";
 import { useLanguage } from "../LanguageProvider";
-import { RequestForm } from "../RequestForm";
+import { RequestForm, type ProjectPick } from "../RequestForm";
 import { useCreatorAwake } from "../useCreatorAwake";
 import { Joystick } from "./Joystick";
 import { PlacePanel } from "./PlacePanel";
@@ -95,6 +96,14 @@ export function WorkshopWorld({
   const [talk, setTalk] = useState<TalkState | null>(null);
   const [card, setCard] = useState<Card | null>(null);
   const [last, setLast] = useState<{ request: IntakeRequest; kind: RequestKind } | null>(null);
+  /** While a request is being sent: her guess at its product, and how to answer the form waiting for the choice. */
+  const [asking, setAsking] = useState<ProjectGuess | null>(null);
+  const answerProject = useRef<((pick: ProjectPick | null) => void) | null>(null);
+  const settleProject = useCallback((pick: ProjectPick | null) => {
+    answerProject.current?.(pick);
+    answerProject.current = null;
+    setAsking(null);
+  }, []);
   /** Where the receptionist is walking the visitor, and the topic that opens on arrival. */
   const guide = useRef<{ target: TalkTarget; talk: TalkState } | null>(null);
   const latest = useRef({ requests, awake, onFailure, preview, look, name });
@@ -200,16 +209,38 @@ export function WorkshopWorld({
 
   const stacks = useMemo(() => cardsByStation(requests), [requests]);
   const context: TalkContext = useMemo(
-    () => ({ locale, t, stacks, all: requests, mine: myRequests(requests, name, userId), name, creatorAwake: awake, last }),
-    [locale, t, stacks, requests, name, userId, awake, last],
+    () => ({
+      locale,
+      t,
+      stacks,
+      all: requests,
+      mine: myRequests(requests, name, userId),
+      name,
+      creatorAwake: awake,
+      last,
+      asking,
+    }),
+    [locale, t, stacks, requests, name, userId, awake, last, asking],
   );
   const node = talk === null ? null : buildTalk(talk, context);
 
   const close = useCallback(() => {
+    settleProject(null);
     setCard(null);
     setTalk(null);
     stage.current?.focus({ preventScroll: true });
-  }, []);
+  }, [settleProject]);
+
+  /** The form in the card waits here while the receptionist asks which product it is about. */
+  const askProject = useCallback(
+    (text: string) =>
+      new Promise<ProjectPick | null>((resolve) => {
+        answerProject.current = resolve;
+        setAsking(guessProject(text, source));
+        setTalk({ npc: "reception", node: "project" });
+      }),
+    [source],
+  );
 
   function choose(choice: TalkChoice) {
     const action = choice.action;
@@ -238,6 +269,10 @@ export function WorkshopWorld({
       case "guide":
         walkTo(action.to, action.node);
         break;
+      case "project":
+        // back to the form, which sends with the chosen product; the receipt follows
+        settleProject({ project: action.project, source: action.source });
+        break;
       default:
         close();
     }
@@ -249,6 +284,7 @@ export function WorkshopWorld({
       <div className="system-card system-form">
         <RequestForm
           source={source}
+          askProject={askProject}
           onSubmitted={(created) => {
             onSubmitted(created);
             setCard(null);
@@ -258,7 +294,14 @@ export function WorkshopWorld({
             }
           }}
         />
-        <button type="button" className="button button-small" onClick={() => setCard(null)}>
+        <button
+          type="button"
+          className="button button-small"
+          onClick={() => {
+            settleProject(null);
+            setCard(null);
+          }}
+        >
           {t("nameCancel")}
         </button>
       </div>
@@ -386,11 +429,17 @@ export function WorkshopWorld({
         <TalkView
           key={`${talk.npc}:${node.node}`}
           talk={node}
-          card={cardView}
+          inputOpen={cardView !== null && asking === null}
           nextLabel={t("talkNext")}
           onChoose={choose}
-          onClose={card ? () => setCard(null) : close}
+          onClose={close}
         />
+      )}
+      {/* typed input: a system card above the dialogue box, kept mounted (hidden) while she asks for the product */}
+      {hud && talk && cardView && (
+        <div className="talk-card" hidden={asking !== null} style={{ "--talk-color": node?.color } as CSSProperties}>
+          {cardView}
+        </div>
       )}
     </section>
   );

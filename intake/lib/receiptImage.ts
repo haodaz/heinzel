@@ -3,7 +3,9 @@
 
 import type { MessageKey } from "./i18n/dictionary";
 import type { Locale } from "./i18n/locale";
+import { projectById } from "./projects";
 import { formatReceiptTime, formatRequestNumber } from "./receipt";
+import { projectOf, textWithoutProjectNote } from "./requestProject";
 import { STATUS_COLORS, STATUS_MESSAGES } from "./status";
 import type { IntakeRequest, RequestStatus } from "./types";
 
@@ -27,6 +29,11 @@ export interface ReceiptContent {
   site: string;
 }
 
+/** The product's full name for the receipt ("其他 / 不确定" for older requests without one). */
+export function projectNameOf(request: Pick<IntakeRequest, "projectId" | "text">, locale: Locale): string {
+  return projectById(projectOf(request) ?? "other").name[locale];
+}
+
 /** Everything the receipt says, in the given language; the card on screen and the image show the same. */
 export function buildReceiptContent(
   request: IntakeRequest,
@@ -40,10 +47,11 @@ export function buildReceiptContent(
     numberLabel: t("receiptNumber"),
     number: formatRequestNumber(request.requestNumber),
     fields: [
+      { label: t("receiptProject"), value: projectNameOf(request, locale) },
       { label: t("receiptSender"), value: request.sender },
       { label: t("receiptTime"), value: formatReceiptTime(request.createdAt, locale) },
       { label: t("receiptStatus"), value: t(STATUS_MESSAGES[request.status]), status: request.status },
-      { label: t("receiptText"), value: request.text },
+      { label: t("receiptText"), value: textWithoutProjectNote(request.text) },
       {
         label: t("receiptAttachments"),
         value: attachmentNames.length > 0 ? attachmentNames.join("\n") : t("receiptNoAttachments"),

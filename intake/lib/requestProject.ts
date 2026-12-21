@@ -1,7 +1,9 @@
 // Which product a request is about. With migration 0003 it is the request's project_id; before it, the server keeps
 // the choice as a note at the end of the request text, in this format, and the app reads it back from there.
 
-import { isProjectId, PROJECT_SOURCES, type ProjectId, type ProjectSource } from "./projects";
+import type { Locale } from "./i18n/locale";
+import { isProjectId, projectById, PROJECT_SOURCES, type ProjectId, type ProjectSource } from "./projects";
+import { formatRequestNumber } from "./receipt";
 import type { IntakeRequest } from "./types";
 
 const NOTE = /\n*—— 产品 \/ Product: ([a-z0-9-]{1,40}) \((guessed|picked)\)\s*$/;
@@ -21,6 +23,13 @@ export function projectOf(request: Pick<IntakeRequest, "projectId" | "text">): P
 /** The request text without the product note (for showing it). */
 export function textWithoutProjectNote(text: string): string {
   return text.replace(NOTE, "");
+}
+
+/** "家校通知 · HZ-0009" for crew lines; just the number when the product is unknown or "other". */
+export function cardLabel(request: Pick<IntakeRequest, "projectId" | "text" | "requestNumber">, locale: Locale): string {
+  const number = formatRequestNumber(request.requestNumber);
+  const project = projectOf(request);
+  return project === null || project === "other" ? number : `${projectById(project).short[locale]} · ${number}`;
 }
 
 export function isProjectSource(value: unknown): value is ProjectSource {

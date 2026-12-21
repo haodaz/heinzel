@@ -7,6 +7,8 @@ import { fill } from "../office/bubbles";
 import type { StationId } from "../office/stations";
 import { formatRequestNumber } from "../receipt";
 import { STATUS_MESSAGES } from "../status";
+import type { ProjectGuess } from "../projectGuess";
+import type { ProjectId, ProjectSource } from "../projects";
 import type { IntakeRequest } from "../types";
 import type { PortraitRole } from "./manifest";
 import type { RequestKind } from "./triage";
@@ -27,7 +29,8 @@ export type TalkAction =
   | { kind: "leave" }
   | { kind: "receipt"; requestId: string }
   | { kind: "guide"; to: NpcId; node: string }
-  | { kind: "answer"; requestId: string; question: string };
+  | { kind: "answer"; requestId: string; question: string }
+  | { kind: "project"; project: ProjectId; source: ProjectSource };
 
 export interface TalkChoice {
   label: string;
@@ -59,6 +62,8 @@ export interface TalkContext {
   creatorAwake: boolean;
   /** The request the visitor just dropped at reception, with the receptionist's first read of it. */
   last: { request: IntakeRequest; kind: RequestKind } | null;
+  /** While a request is being sent: her guess at its product, before she asks which product it is about. */
+  asking?: ProjectGuess | null;
 }
 
 export type Say = (text: Text, values?: Record<string, string | number>) => string;

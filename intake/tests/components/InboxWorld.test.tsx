@@ -16,6 +16,10 @@ vi.mock("@/lib/world3d/support", () => ({
 }));
 vi.mock("@/lib/world3d/engine", () => ({
   Workshop: class {
+    private readonly events: { onInteract: (target: unknown) => void };
+    constructor(_el: unknown, _prompt: unknown, events: { onInteract: (target: unknown) => void }) {
+      this.events = events;
+    }
     setCreatorAwake() {}
     setPreview() {}
     async start() {}
@@ -27,6 +31,8 @@ vi.mock("@/lib/world3d/engine", () => ({
     setLook() {}
     guideTo(target: unknown) {
       engineCalls.guideTo(target);
+      // the walk arrives at once
+      this.events.onInteract(target);
     }
     setEditMode() {}
     setEditSelection() {}
@@ -174,6 +180,44 @@ describe("InboxView: world view and the docked panel", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.click(side().getByRole("tab", { name: "Send" }));
     expect(side().getByLabelText("Your name")).toBeTruthy();
+  });
+});
+
+describe("InboxView: the receptionist asks which product a request is about", () => {
+  it("guesses the product from the request, lets the visitor confirm it and sends it with the request", async () => {
+    const created = { ...request(42, "new"), text: "Parents never see the announcement", projectId: "notice" };
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/requests" && init?.method === "POST") return Response.json({ request: created }, { status: 201 });
+      if (url === "/api/requests") return Response.json({ requests: [] });
+      return new Response("{}", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await renderInbox();
+
+    fireEvent.click(screen.getByRole("button", { name: "Drop a request" }));
+    const dialog = () => within(screen.getByRole("dialog", { name: "Reception elf" }));
+    fireEvent.click(dialog().getByRole("button", { name: "Next line" }));
+    fireEvent.click(dialog().getByRole("button", { name: /Drop a request/ }));
+
+    const card = within(document.querySelector(".talk-card") as HTMLElement);
+    expect(card.queryByLabelText("Which product is it about?")).toBeNull();
+    fireEvent.change(card.getByLabelText("What should the night crew do?"), {
+      target: { value: "Parents never see the announcement" },
+    });
+    await act(async () => {
+      fireEvent.click(card.getByRole("button", { name: "Send request" }));
+    });
+
+    expect(dialog().getByText("Sounds like it's about Notices, right?")).toBeTruthy();
+    expect((document.querySelector(".talk-card") as HTMLElement).hidden).toBe(true);
+    fireEvent.click(dialog().getByRole("button", { name: "Next line" }));
+    await act(async () => {
+      fireEvent.click(dialog().getByRole("button", { name: /Yes, Notices/ }));
+    });
+
+    const post = fetchMock.mock.calls.find(([url, init]) => url === "/api/requests" && init?.method === "POST");
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ projectId: "notice", projectSource: "guessed" });
+    expect(await screen.findByText("Got it! Your receipt number is HZ-0042; I'll keep it safe.")).toBeTruthy();
   });
 });
 

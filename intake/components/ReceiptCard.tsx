@@ -1,7 +1,8 @@
 "use client";
 
 import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
-import { RECEIPT_SITE } from "@/lib/receiptImage";
+import { RECEIPT_SITE, projectNameOf } from "@/lib/receiptImage";
+import { textWithoutProjectNote } from "@/lib/requestProject";
 import type { IntakeRequest } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
 import { StatusBadge } from "./StatusBadge";
@@ -36,6 +37,10 @@ export function ReceiptCard({ request, titleId }: Readonly<ReceiptCardProps>) {
 
       <dl className="receipt-fields">
         <div>
+          <dt>{t("receiptProject")}</dt>
+          <dd>{projectNameOf(request, locale)}</dd>
+        </div>
+        <div>
           <dt>{t("receiptSender")}</dt>
           <dd>{request.sender}</dd>
         </div>
@@ -53,7 +58,7 @@ export function ReceiptCard({ request, titleId }: Readonly<ReceiptCardProps>) {
         </div>
         <div>
           <dt>{t("receiptText")}</dt>
-          <dd className="receipt-text">{request.text}</dd>
+          <dd className="receipt-text">{textWithoutProjectNote(request.text)}</dd>
         </div>
         <div>
           <dt>{t("receiptAttachments")}</dt>

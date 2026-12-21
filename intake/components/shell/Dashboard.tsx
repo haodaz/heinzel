@@ -10,6 +10,8 @@ import type { IntakeRequest } from "@/lib/types";
 import { CREATOR_AWAKE_HOURS } from "@/lib/world/awake";
 import { portraitUrl } from "@/lib/world/manifest";
 import { useLanguage } from "../LanguageProvider";
+import { cardLabel, textWithoutProjectNote } from "@/lib/requestProject";
+import { ProjectTag } from "../ProjectTag";
 import { StatusBadge } from "../StatusBadge";
 import { useCreatorAwake } from "../useCreatorAwake";
 
@@ -107,7 +109,9 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
               return (
                 <li key={`${item.request.id}:${item.kind}`} className="feed-item">
                   <time dateTime={item.at}>{formatReceiptTime(item.at, locale)}</time>
-                  <span>{text}</span>
+                  <span className="feed-text">
+                    <ProjectTag request={item.request} /> {text}
+                  </span>
                 </li>
               );
             })}
@@ -132,7 +136,7 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
                   <span className="hint">
                     {elf.holding === null
                       ? t("dashCrewIdle")
-                      : fill(t("dashCrewHolding"), { number: formatRequestNumber(elf.holding.requestNumber) })}
+                      : fill(t("dashCrewHolding"), { number: cardLabel(elf.holding, locale) })}
                   </span>
                 </span>
                 <span className={`count${elf.count > 0 ? " is-busy" : ""}`}>{elf.count}</span>
@@ -152,7 +156,9 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
                 <li key={request.id} className="mine-item">
                   <span className="request-number">{formatRequestNumber(request.requestNumber)}</span>
                   <StatusBadge status={request.status} />
-                  <span className="mine-text">{request.text}</span>
+                  <span className="mine-text">
+                    <ProjectTag request={request} /> {textWithoutProjectNote(request.text)}
+                  </span>
                   <button type="button" className="button button-small" onClick={() => onViewReceipt(request)}>
                     {t("receiptView")}
                   </button>

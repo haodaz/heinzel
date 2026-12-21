@@ -5,7 +5,9 @@ import { formatBytes } from "@/lib/format";
 import { htmlLang } from "@/lib/i18n/locale";
 import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
 import type { IntakeRequest } from "@/lib/types";
+import { textWithoutProjectNote } from "@/lib/requestProject";
 import { useLanguage } from "./LanguageProvider";
+import { ProjectTag } from "./ProjectTag";
 import { StatusBadge } from "./StatusBadge";
 import type { RequestsState } from "./useRequests";
 
@@ -21,7 +23,10 @@ function RequestItem({ request, onViewReceipt }: Readonly<RequestItemProps>) {
   return (
     <li className="request-item">
       <div className="request-item-top">
-        <span className="request-number">{formatRequestNumber(request.requestNumber)}</span>
+        <span className="request-id">
+          <span className="request-number">{formatRequestNumber(request.requestNumber)}</span>
+          <ProjectTag request={request} />
+        </span>
         <StatusBadge status={request.status} />
       </div>
       <p className="request-meta">
@@ -29,7 +34,7 @@ function RequestItem({ request, onViewReceipt }: Readonly<RequestItemProps>) {
         <time dateTime={request.createdAt}>{formatReceiptTime(request.createdAt, locale)}</time>{" "}
         <span className="time-zone">{t("listTimeZone")}</span>
       </p>
-      <p className="request-text">{request.text}</p>
+      <p className="request-text">{textWithoutProjectNote(request.text)}</p>
       {request.statusNote && (
         <p className="status-note">
           <span>{t("listCrewNote")}</span> {request.statusNote}

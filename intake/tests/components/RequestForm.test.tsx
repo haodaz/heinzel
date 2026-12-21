@@ -61,9 +61,26 @@ describe("RequestForm", () => {
       sender: "Ada",
       text: "Fix the login button",
       language: "en",
+      projectId: "other",
+      projectSource: "guessed",
     });
     expect(screen.getByLabelText("What should the night crew do?")).toHaveProperty("value", "");
     expect(onSubmitted).toHaveBeenCalledTimes(1);
+  });
+
+  it("guesses the product from the text and lets the sender change it", async () => {
+    const fetchMock = respondWith(201);
+    renderForm();
+    fireEvent.change(screen.getByLabelText("What should the night crew do?"), {
+      target: { value: "Parents never see the announcement" },
+    });
+    const select = screen.getByLabelText("Which product is it about?") as HTMLSelectElement;
+    expect(select.value).toBe("notice");
+    expect(screen.getByText("Our guess from what you wrote; change it if it is wrong.")).toBeTruthy();
+    fireEvent.change(select, { target: { value: "afterschool" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+    await screen.findByRole("status");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ projectId: "afterschool", projectSource: "picked" });
   });
 
   it("sends the Chinese UI language with the request", async () => {

@@ -2,6 +2,7 @@
 // receipt, makes a first read of what kind of request it is and walks them to the crew member who asks the details.
 // She also tells who the Heinzel are and what each of them does.
 
+import { PRODUCTS, projectById, type ProjectId } from "../../projects";
 import { formatRequestNumber } from "../../receipt";
 import { followUpNode, go, choice, commonChoices, LEAVE, progressNode, thanksNode, type NpcDef, type Text } from "../talkTypes";
 import { KIND_GUIDE, type RequestKind } from "../triage";
@@ -69,6 +70,12 @@ const S = {
     },
   } satisfies Record<RequestKind, Text>,
   takeMe: { zh: "带我去", en: "Take me there" },
+  whichProduct: { zh: "是哪个产品的？", en: "Which product is it about?" },
+  whichOf: { zh: "里面提到了{names}。是哪个产品的？", en: "You mention {names}. Which product is it about?" },
+  soundsLike: { zh: "听起来是{name}的问题，对吗？", en: "Sounds like it's about {name}, right?" },
+  yes: { zh: "对，是{name}", en: "Yes, {name}" },
+  no: { zh: "不，是{name}", en: "No, {name}" },
+  notSure: { zh: "不确定", en: "Not sure" },
   addMore: { zh: "补充一下", en: "Add more" },
   receipt: { zh: "查看回执", en: "See the receipt" },
   noThanks: { zh: "不用了", en: "No, thanks" },
@@ -136,6 +143,30 @@ export const RECEPTION: NpcDef = {
       };
     },
     followup: (ctx, say) => followUpNode(ctx, say, S.vagueIntro, S.vagueQuestion),
+    // while sending: which product is it about? A confident guess is said aloud for the visitor to confirm or change
+    project: (ctx, say) => {
+      const guess = ctx.asking ?? null;
+      const pick = (project: ProjectId, source: "guessed" | "picked") => ({ kind: "project" as const, project, source });
+      const notSure = choice(say(S.notSure), pick("other", "picked"));
+      if (guess?.confident && guess.project) {
+        const name = projectById(guess.project).short[ctx.locale];
+        return {
+          lines: [say(S.soundsLike, { name })],
+          choices: [
+            choice(say(S.yes, { name }), pick(guess.project, "guessed")),
+            ...PRODUCTS.filter((p) => p.id !== guess.project).map((p) =>
+              choice(say(S.no, { name: p.short[ctx.locale] }), pick(p.id, "picked")),
+            ),
+            notSure,
+          ],
+        };
+      }
+      const names = (guess?.candidates ?? []).map((id) => projectById(id).short[ctx.locale]);
+      return {
+        lines: [names.length > 1 ? say(S.whichOf, { names: names.join(ctx.locale === "zh" ? "和" : " and ") }) : say(S.whichProduct)],
+        choices: [...PRODUCTS.map((p) => choice(p.short[ctx.locale], pick(p.id, "picked"))), notSure],
+      };
+    },
     progress: progressNode,
     thanks: thanksNode,
   },

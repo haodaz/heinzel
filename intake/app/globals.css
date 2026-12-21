@@ -539,6 +539,12 @@ a {
   gap: 8px;
 }
 
+.request-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .request-number {
   color: var(--gold);
   font-size: 0.8125rem;
@@ -604,6 +610,28 @@ a {
 .request-item-actions {
   display: flex;
   justify-content: flex-end;
+}
+
+/* the product a request is about: a small tag in the product's own colour */
+.project-tag {
+  --tag: var(--ink-faint);
+
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--tag) 70%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tag) 16%, transparent);
+  color: var(--tag);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.receipt .project-tag {
+  color: #3a2a1c;
+  background: color-mix(in srgb, var(--tag) 30%, #fff);
 }
 
 /* Status badges, tinted for the dark page; "needs you" is the strongest. */
@@ -1396,10 +1424,12 @@ a {
 
 /* a system card above the box for typed input: never inside the dialogue box */
 .talk-card {
+  --talk-color: var(--gold);
+
   position: absolute;
   bottom: calc(5% + 150px);
   left: 50%;
-  z-index: 2;
+  z-index: 7;
   width: min(560px, calc(100% - 32px));
   max-height: calc(95% - 170px);
   overflow-y: auto;

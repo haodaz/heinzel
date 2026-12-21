@@ -7,6 +7,8 @@ import { feedbackPrefill, withFeedbackSource } from "@/lib/feedbackSource";
 import { formatBytes } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n/dictionary";
 import { htmlLang } from "@/lib/i18n/locale";
+import { guessProject } from "@/lib/projectGuess";
+import { PROJECTS, type ProjectId, type ProjectSource } from "@/lib/projects";
 import { failureOf, submitRequest, type SubmitFailure } from "@/lib/submitRequest";
 import { MAX_TEXT_LENGTH, type IntakeRequest } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
@@ -50,9 +52,19 @@ interface RequestFormProps {
   source?: string | null;
   /** Called after sending, with the saved request when the server returned it. */
   onSubmitted?: (request: IntakeRequest | null) => void;
+  /**
+   * In the workshop the receptionist asks which product it is about (in the conversation, before sending); the form
+   * then shows no product picker. Resolving to null cancels the send.
+   */
+  askProject?: (text: string) => Promise<ProjectPick | null>;
 }
 
-export function RequestForm({ source = null, onSubmitted }: Readonly<RequestFormProps>) {
+export interface ProjectPick {
+  project: ProjectId;
+  source: ProjectSource;
+}
+
+export function RequestForm({ source = null, onSubmitted, askProject }: Readonly<RequestFormProps>) {
   const { t, locale } = useLanguage();
   const { name } = useSenderName();
   const router = useRouter();
@@ -62,12 +74,18 @@ export function RequestForm({ source = null, onSubmitted }: Readonly<RequestForm
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  /** The product the sender chose; until then the guess from the text (or "other") is used. */
+  const [picked, setPicked] = useState<ProjectId | null>(null);
+  const projectId = useId();
 
   if (name === null) {
     return <p className="card hint form-needs-name">{t("formNeedsName")}</p>;
   }
   const sender = name;
   const text = edited ?? feedbackPrefill(source, t("formSourcePage"));
+  const guess = guessProject(text, source);
+  const guessed: ProjectId = guess.confident && guess.project ? guess.project : "other";
+  const chosen: ProjectPick = picked === null ? { project: guessed, source: "guessed" } : { project: picked, source: "picked" };
 
   function addFiles(event: ChangeEvent<HTMLInputElement>) {
     const known = new Set(files.map(fileKey));
@@ -91,9 +109,19 @@ export function RequestForm({ source = null, onSubmitted }: Readonly<RequestForm
     setSending(true);
     setFeedback(null);
     try {
-      const created = await submitRequest({ sender, text, language: locale, files });
+      const project = askProject ? await askProject(text) : chosen;
+      if (project === null) return;
+      const created = await submitRequest({
+        sender,
+        text,
+        language: locale,
+        projectId: project.project,
+        projectSource: project.source,
+        files,
+      });
       setEdited("");
       setFiles([]);
+      setPicked(null);
       setFeedback({ kind: "sent" });
       onSubmitted?.(created);
     } catch (error) {
@@ -168,6 +196,28 @@ export function RequestForm({ source = null, onSubmitted }: Readonly<RequestForm
           </ul>
         )}
       </div>
+      {!askProject && (
+        <div className="field project-field">
+          <label htmlFor={projectId}>{t("formProjectLabel")}</label>
+          <select
+            id={projectId}
+            className="input"
+            name="project"
+            value={chosen.project}
+            disabled={sending}
+            onChange={(event) => setPicked(event.target.value as ProjectId)}
+          >
+            {PROJECTS.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name[locale]}
+              </option>
+            ))}
+          </select>
+          <span className="hint">
+            {picked === null && guess.confident ? t("formProjectGuessed") : t("formProjectAsk")}
+          </span>
+        </div>
+      )}
       <button className="button button-primary button-wide" type="submit" disabled={sending || text.trim() === ""}>
         {sending ? t("formSending") : t("formSubmit")}
       </button>
