@@ -13,10 +13,14 @@ import { createVoxelHandle, type VoxelHandle } from "../voxel/VoxelMaterial";
 import type { VoxelBuilder } from "../voxel/VoxelBuilder";
 import {
   clampZoom,
+  deadZone,
   fitZoom,
+  followFocus,
   frameWorld,
+  lerpFactor,
   maxZoom,
   pixelsPerUnitFor,
+  stepFrame,
   type CameraView,
   type Frame,
   type ViewBounds,
@@ -107,15 +111,16 @@ const PLINTH = 0.3;
 /** How far back the fixed camera stands (an orthographic view: only the clipping planes depend on it). */
 const CAMERA_DISTANCE = 90;
 /**
- * The points the camera keeps in view by default: the building's floor corners and wall tops, and the street and
- * square around it.
+ * The camera area: the building with a little air around it and the street in front of it. The camera never shows
+ * much beyond it, and zooming all the way out shows all of it.
  */
-const WORLD_OUTLINE: readonly [number, number, number][] = (() => {
+const CAMERA_OUTLINE: readonly [number, number, number][] = (() => {
   const b = ROOM.bounds;
   const s = STREET_VIEW;
+  const area = { x0: b.x0 - 4, x1: b.x1 + 3, z0: b.z0 - 3, z1: Math.min(s.z1, b.z1 + 4) };
   const points: [number, number, number][] = [];
-  for (const x of [s.x0, s.x1]) for (const z of [s.z0, s.z1]) points.push([x, -PLINTH, z]);
-  points.push([b.x0, ROOM.wallHeight, b.z0], [b.x1, ROOM.wallHeight, b.z0], [b.x0, ROOM.wallHeight, b.z1]);
+  for (const x of [area.x0, area.x1]) for (const z of [area.z0, area.z1]) points.push([x, -PLINTH, z]);
+  points.push([b.x0, ROOM.wallHeight + 0.6, b.z0], [b.x1, ROOM.wallHeight + 0.6, b.z0], [b.x0, ROOM.wallHeight, b.z1]);
   return points;
 })();
 /** Where the Product Creator lies asleep: a little left of the bed's middle, so her head lands on the pillow. */
@@ -233,12 +238,13 @@ export class Workshop {
   private readonly keys = new Set<string>();
   private view: CameraView = {
     world: { minX: -1, maxX: 1, minY: -1, maxY: 1 },
-    hall: { minX: -1, maxX: 1, minY: -1, maxY: 1 },
     size: { w: 1, h: 1 },
     pixelsPerUnit: 40,
   };
   private buildingView: ViewBounds = { minX: -1, maxX: 1, minY: -1, maxY: 1 };
   private frame: Frame = { cx: 0, cy: 0, hw: 1, hh: 1 };
+  /** Where the camera looks (view plane); it trails the visitor through a small dead zone. */
+  private camFocus: { x: number; y: number } | null = null;
   private readonly size = { w: 1, h: 1 };
   private visitor!: Actor;
   private visitorShadow!: THREE.Mesh;
@@ -1300,10 +1306,9 @@ export class Workshop {
       [b.x1, ROOM.wallHeight, b.z0],
     ];
     this.view = {
-      world: project(WORLD_OUTLINE),
-      hall: project(box(ROOM.main)),
+      world: project(CAMERA_OUTLINE),
       size: { w, h },
-      pixelsPerUnit: pixelsPerUnitFor(w, CHARACTER_HEIGHT * Math.cos(PITCH)),
+      pixelsPerUnit: pixelsPerUnitFor(w, h, CHARACTER_HEIGHT * Math.cos(PITCH)),
     };
     this.buildingView = project(box(ROOM.bounds));
     this.zoom = clampZoom(this.zoom, maxZoom(this.view));
@@ -1311,33 +1316,28 @@ export class Workshop {
   };
 
   /**
-   * At the default zoom a character is about 44 px tall (34 on phones) and the camera follows the visitor gently,
-   * leaning toward the hall's middle; zooming out shows the street. The dashboard preview fits the whole building.
+   * At the default zoom a character is about 65 px tall on a 1040 px-high canvas and the camera follows the visitor
+   * through a small dead zone with a gentle lerp, never past the building and the street in front of it. The
+   * dashboard preview fits the whole building.
    */
-  private aim(snap: boolean): void {
+  private aim(snap: boolean, dt = 0): void {
     let want: Frame;
     if (this.preview) {
       const b = this.buildingView;
       const centre = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
-      want = frameWorld({ ...this.view, hall: b }, centre, fitZoom(this.view, b));
+      want = frameWorld({ ...this.view, world: b }, centre, fitZoom(this.view, b));
     } else {
-      const visitor = new THREE.Vector3(this.visitorPos.x, 0.5, this.visitorPos.z).applyMatrix4(
-        this.camera.matrixWorldInverse,
-      );
-      const hall = this.view.hall;
-      const mid = { x: (hall.minX + hall.maxX) / 2, y: (hall.minY + hall.maxY) / 2 };
-      const focus = { x: mid.x + (visitor.x - mid.x) * 0.7, y: mid.y + (visitor.y - mid.y) * 0.7 };
-      want = frameWorld(this.view, focus, this.zoom);
+      const v = new THREE.Vector3(this.visitorPos.x, 0.5, this.visitorPos.z).applyMatrix4(this.camera.matrixWorldInverse);
+      const visitor = { x: v.x, y: v.y };
+      this.camFocus = snap || !this.camFocus ? visitor : followFocus(this.camFocus, visitor, deadZone(this.frame));
+      want = frameWorld(this.view, this.camFocus, this.zoom);
+      // keep the focus inside what the camera can show, so walking back from an edge pans at once
+      this.camFocus = { x: want.cx, y: want.cy };
     }
     if (snap || this.options.reducedMotion) {
       this.frame = want;
     } else {
-      this.frame = {
-        cx: this.frame.cx + (want.cx - this.frame.cx) * 0.06,
-        cy: this.frame.cy + (want.cy - this.frame.cy) * 0.06,
-        hw: this.frame.hw + (want.hw - this.frame.hw) * 0.2,
-        hh: this.frame.hh + (want.hh - this.frame.hh) * 0.2,
-      };
+      this.frame = stepFrame(this.frame, want, lerpFactor(dt), lerpFactor(dt, 12));
     }
     const { cx, cy, hw, hh } = this.frame;
     this.camera.left = cx - hw;
@@ -1383,7 +1383,7 @@ export class Workshop {
     this.creator.update(t, YAW);
     this.stepDrops(dt);
     this.stepAmbient(dt, t);
-    this.aim(false);
+    this.aim(false, dt);
     this.placeLabels();
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
