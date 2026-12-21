@@ -24,9 +24,10 @@ afterEach(() => {
 describe("header and footer", () => {
   it("shows the app in Chinese with the views and the language switch", () => {
     render(<SiteHeader locale="zh" t={translator("zh")} />);
-    expect(screen.getByRole("link", { name: "云溪家校通知" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "云溪家校信使" }).getAttribute("href")).toBe("/");
     expect(screen.getByRole("link", { name: "教师端" }).getAttribute("href")).toBe("/teacher");
     expect(screen.getByRole("link", { name: "家长端" }).getAttribute("href")).toBe("/parent");
+    expect(screen.getByRole("link", { name: "数据概览" }).getAttribute("href")).toBe("/overview");
     expect(screen.getByRole("button", { name: "中文" }).getAttribute("aria-pressed")).toBe("true");
   });
 

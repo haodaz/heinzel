@@ -41,46 +41,54 @@ export default async function TeacherPage({ searchParams }: Readonly<{ searchPar
         </label>
         <button type="submit">{t("filterApply")}</button>
       </form>
+      <p className="tidy-hint">
+        <span className="spark" aria-hidden="true">
+          ✦
+        </span>{" "}
+        <Link href="/teacher/new">{t("teacherTidyHint")}</Link>
+      </p>
       <p className="hint">{t("teacherCount", { count: list.total })}</p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">{t("colTitle")}</th>
-            <th scope="col">{t("colClasses")}</th>
-            <th scope="col">{t("colDate")}</th>
-            <th scope="col">{t("colStatus")}</th>
-            <th scope="col" className="number">
-              {t("colReads")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.notices.map((notice) => (
-            <tr key={notice.id}>
-              <td>
-                <Link href={`/notices/${notice.id}`}>{notice.title[locale]}</Link>
-                {notice.attachment && <span className="attachment-mark"> 📎 {notice.attachment}</span>}
-              </td>
-              <td>
-                {schoolByCode(notice.school)?.name[locale]} · {targetLabel(notice, locale, t("wholeSchool"))}
-              </td>
-              <td>{formatNoticeDate(notice.sentAt, locale)}</td>
-              <td>
-                <span className={isSent(notice) ? "tag" : "tag tag-draft"}>
-                  {t(isSent(notice) ? "statusSent" : "statusDraft")}
-                </span>
-              </td>
-              <td className="number">
-                {isSent(notice) ? (
-                  <Link href={`/notices/${notice.id}/reads`}>{formatPercent(overallReadRate([notice]), tag)}</Link>
-                ) : (
-                  "–"
-                )}
-              </td>
+      <div className="table-sheet">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{t("colTitle")}</th>
+              <th scope="col">{t("colClasses")}</th>
+              <th scope="col">{t("colDate")}</th>
+              <th scope="col">{t("colStatus")}</th>
+              <th scope="col" className="number">
+                {t("colReads")}
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {list.notices.map((notice) => (
+              <tr key={notice.id}>
+                <td>
+                  <Link href={`/notices/${notice.id}`}>{notice.title[locale]}</Link>
+                  {notice.attachment && <span className="attachment-mark"> 📎 {notice.attachment}</span>}
+                </td>
+                <td>
+                  {schoolByCode(notice.school)?.name[locale]} · {targetLabel(notice, locale, t("wholeSchool"))}
+                </td>
+                <td>{formatNoticeDate(notice.sentAt, locale)}</td>
+                <td>
+                  <span className={isSent(notice) ? "tag" : "tag tag-draft"}>
+                    {t(isSent(notice) ? "statusSent" : "statusDraft")}
+                  </span>
+                </td>
+                <td className="number">
+                  {isSent(notice) ? (
+                    <Link href={`/notices/${notice.id}/reads`}>{formatPercent(overallReadRate([notice]), tag)}</Link>
+                  ) : (
+                    "–"
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {list.pages > 1 && (
         <nav className="pager" aria-label={t("pageOf", { page: list.page, pages: list.pages })}>
           {list.page > 1 && <Link href={teacherHref({ ...filters, page: list.page - 1 })}>{t("pagePrev")}</Link>}
