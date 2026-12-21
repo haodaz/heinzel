@@ -80,7 +80,7 @@ async function night(flags: Flags): Promise<void> {
   const open = await state.openRun();
   const nightDate = (open?.night ?? new Date().toISOString().slice(0, 10)) + (flags.dryRun ? "-dry" : "");
   const log = fileLog(config.logsDir, nightDate);
-  const tools = flags.dryRun ? new FakeTools({ delayMs: config.fakeDelayMs, repo: config.githubRepo, previewPattern: config.previewPattern }) : new RealTools(config);
+  const tools = flags.dryRun ? new FakeTools({ delayMs: config.fakeDelayMs }) : new RealTools(config);
   const crew = new Night({
     config,
     requests,

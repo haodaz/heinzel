@@ -14,21 +14,22 @@ describe("morning report", () => {
     expect(Object.keys(report)).toEqual(["runId", "night", "generatedAt", "headline", "insight", "summary", "details"]);
     expect(report.headline.zh).toBeTruthy();
     expect(report.headline.en).toBeTruthy();
-    expect(report.insight.totalRequests).toBe(9);
+    expect(report.insight.totalRequests).toBe(11);
     expect(report.insight.themes[0]).toMatchObject({ count: 2 });
-    expect(report.insight.themes.reduce((n, t) => n + t.count, 0)).toBe(9);
+    expect(report.insight.themes.reduce((n, t) => n + t.count, 0)).toBe(11);
     expect(report.insight.recommendations.length).toBeGreaterThanOrEqual(1);
     expect(report.insight.recommendations[0]).toEqual(expect.objectContaining({ rank: 1, title: expect.any(String), evidence: expect.any(Array), effort: expect.any(String) }));
 
-    // Checks fail twice: the four fixable requests fail and wait for the owner, with reasons.
-    expect(report.summary).toMatchObject({ done: 0, failed: 4, needsYou: 4, waiting: 1 });
+    // Checks fail twice: the six fixable requests fail and wait for the owner, with reasons; nothing is released.
+    expect(report.summary).toMatchObject({ done: 0, awaitingApproval: 0, reverted: 0, failed: 6, needsYou: 4, waiting: 1 });
     expect(report.summary.failures[0].why).toMatch(/checks failed twice/);
-    expect(report.details).toHaveLength(9);
+    expect(report.details).toHaveLength(11);
     const failed = report.details.find((d) => d.hz === "HZ-0101");
     expect(failed).toMatchObject({ outcome: "failed", tries: 2, status: "needs_you" });
     expect(failed?.branch).toMatch(/^heinzel\/HZ-0101-/);
     expect(failed?.compareUrl).toMatch(/^https:\/\/github\.com\/haodaz\/heinzel\/compare\/main\.\.\.heinzel\/HZ-0101-/);
-    expect(failed?.previewUrl).toMatch(/vercel\.app$/);
+    expect(failed?.previewUrl).toMatch(/^https:\/\/heinzel-demo-git-heinzel-hz-0101-.*elodie1\.vercel\.app$/);
+    expect(failed?.release).toBeNull();
 
     const md = readFileSync(join(config.logsDir, `${report.night}-report.md`), "utf8");
     const order = ["洞察简报 / Insight brief", "工作总结 / Work summary", "每个需求 / Each request"].map((h) => md.indexOf(h));
@@ -46,7 +47,20 @@ describe("morning report", () => {
     const { night } = openNight(testConfig(), { tools: new FakeTools({ checksPass: [false, true] }) });
     await night.start(1);
     const report = await night.loop({ once: true });
-    expect(report.summary.done).toBe(4);
-    expect(report.details.find((d) => d.hz === "HZ-0105")).toMatchObject({ outcome: "shipped", tries: 2, status: "done" });
+    // Released by the crew: the small bug and copy fixes in demo products. Waiting: the feature and the intake fix.
+    expect(report.summary).toMatchObject({ done: 4, awaitingApproval: 2, reverted: 0 });
+    expect(report.details.find((d) => d.hz === "HZ-0105")).toMatchObject({ outcome: "released", tries: 2, status: "done" });
+    expect(report.details.find((d) => d.hz === "HZ-0111")).toMatchObject({ outcome: "awaiting_approval", status: "needs_you" });
+  });
+
+  it("writes every release decision and its reasons into the report", async () => {
+    const config = testConfig();
+    const { night } = openNight(config);
+    await night.start(1);
+    const report = await night.loop({ once: true });
+    const md = readFileSync(join(config.logsDir, `${report.night}-report.md`), "utf8");
+    expect(md).toMatch(/HZ-0101[\s\S]*发布决定 \/ Release decision: \*\*直接上线 \/ auto\*\* — small bug fix in edu-dashboard/);
+    expect(md).toMatch(/HZ-0102[\s\S]*Release decision: \*\*等批准 \/ approve\*\* — a new feature or change needs approval/);
+    expect(md).toContain("线上 / Live: https://demo.aiyeban.com");
   });
 });

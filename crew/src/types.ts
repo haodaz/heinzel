@@ -20,6 +20,45 @@ export interface CrewRequest {
   attachments: string[];
   /** Thread under the request (empty before migration 0003). */
   messages: { askedBy: string; author: string; question: string | null; body: string; createdAt: string }[];
+  /** The requester's account (migration 0003), for notifications. */
+  userId?: string | null;
+  /** The crew's release decision (requests.crew_release, migration 0006). */
+  release?: ReleaseInfo | null;
+}
+
+export type ReleaseState = "releasing" | "released" | "awaiting_approval" | "release_failed" | "reverted";
+
+/** What the crew decided and did about going live; kept on the request so intake can say it in words. */
+export interface ReleaseInfo {
+  tier: "auto" | "approve";
+  state: ReleaseState;
+  reasons: string[];
+  branch: string;
+  previewUrl: string | null;
+  compareUrl: string;
+  liveUrl: string | null;
+  mergeSha: string | null;
+  revertSha: string | null;
+  sonar: string | null;
+  at: string;
+}
+
+export interface ReleaseOutcome {
+  merged: boolean;
+  sha: string | null;
+  note: string;
+}
+
+export interface SonarGate {
+  state: "ok" | "error" | "pending";
+  reason: string;
+  analysis: string | null;
+}
+
+export interface RevertOutcome {
+  reverted: boolean;
+  sha: string | null;
+  note: string;
 }
 
 export interface TriageResult {
@@ -27,6 +66,8 @@ export interface TriageResult {
   projectId: string;
   /** For iterations: small enough for one change tonight. */
   small: boolean;
+  /** A copy or translation fix (wording, typo, translation). */
+  copy: boolean;
   reason: string;
   /** A follow-up question for the requester (vague, taste), or null. */
   question: string | null;
@@ -50,7 +91,7 @@ export interface PushOutcome {
   pushed: boolean;
   sha: string | null;
   compareUrl: string;
-  previewUrl: string;
+  previewUrl: string | null;
   note: string;
 }
 

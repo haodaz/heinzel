@@ -5,7 +5,8 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import type { CrewRequest, ReportRow, RunRow, StepRow } from "./types.ts";
+import type { Notice } from "./notify.ts";
+import type { CrewRequest, ReleaseInfo, ReportRow, RunRow, StepRow } from "./types.ts";
 
 export interface NewMessage {
   askedBy: string;
@@ -21,6 +22,10 @@ export interface RequestSource {
   setProject(id: string, projectId: string): Promise<void>;
   /** Posts once: a message with the same askedBy and body is not posted again (safe to repeat after a crash). */
   postMessage(id: string, message: NewMessage): Promise<"posted" | "exists" | "noted">;
+  /** Writes a notification once (same id: nothing happens). "skipped" before migration 0006. */
+  notify(notice: Notice): Promise<"written" | "exists" | "skipped">;
+  /** Keeps the release decision on the request (requests.crew_release); ignored before migration 0006. */
+  setRelease(id: string, release: ReleaseInfo): Promise<void>;
 }
 
 export interface StateStore {
@@ -105,6 +110,7 @@ export class FileStateStore implements StateStore {
 
 interface FileRequestData {
   requests: CrewRequest[];
+  notifications?: Notice[];
 }
 
 /** Requests from a JSON file (the dry-run fixture); status changes and messages are written back to it. */
@@ -145,6 +151,21 @@ export class FileRequestSource implements RequestSource {
     request.messages.push({ ...message, createdAt: new Date().toISOString() });
     writeJson(this.path, this.data);
     return "posted";
+  }
+
+  async notify(notice: Notice): Promise<"written" | "exists"> {
+    this.data.notifications ??= [];
+    if (this.data.notifications.some((n) => n.id === notice.id)) return "exists";
+    this.data.notifications.push(notice);
+    writeJson(this.path, this.data);
+    return "written";
+  }
+  async setRelease(id: string, release: ReleaseInfo): Promise<void> {
+    this.find(id).release = { ...release };
+    writeJson(this.path, this.data);
+  }
+  notifications(): Notice[] {
+    return structuredClone(this.data.notifications ?? []);
   }
 
   /** Test helper: add a request as the intake would. */
@@ -225,15 +246,19 @@ interface RequestRowDb {
   status: string;
   status_note: string | null;
   project_id?: string | null;
+  user_id?: string | null;
+  crew_release?: ReleaseInfo | null;
 }
 
 export class SupabaseRequestSource implements RequestSource {
   readonly kind = "supabase";
   private readonly db: SupabaseClient;
   private threadsAvailable: boolean | null = null;
+  private readonly notifications: SupabaseNotifications;
 
   constructor(db: SupabaseClient) {
     this.db = db;
+    this.notifications = new SupabaseNotifications(db);
   }
 
   async listRequests(): Promise<CrewRequest[]> {
@@ -260,6 +285,8 @@ export class SupabaseRequestSource implements RequestSource {
       status: row.status,
       statusNote: row.status_note,
       projectId: row.project_id ?? projectFromNote(row.text),
+      userId: row.user_id ?? null,
+      release: row.crew_release ?? null,
       attachments: attachments.filter((a) => a.request_id === row.id).map((a) => a.file_name),
       messages: messages
         .filter((m) => m.request_id === row.id)
@@ -280,6 +307,18 @@ export class SupabaseRequestSource implements RequestSource {
         return "in_progress";
       }
       throw error;
+    }
+  }
+
+  async notify(notice: Notice): Promise<"written" | "exists" | "skipped"> {
+    return this.notifications.write(notice);
+  }
+
+  async setRelease(id: string, release: ReleaseInfo): Promise<void> {
+    try {
+      await this.db.request("PATCH", `requests?id=eq.${encodeURIComponent(id)}`, { crew_release: release }, "return=minimal");
+    } catch (error) {
+      if (!(error instanceof SupabaseError && error.missing)) throw error;
     }
   }
 
@@ -310,6 +349,44 @@ export class SupabaseRequestSource implements RequestSource {
       if (error instanceof SupabaseError && error.missing) {
         this.threadsAvailable = false;
         return "noted";
+      }
+      throw error;
+    }
+  }
+}
+
+export class SupabaseNotifications {
+  private available: boolean | null = null;
+  private readonly db: SupabaseClient;
+  constructor(db: SupabaseClient) {
+    this.db = db;
+  }
+  async write(n: Notice): Promise<"written" | "exists" | "skipped"> {
+    if (this.available === false) return "skipped";
+    try {
+      const rows = await this.db.request<{ id: string }[]>(
+        "POST",
+        "notifications?on_conflict=id",
+        {
+          id: n.id,
+          user_id: n.userId,
+          request_id: n.requestId,
+          kind: n.kind,
+          title_zh: n.titleZh,
+          title_en: n.titleEn,
+          body_zh: n.bodyZh,
+          body_en: n.bodyEn,
+          link: n.link,
+          created_at: n.createdAt,
+        },
+        "resolution=ignore-duplicates,return=representation",
+      );
+      this.available = true;
+      return Array.isArray(rows) && rows.length === 0 ? "exists" : "written";
+    } catch (error) {
+      if (error instanceof SupabaseError && error.missing) {
+        this.available = false;
+        return "skipped";
       }
       throw error;
     }

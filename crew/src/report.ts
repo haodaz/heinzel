@@ -2,7 +2,7 @@
 
 import { hz } from "./log.ts";
 import { projectName } from "./projects.ts";
-import type { CrewRequest, RunRow, StepRow, TriageResult } from "./types.ts";
+import type { CrewRequest, ReleaseInfo, RunRow, StepRow, TriageResult } from "./types.ts";
 
 export interface Theme {
   theme: string;
@@ -31,7 +31,7 @@ export interface InsightBrief {
   recommendations: Recommendation[];
 }
 
-export type Outcome = "shipped" | "needs_you" | "failed" | "waiting" | "in_progress" | "untouched";
+export type Outcome = "released" | "awaiting_approval" | "reverted" | "needs_you" | "failed" | "waiting" | "in_progress" | "untouched";
 
 export interface RequestDetail {
   hz: string;
@@ -48,6 +48,8 @@ export interface RequestDetail {
   checks: string | null;
   sonar: string | null;
   tries: number;
+  /** The release decision (auto / approve, why) and what became of it; null before a passing check. */
+  release: ReleaseInfo | null;
 }
 
 export interface MorningReport {
@@ -57,7 +59,12 @@ export interface MorningReport {
   headline: { zh: string; en: string };
   insight: InsightBrief;
   summary: {
+    /** Released live by the crew (auto tier). */
     done: number;
+    /** Passed every check, waiting for 好大壮's approval on its branch. */
+    awaitingApproval: number;
+    /** Released, then reverted because SonarQube's gate on main failed. */
+    reverted: number;
     needsYou: number;
     failed: number;
     waiting: number;
@@ -141,12 +148,25 @@ export function detailOf(r: CrewRequest, steps: StepRow[]): RequestDetail {
   const checkOut = check?.output as { pass?: boolean; reasons?: string[]; sonar?: string; commands?: { name: string; ok: boolean }[] } | undefined;
   const fix = last("fix");
   const fixOut = fix?.output as { fix?: { ok?: boolean; summary?: string } } | undefined;
+  let release: ReleaseInfo | null = null;
+  for (const name of ["revert", "sonar", "release", "decide"]) {
+    release ??= (last(name)?.output as { info?: ReleaseInfo } | undefined)?.info ?? null;
+  }
   let outcome: Outcome = "untouched";
   let reason = t?.reason ?? "";
   if (t) {
     const route = (last("triage")?.output as { route?: string } | undefined)?.route;
     if (route === "dispatch") {
-      if (checkOut?.pass === true) outcome = "shipped";
+      if (checkOut?.pass === true && release) {
+        reason = `${release.tier === "auto" ? "auto release" : "needs approval"}: ${release.reasons.join("; ")}`;
+        if (release.state === "released") outcome = "released";
+        else if (release.state === "reverted") {
+          outcome = "reverted";
+          reason = `released, then reverted: ${release.sonar ?? "SonarQube gate failed"}`;
+        } else if (release.state === "awaiting_approval") outcome = "awaiting_approval";
+        else if (release.state === "release_failed") outcome = "needs_you";
+        else outcome = "in_progress";
+      } else if (checkOut?.pass === true) outcome = "in_progress";
       else if (check && check.attempt >= 2 && checkOut?.pass === false) {
         outcome = "failed";
         reason = `checks failed twice: ${(checkOut.reasons ?? []).join("; ")}`;
@@ -170,8 +190,9 @@ export function detailOf(r: CrewRequest, steps: StepRow[]): RequestDetail {
     compareUrl: push?.push?.compareUrl ?? null,
     previewUrl: push?.push?.previewUrl ?? null,
     checks: checkOut?.commands ? checkOut.commands.map((c) => `${c.name} ${c.ok ? "✓" : "✗"}`).join(", ") : null,
-    sonar: checkOut?.sonar ?? null,
+    sonar: release?.sonar ?? checkOut?.sonar ?? null,
     tries: mine.filter((s) => s.step === "fix").reduce((m, s) => Math.max(m, s.attempt), 0),
+    release,
   };
 }
 
@@ -189,7 +210,9 @@ export function buildReport(input: {
   const details = requests.filter((r) => touched.has(r.id)).map((r) => detailOf(r, steps));
   const count = (o: Outcome) => details.filter((d) => d.outcome === o).length;
   const summary = {
-    done: count("shipped"),
+    done: count("released"),
+    awaitingApproval: count("awaiting_approval"),
+    reverted: count("reverted"),
     needsYou: count("needs_you"),
     failed: count("failed"),
     waiting: count("waiting"),
@@ -206,14 +229,16 @@ export function buildReport(input: {
     failures: details.filter((d) => d.outcome === "failed").map((d) => ({ hz: d.hz, why: d.reason })),
   };
   const headline = input.headline ?? {
-    zh: `夜班完成 ${summary.done} 件，${summary.needsYou + summary.failed} 件等你决定，${summary.waiting} 件在等提问人回复。`,
-    en: `The crew shipped ${summary.done}, ${summary.needsYou + summary.failed} wait for you, ${summary.waiting} wait for the requester.`,
+    zh: `夜班直接上线 ${summary.done} 件，${summary.awaitingApproval} 件等你批准上线，${summary.needsYou + summary.failed + summary.reverted} 件等你决定，${summary.waiting} 件在等提问人回复。`,
+    en: `The crew released ${summary.done}, ${summary.awaitingApproval} wait for your approval, ${summary.needsYou + summary.failed + summary.reverted} wait for your decision, ${summary.waiting} wait for the requester.`,
   };
   return { runId: run.id, night: run.night, generatedAt: new Date().toISOString(), headline, insight: insightBrief(requests, steps, input.analyst), summary, details };
 }
 
 const OUTCOME_LABEL: Record<Outcome, string> = {
-  shipped: "✅ 已完成 / shipped",
+  released: "🚀 已直接上线 / released live",
+  awaiting_approval: "👀 等你批准上线 / waiting for your approval",
+  reverted: "↩️ 上线后撤回 / released, then reverted",
   needs_you: "🙋 等你 / needs you",
   failed: "❌ 没做成 / failed",
   waiting: "💬 等回复 / waiting for the requester",
@@ -243,7 +268,9 @@ export function reportMarkdown(r: MorningReport): string {
   }
   const s = r.summary;
   L.push("", "## 2. 工作总结 / Work summary", "");
-  L.push(`- 已完成 / Done: **${s.done}**`);
+  L.push(`- 已直接上线 / Released by the crew: **${s.done}**`);
+  L.push(`- 等你批准上线 / Waiting for your approval (preview ready): **${s.awaitingApproval}**`);
+  L.push(`- 上线后被 SonarQube 拦下、已撤回 / Reverted after SonarQube on main: **${s.reverted}**`);
   L.push(`- 等你决定 / Needs you: **${s.needsYou}**`);
   L.push(`- 没做成 / Failed: **${s.failed}**${s.failures.length ? "" : ""}`);
   for (const f of s.failures) L.push(`  - ${f.hz}: ${f.why}`);
@@ -252,7 +279,10 @@ export function reportMarkdown(r: MorningReport): string {
   L.push(
     `- 花费 / Cost of the night: **$${s.costUsd.toFixed(4)}** of $${s.budgetUsd.toFixed(2)} (Meta API)${s.budgetStopped ? " — 预算用完，提前停止 / budget reached, model work stopped" : ""}; Claude Code: subscription (reported $${s.fixerCostUsd.toFixed(2)} equivalent)`,
   );
-  L.push("", "SonarQube: 免费版没有分支分析，合并后 main 上的 Sonar 是最终关口。/ Branch analysis is not on the free plan; Sonar on main after merge is the final gate.");
+  L.push(
+    "",
+    "SonarQube: 免费版没有分支分析，合并后 main 上的 Sonar 是最终关口：直接上线的改动如果没过质量门，会自动撤回。/ Branch analysis is not on the free plan; Sonar on main after merge is the final gate: an auto release whose quality gate fails is reverted.",
+  );
   L.push("", "## 3. 每个需求 / Each request", "");
   if (r.details.length === 0) L.push("今晚没有处理需求。/ No requests were handled tonight.");
   for (const d of r.details) {
@@ -264,6 +294,12 @@ export function reportMarkdown(r: MorningReport): string {
     if (d.compareUrl) L.push(`- 对比 / Compare: ${d.compareUrl}`);
     if (d.previewUrl) L.push(`- 预览 / Preview: ${d.previewUrl}`);
     if (d.checks) L.push(`- 检查 / Checks: ${d.checks}`);
+    if (d.release) {
+      const rel = d.release;
+      L.push(`- 发布决定 / Release decision: **${rel.tier === "auto" ? "直接上线 / auto" : "等批准 / approve"}** — ${rel.reasons.join("; ")}`);
+      if (rel.mergeSha) L.push(`- 合并 / Merged into main: \`${rel.mergeSha.slice(0, 10)}\`${rel.liveUrl ? ` · 线上 / Live: ${rel.liveUrl}` : ""}`);
+      if (rel.revertSha) L.push(`- 撤回 / Reverted: \`${rel.revertSha.slice(0, 10)}\``);
+    }
     if (d.sonar) L.push(`- SonarQube: ${d.sonar}`);
     L.push("");
   }

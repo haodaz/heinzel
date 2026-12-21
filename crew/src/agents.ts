@@ -7,7 +7,7 @@
 import { agent, createOmega, type ModelProvider, type ModelRequest } from "@future-agi/omega-core";
 import type { CrewModel } from "./model.ts";
 import { dataOf } from "./model.ts";
-import { classifyText } from "./fakeBrain.ts";
+import { classifyText, isCopyFix } from "./fakeBrain.ts";
 import { KINDS, type Brief, type CheckOutcome, type FixOutcome, type Kind, type TriageResult } from "./types.ts";
 
 const JSON_ONLY = "Answer with one JSON object only, no prose around it.";
@@ -17,11 +17,12 @@ export const INSTRUCTIONS = {
     "You are the triage elf of Heinzel's night crew. Read one request a teammate dropped in the inbox (Chinese or English). " +
     "Classify its kind: bug (something is broken or wrong), iteration (a change or addition; small=true if one focused change can do it tonight), " +
     "taste (a matter of look and feel), vague (not clear where, what, or when it is done), question (asks something), message (a note to the owner 好大壮). " +
+    "Set copy=true when it is only a copy or translation fix (wording, typo, a wrong translation). " +
     "Confirm or correct the product with an id from `projects` (use `suggestedProject` unless the text clearly says otherwise; 'other' if none fits). " +
     "Give a one-sentence reason. For vague, write a short follow-up question in the requester's language asking where, what it means, and how we know it is done. " +
     "For taste, say it is a matter of taste for the Product Creator 好大壮 and ask for references. Otherwise question is null. " +
     "If it is a bug or a small iteration on a known product, hand off to the dispatcher with omega_handoff. " +
-    `${JSON_ONLY} Shape: {"kind":"bug|iteration|taste|vague|question|message","projectId":"...","small":true,"reason":"...","question":null}`,
+    `${JSON_ONLY} Shape: {"kind":"bug|iteration|taste|vague|question|message","projectId":"...","small":true,"copy":false,"reason":"...","question":null}`,
   dispatcher:
     "You are the dispatcher of Heinzel's night crew. Write a task brief in English for a coding agent who will make one focused change in one project folder. " +
     "Say what is wrong or wanted, where to look if the request says, what not to touch, and how we know it is done. Ask for a test that shows the change. " +
@@ -29,7 +30,8 @@ export const INSTRUCTIONS = {
   checker:
     "You are the checker of Heinzel's night crew. You get the brief, the results of lint, typecheck and tests, a code review by Tirion and SonarQube's status. " +
     "Pass only if every command passed and the review found the brief done without new problems. If not, list concrete reasons the fixer can act on " +
-    `and hand back to the fixer with omega_handoff. ${JSON_ONLY} Shape: {"pass":true,"reasons":["..."],"summary":"one sentence"}`,
+    "and hand back to the fixer with omega_handoff. Set confident=false if you are not sure the change is right and safe to go live without the owner looking. " +
+    `${JSON_ONLY} Shape: {"pass":true,"confident":true,"reasons":["..."],"summary":"one sentence"}`,
   analyst:
     "You are the old analyst of Heinzel's night crew. You get every request so far with its kind, product, sender and status, and themes counted by the crew. " +
     "Find signals (things several people say), conflicts (requests that pull in opposite directions), 3-5 product insights, and 3-5 ranked recommendations " +
@@ -125,6 +127,7 @@ export class Crew {
       kind: kind ?? rules.kind,
       projectId: typeof json?.projectId === "string" && input.projects.includes(json.projectId) ? json.projectId : input.suggestedProject,
       small: typeof json?.small === "boolean" ? json.small : rules.small,
+      copy: typeof json?.copy === "boolean" ? json.copy : isCopyFix(input.text),
       reason: typeof json?.reason === "string" && json.reason ? json.reason.slice(0, 500) : `rules: ${rules.kind}`,
       question: typeof json?.question === "string" && json.question.trim() ? json.question.slice(0, 1000) : null,
     };
@@ -156,7 +159,11 @@ export class Crew {
     return { value, costUsd: 0, handoff, fallback: false };
   }
 
-  async verdict(input: { hz: string; brief: string; check: Omit<CheckOutcome, "pass" | "reasons"> }): Promise<AgentCall<{ pass: boolean; reasons: string[]; summary: string }>> {
+  async verdict(input: {
+    hz: string;
+    brief: string;
+    check: Omit<CheckOutcome, "pass" | "reasons">;
+  }): Promise<AgentCall<{ pass: boolean; confident: boolean; reasons: string[]; summary: string }>> {
     const { json, costUsd, handoff } = await this.call("checker", `Check the work on ${input.hz}.`, { brief: input.brief, ...input.check });
     // The commands and the review decide; the checker can only add reasons, never pass a failed command.
     const hardReasons = [
@@ -169,7 +176,13 @@ export class Crew {
     const reasons = hardReasons.length ? hardReasons : modelPass ? [] : strings(json?.reasons);
     const pass = hardReasons.length === 0 && (json === null || modelPass);
     return {
-      value: { pass, reasons: pass ? [] : reasons.length ? reasons : ["checker did not pass it"], summary: typeof json?.summary === "string" ? json.summary : "" },
+      value: {
+        pass,
+        // Unsure unless the model said it is sure (an unusable answer is unsure too): unsure work never goes out by itself.
+        confident: json !== null && json.confident !== false,
+        reasons: pass ? [] : reasons.length ? reasons : ["checker did not pass it"],
+        summary: typeof json?.summary === "string" ? json.summary : "",
+      },
       costUsd,
       handoff,
       fallback: json === null,

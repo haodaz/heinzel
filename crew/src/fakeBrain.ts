@@ -9,12 +9,19 @@ const ITERATION = /加一个|增加|添加|新增|希望|能不能|可以.*吗|�
 const ASKS = /^(怎么|如何|为什么|是不是|请问|有没有|how\b|what\b|why\b|where\b|when\b|is it\b|can i\b|do you\b)/i;
 const ENDS_WITH_QUESTION_MARK = /[?？]\s*$/;
 const MESSAGE = /好大壮|谢谢|辛苦|晚安|早上好|致产品|thank|thanks|good night|hi boss|to the owner|dear product creator/i;
+const COPY = /翻译|译文|文案|错别字|错字|措辞|用词|拼写|typo|translation|mistranslat|wording|spelling|misspell|copy text/i;
 const BIG = /重做|重构|全部|整个|新页面|新模块|大改|redesign|rewrite|whole|entire|new page|new module|overhaul/i;
+
+/** Is this a copy or translation fix (wording, typo, translation)? */
+export function isCopyFix(text: string): boolean {
+  return COPY.test(text);
+}
 
 /** Rule-based classification of a request text (the fake triage; also the fallback when the live answer is unusable). */
 export function classifyText(text: string): { kind: Kind; small: boolean } {
   const t = text.replace(/—— 产品 \/ Product: .*$/m, "").replace(/(页面|Page)\s*[:：]\s*https?:\/\/\S+/g, "").trim();
   const small = !BIG.test(t);
+  if (COPY.test(t) && small) return { kind: "bug", small };
   if (MESSAGE.test(t) && !BUG.test(t) && !ITERATION.test(t)) return { kind: "message", small };
   if (ASKS.test(t) && !BUG.test(t)) return { kind: "question", small };
   if (t.length < 12 && !BUG.test(t)) return { kind: "vague", small };
@@ -53,7 +60,7 @@ function triage(data: Data): FakeAnswer {
   const reason = `${kind}${kind === "iteration" ? (small ? " (small)" : " (large)") : ""}: rule match on the request text`;
   const fixable = (kind === "bug" || (kind === "iteration" && small)) && projectId !== "other";
   return {
-    json: { kind, projectId, small, reason, question },
+    json: { kind, projectId, small, copy: isCopyFix(text), reason, question },
     ...(fixable ? { handoff: { agent: "dispatcher", reason, payload: { kind, projectId } } } : {}),
   };
 }
@@ -80,7 +87,7 @@ function checker(data: Data): FakeAnswer {
   const reasons = [...failed, ...reviewReasons];
   const pass = reasons.length === 0;
   return {
-    json: { pass, reasons, summary: pass ? "Checks and review passed." : `Not yet: ${reasons.join("; ")}` },
+    json: { pass, confident: true, reasons, summary: pass ? "Checks and review passed." : `Not yet: ${reasons.join("; ")}` },
     ...(pass ? {} : { handoff: { agent: "fixer", reason: reasons.join("; ").slice(0, 300) } }),
   };
 }
@@ -109,8 +116,8 @@ function reporter(data: Data): FakeAnswer {
   return {
     json: {
       headline: {
-        zh: `夜班完成 ${s.done ?? 0} 件，${s.needsYou ?? 0} 件等你决定，${s.failed ?? 0} 件没做成。`,
-        en: `The crew finished ${s.done ?? 0}, ${s.needsYou ?? 0} wait for you, ${s.failed ?? 0} did not work out.`,
+        zh: `夜班直接上线 ${s.done ?? 0} 件，${s.awaitingApproval ?? 0} 件等你批准上线，${s.needsYou ?? 0} 件等你决定，${s.failed ?? 0} 件没做成，${s.reverted ?? 0} 件上线后被撤回。`,
+        en: `The crew released ${s.done ?? 0}, ${s.awaitingApproval ?? 0} wait for your approval, ${s.needsYou ?? 0} need your decision, ${s.failed ?? 0} did not work out, ${s.reverted ?? 0} were reverted.`,
       },
     },
   };

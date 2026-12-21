@@ -7,8 +7,9 @@ import { FakeTools } from "../src/tools.ts";
 import type { StepRow } from "../src/types.ts";
 import { openNight, testConfig } from "./helpers.ts";
 
-// Every fix fails its first check, so the second try (fix 2, push 2, check 2) is covered too.
-const toolOptions = { checksPass: [false, true] };
+// Every fix fails its first check, so the second try (fix 2, push 2, check 2) is covered too. HZ-0105's auto release
+// fails SonarQube on main, so the revert is covered as well.
+const toolOptions = { checksPass: [false, true], sonarGate: (sha: string) => (sha.includes("HZ-0105") ? ("error" as const) : ("ok" as const)) };
 
 async function wholeNight(config = testConfig(), onCheckpoint?: (point: Checkpoint, step: { id: string }) => void, tools = new FakeTools(toolOptions)) {
   const p = openNight(config, { tools, ...(onCheckpoint ? { onCheckpoint } : {}) });
@@ -25,6 +26,9 @@ async function outcome(p: Awaited<ReturnType<typeof wholeNight>>) {
     // Night-level steps carry the run id, which holds the start second: compare them without it.
     steps: steps.map((s) => `${s.requestId ? s.id : `run:${s.step}:${s.attempt}`}:${s.status}`).sort(),
     messages: requests.map((r) => r.messages.length),
+    releases: requests.map((r) => `${r.requestNumber}:${r.release?.tier ?? "-"}:${r.release?.state ?? "-"}`),
+    // Notification ids are derived from (request, event), so a repeat after a restart cannot add one.
+    notifications: p.requests.notifications().map((n) => n.id).sort(),
   };
 }
 
@@ -41,8 +45,11 @@ describe("resume after a kill", async () => {
   const baselineCalls = baseline.tools.calls.length;
 
   it("passes checkpoints for every kind of step", () => {
-    expect(new Set(points.map((p) => p.step))).toEqual(new Set(["triage", "brief", "worktree", "fix", "push", "check", "analyst", "report"]));
+    expect(new Set(points.map((p) => p.step))).toEqual(
+      new Set(["triage", "brief", "worktree", "fix", "push", "check", "decide", "release", "sonar", "revert", "analyst", "report"]),
+    );
     expect(expected.statuses).toContain("101:done");
+    expect(expected.releases).toContain("105:auto:reverted");
   });
 
   it.each(points.map((p, i) => [i, p.step, p.point, p.stepId] as const))("kill #%i at %s/%s (%s)", async (_i, step, point, stepId) => {

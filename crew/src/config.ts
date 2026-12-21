@@ -48,6 +48,10 @@ export interface Config {
   fixTimeoutMs: number;
   checkTimeoutMs: number;
   reviewTimeoutMs: number;
+  /** How long one SonarQube check waits for the analysis of a merge commit, and how often it looks. */
+  sonarWaitMs: number;
+  sonarPollMs: number;
+  /** Vercel branch preview pattern: {project} (Vercel project from release-policy.json), {branch} (slug), {team}. */
   previewPattern: string;
   githubRepo: string;
   sonarProject: string;
@@ -86,7 +90,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     fixTimeoutMs: num(pick("CREW_FIX_TIMEOUT_MIN"), 25) * 60_000,
     checkTimeoutMs: num(pick("CREW_CHECK_TIMEOUT_MIN"), 10) * 60_000,
     reviewTimeoutMs: num(pick("CREW_REVIEW_TIMEOUT_MIN"), 15) * 60_000,
-    previewPattern: pick("CREW_PREVIEW_PATTERN") || "https://{project}-git-{branch}-haodaz.vercel.app",
+    sonarWaitMs: num(pick("CREW_SONAR_WAIT_MIN"), 8) * 60_000,
+    sonarPollMs: num(pick("CREW_SONAR_POLL_SEC"), 30) * 1000,
+    previewPattern: pick("CREW_PREVIEW_PATTERN") || "https://{project}-git-{branch}-{team}.vercel.app",
     githubRepo: pick("CREW_GITHUB_REPO") || "haodaz/heinzel",
     sonarProject: pick("CREW_SONAR_PROJECT") || "haodaz_heinzel",
     fakeDelayMs: num(pick("CREW_FAKE_DELAY_MS"), 0),

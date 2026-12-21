@@ -26,4 +26,6 @@ export const SAMPLE_REQUESTS: CrewRequest[] = [
   base(107, "Amy", "How do I export the read receipts of a notice?", "notice", "en"),
   base(108, "赵老师", "整个看板重做一下，加一个新模块，全部改成大屏展示", "edu-dashboard"),
   base(109, "孙老师", "成绩趋势图的平均分在切换学期以后不更新，还是显示上学期的数据。", "edu-dashboard"),
+  base(110, "Lily", "The English translation on the parents' notice page has a typo: 'Recieved' should be 'Received'.", "notice", "en"),
+  base(111, "周老师", "工坊里的投递按钮点了没反应，需求发不出去。", "heinzel"),
 ];
