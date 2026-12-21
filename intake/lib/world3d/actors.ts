@@ -143,17 +143,41 @@ export class Actor {
   }
 }
 
-const cardGeometry = new THREE.BoxGeometry(0.3, 0.025, 0.22);
-const sealGeometry = new THREE.BoxGeometry(0.06, 0.03, 0.06);
+/** The card art (28 px) lying flat, a little bigger than a hand. */
+const cardGeometry = new THREE.PlaneGeometry(0.34, 0.34).rotateX(-Math.PI / 2).translate(0, 0.012, 0);
 
-/** A parchment card with a red seal: one request. Shares its geometry; dispose the materials with disposeCardMaterials. */
-export function makeCard(materials: { paper: THREE.Material; seal: THREE.Material }): THREE.Group {
+/**
+ * The material every request card shares: the card art (`card.png`), kept crisp. Until the art has loaded (or if
+ * it fails) the cards show as plain parchment squares. Dispose it, and its map, when the room closes.
+ */
+export function makeCardMaterial(url: string): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xfaf2df,
+    roughness: 0.9,
+    side: THREE.DoubleSide,
+    alphaTest: 0.5,
+  });
+  new THREE.TextureLoader().load(
+    url,
+    (texture) => {
+      texture.magFilter = THREE.NearestFilter;
+      texture.minFilter = THREE.NearestFilter;
+      texture.generateMipmaps = false;
+      texture.colorSpace = THREE.SRGBColorSpace;
+      material.map = texture;
+      material.color.set(0xffffff);
+      material.needsUpdate = true;
+    },
+    undefined,
+    () => undefined,
+  );
+  return material;
+}
+
+/** One request card. Shares its geometry and material. */
+export function makeCard(material: THREE.Material): THREE.Group {
   const card = new THREE.Group();
-  const paper = new THREE.Mesh(cardGeometry, materials.paper);
-  paper.castShadow = false;
-  const seal = new THREE.Mesh(sealGeometry, materials.seal);
-  seal.position.set(0.07, 0.01, 0.04);
-  card.add(paper, seal);
+  card.add(new THREE.Mesh(cardGeometry, material));
   return card;
 }
 

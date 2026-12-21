@@ -27,9 +27,9 @@ import {
   nearestTarget,
   type Point,
 } from "../world/layout";
-import { sheetBase, type CharacterId, type VisitorLook } from "../world/manifest";
+import { CARD_URL, sheetBase, type CharacterId, type VisitorLook } from "../world/manifest";
 import { arrivals, planTransfers, type Transfer } from "../world/transfers";
-import { Actor, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard } from "./actors";
+import { Actor, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
 import * as P from "./props";
 
 export interface WorkshopEvents {
@@ -140,10 +140,7 @@ export class Workshop {
   private readonly candles: { group: THREE.Group; base: number; phase: number }[] = [];
   private readonly hits: { mesh: THREE.Mesh; target: TalkTarget; stand: () => Point }[] = [];
   private readonly crew = new Map<ElfRole, CrewMember>();
-  private readonly cardMaterials = {
-    paper: new THREE.MeshStandardMaterial({ color: 0xfaf2df, roughness: 0.9 }),
-    seal: new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.6 }),
-  };
+  private readonly cardMaterial = makeCardMaterial(CARD_URL);
   private readonly stackGroups = new Map<StationId, THREE.Group>();
   private readonly stackBadges = new Map<StationId, THREE.Sprite>();
   private readonly drops: Drop[] = [];
@@ -554,7 +551,7 @@ export class Workshop {
       const count = counts[station];
       group.clear();
       for (let i = 0; i < Math.min(3, count); i++) {
-        const card = makeCard(this.cardMaterials);
+        const card = makeCard(this.cardMaterial);
         card.position.set(i * 0.02, i * 0.03, -i * 0.015);
         card.rotation.y = (i - 1) * 0.12;
         group.add(card);
@@ -595,7 +592,7 @@ export class Workshop {
     const pickUp = () => {
       this.shownAt.delete(job.requestId);
       this.hidden.add(job.requestId);
-      member.carrying = makeCard(this.cardMaterials);
+      member.carrying = makeCard(this.cardMaterial);
       member.carrying.position.set(0.28, 0.85, 0.08);
       member.carrying.rotation.set(0.9, 0, 0.2);
       member.actor.group.add(member.carrying);
@@ -683,7 +680,7 @@ export class Workshop {
   private dropIntoTray(requestId: string): void {
     if (this.options.reducedMotion) return;
     const spot = CARD_SPOTS.inbox;
-    const card = makeCard(this.cardMaterials);
+    const card = makeCard(this.cardMaterial);
     card.position.set(spot.x, spot.y + 0.9, spot.z);
     this.root.add(card);
     this.hidden.add(requestId);
@@ -975,8 +972,8 @@ export class Workshop {
       }
     });
     for (const entry of this.hits) entry.mesh.geometry.dispose();
-    this.cardMaterials.paper.dispose();
-    this.cardMaterials.seal.dispose();
+    this.cardMaterial.map?.dispose();
+    this.cardMaterial.dispose();
     clearSheetCache();
     this.composer?.dispose();
     this.renderer.dispose();
