@@ -8,13 +8,18 @@ import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
 import type { IntakeRequest, RequestStatus } from "@/lib/types";
 import { FEATURES } from "@/lib/world/features";
 
-// This browser "has WebGL"; the three.js engine is replaced by a stand-in that only records guided walks.
+// This browser "has WebGL"; the three.js engine is replaced by a stand-in that records guided walks and previews.
 type StubEvents = {
   onInteract: (target: unknown) => void;
   onNear: (target: unknown) => void;
   onHover?: (target: unknown, at: { x: number; y: number } | null) => void;
 };
-const engineCalls = vi.hoisted(() => ({ guideTo: vi.fn(), events: null as StubEvents | null }));
+const engineCalls = vi.hoisted(() => ({
+  guideTo: vi.fn(),
+  setPreview: vi.fn(),
+  created: 0,
+  events: null as StubEvents | null,
+}));
 vi.mock("@/lib/world3d/support", () => ({
   webglAvailable: () => true,
   isTouchDevice: () => false,
@@ -26,10 +31,13 @@ vi.mock("@/lib/world3d/engine", () => ({
     constructor(_el: unknown, _prompt: unknown, events: StubEvents) {
       this.events = events;
       engineCalls.events = events;
+      engineCalls.created++;
     }
     setCreatorAwake() {}
     setLocale() {}
-    setPreview() {}
+    setPreview(preview: boolean) {
+      engineCalls.setPreview(preview);
+    }
     async start() {}
     setRequests() {}
     setPaused() {}
@@ -39,7 +47,6 @@ vi.mock("@/lib/world3d/engine", () => ({
     setLook() {}
     guideTo(target: unknown) {
       engineCalls.guideTo(target);
-      // the walk arrives at once
       this.events.onInteract(target);
     }
     setEditMode() {}
@@ -51,6 +58,11 @@ vi.mock("@/lib/world3d/engine", () => ({
 }));
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const navigation = vi.hoisted(() => ({ to: vi.fn() }));
+vi.mock("@/lib/navigate", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/navigate")>()),
+  navigateTo: navigation.to,
+}));
 
 function request(requestNumber: number, status: RequestStatus, sender = "Ada"): IntakeRequest {
   return {
@@ -75,10 +87,10 @@ function serve(requests: IntakeRequest[]) {
   );
 }
 
-async function renderInbox() {
+async function renderInbox(props: Parameters<typeof InboxView>[0] = {}) {
   render(
     <LanguageProvider>
-      <InboxView />
+      <InboxView {...props} />
     </LanguageProvider>,
   );
   await act(async () => undefined);
@@ -86,6 +98,13 @@ async function renderInbox() {
 
 function views() {
   return within(screen.getByRole("navigation", { name: "Views" }));
+}
+
+/** Clicks through a dialogue box's lines until its choices show. */
+function skipLines(box: ReturnType<typeof within>) {
+  for (let i = 0; i < 12 && box.queryByRole("button", { name: "Next line" }); i++) {
+    fireEvent.click(box.getByRole("button", { name: "Next line" }));
+  }
 }
 
 function side() {
@@ -96,6 +115,7 @@ beforeEach(() => {
   window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
   window.localStorage.setItem(SENDER_NAME_STORAGE_KEY, "Ada");
   window.localStorage.setItem(VISITOR_LOOK_STORAGE_KEY, "visitor_2");
+  navigation.to.mockReset();
   serve([]);
 });
 
@@ -112,16 +132,16 @@ describe("InboxView: world view and the docked panel", () => {
     expect(side().queryByRole("tabpanel", { name: "Send" })).toBeNull();
   });
 
-  it("switches the panel tabs by click and by arrow key, keeping the form mounted", async () => {
+  it("has no form of its own in the panel: the Send tab leads to the reception elf's desk", async () => {
     await renderInbox();
     fireEvent.click(side().getByRole("tab", { name: "Send" }));
-    const form = side().getByRole("tabpanel", { name: "Send" });
-    fireEvent.change(within(form).getByLabelText("What should the night crew do?"), { target: { value: "draft" } });
+    const tab = within(side().getByRole("tabpanel", { name: "Send" }));
+    expect(tab.queryByLabelText("What should the night crew do?")).toBeNull();
+    fireEvent.click(tab.getByRole("button", { name: "Go to the desk" }));
+    expect(navigation.to).toHaveBeenCalledWith("/desk");
 
     fireEvent.keyDown(side().getByRole("tab", { name: "Send" }), { key: "ArrowRight" });
     expect(side().getByRole("tab", { name: "Requests" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(side().getByRole("tab", { name: "Send" }));
-    expect(side().getByLabelText("What should the night crew do?")).toHaveProperty("value", "draft");
   });
 
   it("folds the panel to an icon rail and opens it again", async () => {
@@ -134,25 +154,22 @@ describe("InboxView: world view and the docked panel", () => {
     expect(side().getByRole("tab", { name: "Send" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("shows the live banner and its button walks the visitor to reception", async () => {
-    engineCalls.guideTo.mockClear();
+  it("shows the live banner and its button opens the request desk", async () => {
     serve([request(2, "new"), request(1, "in_progress")]);
-    await renderInbox();
-    const banner = await screen.findByText("1 new in the in-tray · drop yours through the mail slot");
+    await renderInbox({ source: "https://demo.aiyeban.com/scores" });
+    const banner = await screen.findByText("1 new in the in-tray · bring yours to the reception elf");
     fireEvent.click(within(banner.closest(".world-banner") as HTMLElement).getByRole("button", { name: "Drop a request" }));
-    expect(engineCalls.guideTo).toHaveBeenCalledWith({ kind: "crew", role: "triage" });
+    expect(navigation.to).toHaveBeenCalledWith(`/desk?from=${encodeURIComponent("https://demo.aiyeban.com/scores")}`);
   });
 
-  it("opens the list and the form from the chips over the world", async () => {
+  it("has no stray chips over the world: no look chip, no list or send chips", async () => {
     await renderInbox();
-    fireEvent.click(screen.getByRole("button", { name: "Open the request list and form without walking" }));
-    expect(side().getByRole("tab", { name: "Requests" }).getAttribute("aria-selected")).toBe("true");
-    const tools = screen.getByRole("button", { name: "Change look" }).parentElement as HTMLElement;
-    fireEvent.click(within(tools).getByRole("button", { name: "Send" }));
-    expect(side().getByRole("tab", { name: "Send" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("button", { name: "Change look" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open the request list and form without walking" })).toBeNull();
+    expect(document.querySelector(".world-tools")).toBeNull();
   });
 
-  it("changes the sender's name from the chip in the top bar", async () => {
+  it("changes the sender's name from the chip in the top bar (visitors without an account)", async () => {
     await renderInbox();
     fireEvent.click(screen.getByRole("button", { name: "Sending as Ada. Change name" }));
     const dialog = screen.getByRole("dialog", { name: "Who is sending?" });
@@ -163,35 +180,38 @@ describe("InboxView: world view and the docked panel", () => {
     expect(screen.getByRole("button", { name: "Sending as Grace. Change name" })).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "Who is sending?" })).toBeNull();
   });
+});
 
-  it("greets a first-time visitor at reception and checks them in (name and look) in a system card", async () => {
-    window.localStorage.removeItem(VISITOR_LOOK_STORAGE_KEY);
-    window.localStorage.removeItem(SENDER_NAME_STORAGE_KEY);
+describe("InboxView: one way in, the reception elf", () => {
+  it("opens the request desk when the visitor talks to the reception elf (no popup in the world)", async () => {
     await renderInbox();
-    const talk = within(screen.getByRole("dialog", { name: "Reception elf" }));
-    // she first says what she does, then asks the newcomer to check in
-    expect(talk.getByText(/Reception elf here\. My job: welcomes you/)).toBeTruthy();
-    fireEvent.click(talk.getByRole("button", { name: "Next line" }));
-    fireEvent.click(talk.getByRole("button", { name: "Next line" }));
-    expect(talk.getByText(/First time here\?/)).toBeTruthy();
-    // the whole line at once ends typing, then the choices stand at the box's top-right
-    fireEvent.click(talk.getByRole("button", { name: "Next line" }));
-    fireEvent.click(talk.getByRole("button", { name: /Check in/ }));
-    const card = within(screen.getByRole("form", { name: "Check in at reception" }));
-    fireEvent.change(card.getByLabelText("Your name"), { target: { value: "Grace" } });
-    fireEvent.click(card.getByRole("button", { name: "Look 3" }));
-    fireEvent.click(card.getByRole("button", { name: "Check in" }));
-    expect(window.localStorage.getItem(SENDER_NAME_STORAGE_KEY)).toBe("Grace");
-    expect(window.localStorage.getItem(VISITOR_LOOK_STORAGE_KEY)).toBe("visitor_3");
-    expect(within(screen.getByRole("dialog", { name: "Reception elf" })).getByText("All set, Grace! What can we do for you?")).toBeTruthy();
+    await act(async () => engineCalls.events?.onInteract({ kind: "crew", role: "triage" }));
+    expect(navigation.to).toHaveBeenCalledWith("/desk");
+    expect(screen.queryByRole("dialog", { name: "Reception elf" })).toBeNull();
+    // her desk too
+    await act(async () => engineCalls.events?.onInteract({ kind: "spot", id: "TRIAGE" }));
+    expect(navigation.to).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps the form reachable in the panel without walking, with the name asked there first", async () => {
-    window.localStorage.removeItem(SENDER_NAME_STORAGE_KEY);
+  it("lets the mail slot be only a shortcut to the desk", async () => {
     await renderInbox();
-    fireEvent.keyDown(window, { key: "Escape" });
-    fireEvent.click(side().getByRole("tab", { name: "Send" }));
-    expect(side().getByLabelText("Your name")).toBeTruthy();
+    await act(async () => engineCalls.events?.onInteract({ kind: "spot", id: "INBOX" }));
+    expect(navigation.to).toHaveBeenCalledWith("/desk");
+  });
+
+  it("has the other elves point to the reception elf, and 好大壮's bed lead to the desk for a message", async () => {
+    await renderInbox();
+    await act(async () => engineCalls.events?.onInteract({ kind: "crew", role: "fixer" }));
+    const talk = within(screen.getByRole("dialog", { name: "Fixer elf" }));
+    skipLines(talk);
+    fireEvent.click(talk.getByRole("button", { name: /Tell the reception elf/ }));
+    expect(navigation.to).toHaveBeenCalledWith("/desk");
+
+    await act(async () => engineCalls.events?.onInteract({ kind: "spot", id: "CREATOR_BED" }));
+    const bed = within(screen.getByRole("dialog", { name: "Hao Dazhuang" }));
+    skipLines(bed);
+    fireEvent.click(bed.getByRole("button", { name: /(Leave her a message|Leave a message)/ }));
+    expect(navigation.to).toHaveBeenLastCalledWith("/desk?topic=message");
   });
 });
 
@@ -208,13 +228,13 @@ describe("InboxView: controls help, verbs, hover cards and panels", () => {
     const card = within(screen.getByRole("region", { name: "How to get around" }));
     expect(card.getByText(/^Move: WASD/)).toBeTruthy();
     expect(card.getByText(/^Talk: walk up to someone/)).toBeTruthy();
-    expect(card.getByText(/Mail slot: Drop a request; bell: Ring for Hao Dazhuang/)).toBeTruthy();
+    expect(card.getByText(/Anything new goes to the reception elf \(mail slot: Drop → reception\)/)).toBeTruthy();
+    expect(card.getByText(/archive shelf: See past issues; check rack: See the check log/)).toBeTruthy();
     expect(card.getByText(/^Zoom: mouse wheel, pinch/)).toBeTruthy();
     expect(card.getByText(/^Switch views/)).toBeTruthy();
     fireEvent.click(card.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("region", { name: "How to get around" })).toBeNull();
 
-    // remembered on the device: the next visit opens without the hint
     cleanup();
     await renderInbox();
     expect(screen.queryByRole("note")).toBeNull();
@@ -227,13 +247,13 @@ describe("InboxView: controls help, verbs, hover cards and panels", () => {
     const near = async (target: unknown) => act(async () => engineCalls.events?.onNear(target));
     await near({ kind: "spot", id: "INBOX" });
     expect(prompt().hidden).toBe(false);
-    expect(prompt().textContent).toBe("Drop a requestE");
-    await near({ kind: "spot", id: "BELL" });
-    expect(prompt().textContent).toBe("Ring for Hao DazhuangE");
+    expect(prompt().textContent).toBe("Drop → receptionE");
     await near({ kind: "spot", id: "CORKBOARD" });
     expect(prompt().textContent).toBe("ViewE");
     await near({ kind: "spot", id: "PRINTING_PRESS" });
     expect(prompt().textContent).toBe("Read the reportE");
+    await near({ kind: "spot", id: "ARCHIVE_SHELF" });
+    expect(prompt().textContent).toBe("See past issuesE");
     await near({ kind: "crew", role: "fixer" });
     expect(prompt().textContent).toBe("TalkE");
     await near({ kind: "creature", id: "owl" });
@@ -242,26 +262,23 @@ describe("InboxView: controls help, verbs, hover cards and panels", () => {
     expect(prompt().textContent).toBe("KnockE");
   });
 
-  it("opens every feature's panel when the visitor uses it (the analysis wall included)", async () => {
+  it("opens each prop's one panel when the visitor uses it (the analysis wall included)", async () => {
     serve([request(1, "new")]);
     await renderInbox();
     const titles: Record<string, string> = {
-      BELL: "Reception bell: ring for Hao Dazhuang",
       BOARD: "Project board",
       PRINTING_PRESS: "Printing press: the morning report",
       ARCHIVE_SHELF: "Archive shelf",
       CORKBOARD: "Analysis wall: the old analyst's themes",
       INSPECTION: "Inspection log",
     };
-    for (const feature of FEATURES.filter((f) => f.panel !== "mailslot")) {
+    for (const feature of FEATURES.filter((f) => f.panel !== "desk")) {
       await act(async () => engineCalls.events?.onInteract({ kind: "spot", id: feature.spot }));
       const panel = screen.getByRole("dialog", { name: titles[feature.spot] });
       fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
       expect(screen.queryByRole("dialog", { name: titles[feature.spot] })).toBeNull();
     }
-    // the mail slot keeps its conversation with the form
-    await act(async () => engineCalls.events?.onInteract({ kind: "spot", id: "INBOX" }));
-    expect(screen.getByRole("dialog", { name: "Brass mail slot" })).toBeTruthy();
+    expect(navigation.to).not.toHaveBeenCalled();
   });
 
   it("shows a card over an NPC with portrait, name, job and what they are doing now", async () => {
@@ -272,47 +289,7 @@ describe("InboxView: controls help, verbs, hover cards and panels", () => {
     expect(card.textContent).toContain("Changes the code: fixes bugs and makes small changes on a branch, with a preview");
     expect(card.textContent).toContain("Now: sharpening the tools, nothing to fix right now");
     await act(async () => engineCalls.events?.onHover?.({ kind: "spot", id: "CREATOR_BED" }, { x: 10, y: 10 }));
-    // asleep or at work depends on the clock in New York
     expect(screen.getByRole("tooltip").textContent).toMatch(/Hao Dazhuang.*Now: (asleep in the bedroom|working heads-down at her desk)/);
-  });
-});
-
-describe("InboxView: the receptionist asks which product a request is about", () => {
-  it("guesses the product from the request, lets the visitor confirm it and sends it with the request", async () => {
-    const created = { ...request(42, "new"), text: "Parents never see the announcement", projectId: "notice" };
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      if (url === "/api/requests" && init?.method === "POST") return Response.json({ request: created }, { status: 201 });
-      if (url === "/api/requests") return Response.json({ requests: [] });
-      return new Response("{}", { status: 404 });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    await renderInbox();
-
-    fireEvent.click(screen.getByRole("button", { name: "Drop a request" }));
-    const dialog = () => within(screen.getByRole("dialog", { name: "Reception elf" }));
-    // her job line, then the welcome: two lines before the choices
-    for (let i = 0; i < 3; i++) fireEvent.click(dialog().getByRole("button", { name: "Next line" }));
-    fireEvent.click(dialog().getByRole("button", { name: /Drop a request/ }));
-
-    const card = within(document.querySelector(".talk-card") as HTMLElement);
-    expect(card.queryByLabelText("Which product is it about?")).toBeNull();
-    fireEvent.change(card.getByLabelText("What should the night crew do?"), {
-      target: { value: "Parents never see the announcement" },
-    });
-    await act(async () => {
-      fireEvent.click(card.getByRole("button", { name: "Send request" }));
-    });
-
-    expect(dialog().getByText("Sounds like it's about Notices, right?")).toBeTruthy();
-    expect((document.querySelector(".talk-card") as HTMLElement).hidden).toBe(true);
-    fireEvent.click(dialog().getByRole("button", { name: "Next line" }));
-    await act(async () => {
-      fireEvent.click(dialog().getByRole("button", { name: /Yes, Notices/ }));
-    });
-
-    const post = fetchMock.mock.calls.find(([url, init]) => url === "/api/requests" && init?.method === "POST");
-    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ projectId: "notice", projectSource: "guessed" });
-    expect(await screen.findByText("Got it! Your receipt number is HZ-0042; I'll keep it safe.")).toBeTruthy();
   });
 });
 
@@ -326,12 +303,7 @@ describe("InboxView: place mode", () => {
       configurable: true,
       value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
     });
-    render(
-      <LanguageProvider>
-        <InboxView editMode />
-      </LanguageProvider>,
-    );
-    await act(async () => undefined);
+    await renderInbox({ editMode: true });
     const panel = within(screen.getByRole("complementary", { name: "Place mode" }));
     expect(panel.getByRole("option", { name: "Reception desk" })).toBeTruthy();
     await act(async () => {
@@ -343,27 +315,39 @@ describe("InboxView: place mode", () => {
 });
 
 describe("InboxView: dashboard view", () => {
-  it("switches to the dashboard and back, with the world as a live preview", async () => {
+  it("keeps the same full-size world under panels docked over its edges, and Enter the workshop hides them", async () => {
+    engineCalls.created = 0;
     await renderInbox();
+    const world = screen.getByRole("region", { name: "The night workshop, walkable" });
     fireEvent.click(views().getByRole("button", { name: "Dashboard" }));
 
     expect(views().getByRole("button", { name: "Dashboard" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("heading", { name: "Hand the work to the night crew" })).toBeTruthy();
+    // the same world, not a small preview card: one engine, the same element, still in the full stage
+    expect(screen.getByRole("region", { name: "The night workshop, walkable" })).toBe(world);
+    expect(engineCalls.created).toBe(1);
+    expect(world.closest(".shell-stage")?.parentElement?.classList.contains("shell-dashboard")).toBe(true);
+    expect(document.querySelector(".dash-overlay")).toBeTruthy();
+    expect(document.querySelector(".world-preview-bar")).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Requests and form" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Camera" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Enter the workshop" }));
     expect(views().getByRole("button", { name: "World" }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector(".dash-overlay")).toBeNull();
     expect(screen.getByRole("group", { name: "Camera" })).toBeTruthy();
   });
 
+  it("returns to the world view when the visitor clicks the world between the panels, not when clicking a panel", async () => {
+    await renderInbox({ initialView: "dashboard" });
+    fireEvent.click(screen.getByRole("heading", { name: "Hand the work to the night crew" }));
+    expect(views().getByRole("button", { name: "Dashboard" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(document.querySelector(".world-stage") as HTMLElement);
+    expect(views().getByRole("button", { name: "World" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("opens on the dashboard from ?view=dashboard and writes the view into the address", async () => {
-    render(
-      <LanguageProvider>
-        <InboxView initialView="dashboard" />
-      </LanguageProvider>,
-    );
-    await act(async () => undefined);
+    await renderInbox({ initialView: "dashboard" });
     expect(views().getByRole("button", { name: "Dashboard" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(views().getByRole("button", { name: "World" }));
     expect(window.location.search).toBe("");
@@ -378,14 +362,11 @@ describe("InboxView: dashboard view", () => {
     expect(screen.getByRole("heading", { name: "Hand the work to the night crew" })).toBeTruthy();
   });
 
-  it("leads from the hero's call to action into the workshop and over to reception", async () => {
-    engineCalls.guideTo.mockClear();
+  it("leads from the hero's call to action to the request desk", async () => {
     await renderInbox();
     fireEvent.click(views().getByRole("button", { name: "Dashboard" }));
     fireEvent.click(screen.getByRole("button", { name: "Drop a request" }));
-    expect(views().getByRole("button", { name: "World" }).getAttribute("aria-pressed")).toBe("true");
-    await act(async () => undefined);
-    expect(engineCalls.guideTo).toHaveBeenCalledWith({ kind: "crew", role: "triage" });
+    expect(navigation.to).toHaveBeenCalledWith("/desk");
   });
 
   it("lists only this sender's requests under My requests, and the crew's work", async () => {
@@ -397,11 +378,24 @@ describe("InboxView: dashboard view", () => {
     expect(mine.getByText("request 3")).toBeTruthy();
     expect(mine.getByText("request 1")).toBeTruthy();
     expect(mine.queryByText("request 2")).toBeNull();
+    expect(mine.getByRole("link", { name: "Open My requests" }).getAttribute("href")).toBe("/mine");
     fireEvent.click(mine.getAllByRole("button", { name: "View receipt" })[0]);
     expect(within(screen.getByRole("dialog", { name: "Request receipt" })).getByText("HZ-0003")).toBeTruthy();
 
     const crew = within(screen.getByRole("region", { name: "Night crew" }));
     expect(crew.getByText("Holding HZ-0002")).toBeTruthy();
+  });
+
+  it("shows illustrated empty states on the dashboard's panels", async () => {
+    window.localStorage.removeItem(SENDER_NAME_STORAGE_KEY);
+    await renderInbox({ initialView: "dashboard" });
+    for (const name of ["Workshop feed", "My requests", "Morning report"]) {
+      const panel = screen.getByRole("region", { name });
+      expect(panel.querySelector(".empty-state .sprite-thumb"), name).toBeTruthy();
+    }
+    const mine = within(screen.getByRole("region", { name: "My requests" }));
+    fireEvent.click(mine.getByRole("button", { name: "Go to the desk" }));
+    expect(navigation.to).toHaveBeenCalledWith("/desk");
   });
 
   it("names the views and panel tabs in Chinese", async () => {

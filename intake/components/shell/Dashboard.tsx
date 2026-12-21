@@ -9,8 +9,9 @@ import { STATUS_MESSAGES } from "@/lib/status";
 import type { IntakeRequest } from "@/lib/types";
 import { CREATOR_AWAKE_HOURS } from "@/lib/world/awake";
 import { portraitUrl } from "@/lib/world/manifest";
-import { useLanguage } from "../LanguageProvider";
 import { cardLabel, textWithoutNotes } from "@/lib/requestProject";
+import { EmptyState } from "../EmptyState";
+import { useLanguage } from "../LanguageProvider";
 import { ProjectTag } from "../ProjectTag";
 import { StatusBadge } from "../StatusBadge";
 import { useCreatorAwake } from "../useCreatorAwake";
@@ -34,16 +35,19 @@ interface DashboardProps {
   name: string | null;
   /** The signed-in account (its requests are "mine"), or null in name-only mode. */
   userId?: string | null;
+  /** To the request desk. */
   onSend: () => void;
   onViewReceipt: (request: IntakeRequest) => void;
+  /** Hides the panels: the world view. */
+  onExpand: () => void;
 }
 
 /**
- * The dashboard view: three columns of panels around the live world preview (the preview itself is the world,
- * placed by the page grid). Left: the next step, the Product Creator and the morning report. Centre: the feed.
- * Right: the night crew and the visitor's own requests.
+ * The dashboard view, after Merry Shipmas: the world stays full-bleed at the world view's zoom and the panels dock
+ * over its edges. Left: the next step, the Product Creator and the morning report. Right: the night crew and the
+ * visitor's own requests. Bottom: the workshop feed. "进入工坊" (or a click on the world) hides them.
  */
-export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt }: Readonly<DashboardProps>) {
+export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt, onExpand }: Readonly<DashboardProps>) {
   const { t, locale } = useLanguage();
   const awake = useCreatorAwake();
   const waiting = cardsByStation(requests).creator;
@@ -51,9 +55,14 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
   const feed = feedItems(requests);
   const crew = crewSummary(requests);
   const hours = CREATOR_AWAKE_HOURS;
+  const toDesk = (
+    <button type="button" className="button button-small" onClick={onSend}>
+      {t("mineGoDesk")}
+    </button>
+  );
 
   return (
-    <>
+    <div className="dash-overlay">
       <div className="dash-col dash-left">
         <section className="panel dash-hero" aria-labelledby="dash-hero-title">
           <p className="caps">{t("dashHeroLabel")}</p>
@@ -75,20 +84,22 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
           <p className="hint">
             {fill(t("dashCreatorHours"), { start: clock(hours.start), end: clock(hours.end), zone: hours.timeZone })}
           </p>
-          <p>
-            {waiting.length === 0
-              ? t("dashCreatorNone")
-              : fill(t("dashCreatorWaiting"), {
-                  count: waiting.length,
-                  numbers: waiting.map((request) => formatRequestNumber(request.requestNumber)).join(", "),
-                })}
-          </p>
+          {waiting.length === 0 ? (
+            <EmptyState art="creator" line={t("dashCreatorNone")} compact />
+          ) : (
+            <p>
+              {fill(t("dashCreatorWaiting"), {
+                count: waiting.length,
+                numbers: waiting.map((request) => formatRequestNumber(request.requestNumber)).join(", "),
+              })}
+            </p>
+          )}
         </section>
         <section className="panel dash-report" aria-labelledby="dash-report-title">
           <h2 id="dash-report-title" className="caps">
             {t("dashReportTitle")}
           </h2>
-          <p className="hint">{t("dashReportEmpty")}</p>
+          <EmptyState art="reporter" line={t("dashReportEmpty")} compact />
         </section>
       </div>
 
@@ -97,7 +108,7 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
           {t("dashFeedTitle")}
         </h2>
         {feed.length === 0 ? (
-          <p className="hint">{t("dashFeedEmpty")}</p>
+          <EmptyState art="fixer" line={t("dashFeedEmpty")} action={toDesk} compact />
         ) : (
           <ul className="feed">
             {feed.map((item) => {
@@ -148,8 +159,10 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
           <h2 id="dash-mine-title" className="caps">
             {t("dashMineTitle")}
           </h2>
-          {name === null && <p className="hint">{t("dashMineNoName")}</p>}
-          {name !== null && mine.length === 0 && <p className="hint">{fill(t("dashMineEmpty"), { name })}</p>}
+          {name === null && <EmptyState art="visitor_1" line={t("dashMineNoName")} action={toDesk} compact />}
+          {name !== null && mine.length === 0 && (
+            <EmptyState art="visitor_2" line={fill(t("dashMineEmpty"), { name })} action={toDesk} compact />
+          )}
           {mine.length > 0 && (
             <ul className="mine-list">
               {mine.map((request) => (
@@ -166,8 +179,18 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
               ))}
             </ul>
           )}
+          {mine.length > 0 && (
+            <a className="button button-small" href="/mine">
+              {t("deskSeeMine")}
+            </a>
+          )}
         </section>
       </div>
-    </>
+      <div className="dash-expand">
+        <button type="button" className="button button-cta" onClick={onExpand}>
+          {t("worldEnter")}
+        </button>
+      </div>
+    </div>
   );
 }

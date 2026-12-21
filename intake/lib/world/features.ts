@@ -1,18 +1,19 @@
-// The things in the workshop that do something (每件家具都是一个功能入口): walking up and pressing E, or clicking
-// them, opens what they are for. Each has a name in both languages (a small label over it in the room, shown in the
-// current UI language), a hint shown when the pointer rests on it, and the verb of the floating prompt ("投递 E").
+// The things in the workshop that do something: walking up and pressing E, or clicking them, opens what they are
+// for. One clear way in: anything new (a request, a message for 好大壮, a progress question) goes to the reception
+// elf, who opens the request desk (/desk); the mail slot is only a labelled shortcut to her. Every other prop does
+// exactly one distinct thing, says it in its hover hint and uses the verb that fits (查看, 看晨报, 看往期, 看检查记录).
 // Their spots (where they stand, where the visitor stands, their click box) are hotspots of the hall
 // (lib/world/rooms/hall.ts).
 
 import type { HotspotId } from "./layout";
 import { MAIL_SLOT } from "./rooms/hall";
 
-/** What a feature opens: a panel over the room, or (the mail slot) its conversation with the request form. */
-export const FEATURE_PANELS = ["message", "mailslot", "board", "report", "archive", "themes", "checks"] as const;
+/** What a feature opens: the request desk (a page), or a panel over the room. */
+export const FEATURE_PANELS = ["desk", "board", "report", "archive", "themes", "checks"] as const;
 export type FeaturePanel = (typeof FEATURE_PANELS)[number];
 
 /** The verbs a feature can show (lib/world/verbs.ts has the words). */
-export type FeatureVerb = "drop" | "ring" | "view" | "readReport" | "checkLog";
+export type FeatureVerb = "drop" | "view" | "readReport" | "past" | "checkLog";
 
 export interface Feature {
   spot: HotspotId;
@@ -27,23 +28,14 @@ export interface Feature {
 
 export const FEATURES: readonly Feature[] = [
   {
-    spot: "BELL",
-    panel: "message",
-    icon: "🔔",
-    label: { zh: "前台铃", en: "Reception bell" },
-    hint: {
-      zh: "摇铃找好大壮：给产品主创留言。新想法、问题、“请处理一下……”都行，不必属于哪个产品。她醒来会看到。",
-      en: "Ring for Hao Dazhuang: leave the Product Creator a message. A new idea, a question, “please handle X”; it need not be about a product. She sees it when she wakes.",
-    },
-    verb: "ring",
-    labelAt: { x: 0.6, y: 1.45, z: 4.2 },
-  },
-  {
     spot: "INBOX",
-    panel: "mailslot",
+    panel: "desk",
     icon: "✉",
-    label: { zh: "信槽", en: "Mail slot" },
-    hint: { zh: "投递需求：写下要夜班做的事。", en: "Drop a request: write down what the night crew should do." },
+    label: { zh: "投递 → 前台", en: "Drop → reception" },
+    hint: {
+      zh: "投递 → 前台：去前台精灵那里的捷径。需求、给好大壮的留言、问进度，都在前台说。",
+      en: "Drop → reception: a shortcut to the reception elf. Requests, messages for Hao Dazhuang and progress questions all go to her.",
+    },
     verb: "drop",
     labelAt: { x: MAIL_SLOT.x, y: MAIL_SLOT.y + 0.55, z: 8.2 },
   },
@@ -51,10 +43,10 @@ export const FEATURES: readonly Feature[] = [
     spot: "BOARD",
     panel: "board",
     icon: "📌",
-    label: { zh: "看板墙", en: "Project board" },
+    label: { zh: "项目看板", en: "Project board" },
     hint: {
-      zh: "看板墙：每个产品的每件需求走到了哪一步。",
-      en: "The project board: how far every request of every product has got.",
+      zh: "查看项目看板：每个产品的每件需求走到了哪一步。",
+      en: "View the project board: how far every request of every product has got.",
     },
     verb: "view",
     labelAt: { x: -2, y: 3.2, z: -7.7 },
@@ -63,8 +55,8 @@ export const FEATURES: readonly Feature[] = [
     spot: "PRINTING_PRESS",
     panel: "report",
     icon: "📰",
-    label: { zh: "印刷机 · 晨报", en: "Printing press" },
-    hint: { zh: "印刷机：最新一期晨报。", en: "The printing press: the latest morning report." },
+    label: { zh: "印刷机", en: "Printing press" },
+    hint: { zh: "看晨报：印刷机上是最新一期晨报。", en: "Read the report: the latest morning report is on the press." },
     verb: "readReport",
     labelAt: { x: 4, y: 1.6, z: -6.9 },
   },
@@ -74,20 +66,20 @@ export const FEATURES: readonly Feature[] = [
     icon: "📚",
     label: { zh: "档案架", en: "Archive shelf" },
     hint: {
-      zh: "档案架：往期晨报和已完成的需求，可以搜索。",
-      en: "The archive shelf: past morning reports and finished requests, searchable.",
+      zh: "看往期：以前的晨报和做完的需求，可以搜索。",
+      en: "See past issues: earlier morning reports and finished requests, searchable.",
     },
-    verb: "view",
+    verb: "past",
     labelAt: { x: -11.6, y: 2.1, z: -5.6 },
   },
   {
     spot: "CORKBOARD",
     panel: "themes",
     icon: "🧵",
-    label: { zh: "分析墙 · 主题", en: "Analysis wall" },
+    label: { zh: "分析墙", en: "Analysis wall" },
     hint: {
-      zh: "分析墙：老法师把大家的反馈按类型和产品归成主题，附上原话和最新的洞察简报。",
-      en: "The analysis wall: the old analyst's themes of everyone's feedback by kind and product, with quotes and the latest insight brief.",
+      zh: "查看分析墙：大家反馈的主题（按类型和产品），附原话和最新的洞察简报。",
+      en: "View the analysis wall: the themes of everyone's feedback by kind and product, with quotes and the latest insight brief.",
     },
     verb: "view",
     labelAt: { x: -7.9, y: 1, z: -7.7 },
@@ -96,8 +88,8 @@ export const FEATURES: readonly Feature[] = [
     spot: "INSPECTION",
     panel: "checks",
     icon: "🔍",
-    label: { zh: "检查记录", en: "Check log" },
-    hint: { zh: "检查站的记录板：最近的检查记录。", en: "The inspection log: the latest checks." },
+    label: { zh: "检查架", en: "Check rack" },
+    hint: { zh: "看检查记录：最近每一处改动的检查结果。", en: "See the check log: the results of the latest checks on every change." },
     verb: "checkLog",
     labelAt: { x: 2.4, y: 1.6, z: 3.4 },
   },

@@ -1,4 +1,6 @@
-// Every UI string lives here, once per language.
+// Every UI string lives here, once per language (the desk, My requests, the profile menu and empty states in extra.ts).
+
+import { extraEn, extraZh } from "./extra";
 
 const en = {
   appName: "Heinzel Night Workshop",
@@ -47,7 +49,7 @@ const en = {
   listRefreshing: "Refreshing…",
   listLoading: "Loading requests…",
   listEmpty: "No requests yet.",
-  listEmptyHint: "Write the first one above; the night crew picks it up tonight.",
+  listEmptyHint: "Bring the first one to the reception elf; the night crew picks it up tonight.",
   listFailed: "Could not load the requests. Try Refresh.",
   listCrewNote: "Note from the night crew:",
   listTimeZone: "Beijing time",
@@ -107,7 +109,7 @@ const en = {
   worldHintTouch: "Tap the floor or use the stick to walk. Walk up to someone or something and tap the bubble: talk, view, drop a request.",
   worldListButton: "List",
   bannerNeedsYou: "{count} of yours waiting for Hao Dazhuang's decision: {numbers}",
-  bannerInbox: "{count} new in the in-tray · drop yours through the mail slot",
+  bannerInbox: "{count} new in the in-tray · bring yours to the reception elf",
   bannerWorking: "The crew is busy: {count} in progress, {number} on the bench",
   bannerDone: "{count} done · see the receipts",
   bannerEmpty: "The workshop is quiet · drop the first request",
@@ -199,18 +201,6 @@ const en = {
   choiceList: "See the list",
   choiceLeave: "Goodbye",
   panelClose: "Close",
-  bellTitle: "Reception bell: ring for Hao Dazhuang",
-  bellIntro: "Leave the Product Creator a message about anything that is not about one product: a new idea, a question, “please handle X”.",
-  bellLabel: "Your message",
-  bellAbout: "It is about",
-  bellAboutWorkshop: "The workshop itself",
-  bellAboutOther: "Something else",
-  bellSend: "Leave the message",
-  bellSent: "Your message is on the board under Messages. Hao Dazhuang reads it when she wakes.",
-  bellAnother: "Leave another",
-  bellFailed: "The message could not be left. Please try again.",
-  bellNeedsName: "Check in at reception first, so she knows who the message is from.",
-  bellCheckIn: "Go to reception",
   boardTitle: "Project board",
   boardFilter: "Show the cards of",
   boardAll: "All",
@@ -264,7 +254,7 @@ const en = {
   helpTitle: "How to get around",
   helpMove: "Move: WASD or the arrow keys, click the floor, or the joystick on phones.",
   helpTalk: "{verb}: walk up to someone and press E or Space, or click them.",
-  helpUse: "Use things: click them or press E next to them. Mail slot: {drop}; bell: {ring}; board and analysis wall: {view}; printing press: {report}; check log: {checks}; closed doors: {knock}.",
+  helpUse: "Use things: click them or press E next to them. Anything new goes to the reception elf (mail slot: {drop}); project board and analysis wall: {view}; printing press: {report}; archive shelf: {past}; check rack: {checks}; closed doors: {knock}.",
   helpZoom: "Zoom: mouse wheel, pinch, or the − + buttons; ⤢ brings the camera back to you.",
   helpViews: "Switch views: 看板 / 工坊 at the top (Dashboard / World).",
   themesQuotes: "In their words",
@@ -273,6 +263,7 @@ const en = {
   themesInsights: "Insights",
   themesRecommendations: "Suggestions for Hao Dazhuang",
   themesBriefThemes: "Themes the crew found",
+  ...extraEn,
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -325,7 +316,7 @@ const zh: Messages = {
   listRefreshing: "正在刷新…",
   listLoading: "正在加载请求…",
   listEmpty: "还没有请求。",
-  listEmptyHint: "在上面写下第一个请求，夜班今晚就会处理。",
+  listEmptyHint: "把第一个需求交给前台精灵，夜班今晚就会处理。",
   listFailed: "无法加载请求列表，请点“刷新”重试。",
   listCrewNote: "夜班留言：",
   listTimeZone: "北京时间",
@@ -385,7 +376,7 @@ const zh: Messages = {
   worldHintTouch: "点地板或用摇杆走动。走到人或东西旁边，点气泡：交谈、查看、投递。",
   worldListButton: "清单",
   bannerNeedsYou: "你的 {count} 件在等好大壮决定：{numbers}",
-  bannerInbox: "收件盘有 {count} 封新信 · 去信箱投递",
+  bannerInbox: "收件盘有 {count} 封新信 · 有事找前台精灵",
   bannerWorking: "夜班在忙：{count} 件进行中，{number} 在台上",
   bannerDone: "已完成 {count} 件 · 去看回执",
   bannerEmpty: "工坊静悄悄 · 投递第一个需求吧",
@@ -476,18 +467,6 @@ const zh: Messages = {
   choiceList: "查看清单",
   choiceLeave: "再见",
   panelClose: "关闭",
-  bellTitle: "前台铃 · 找好大壮",
-  bellIntro: "给产品主创留言，说什么都行，不必属于哪个产品：新想法、问题、“请处理一下……”。",
-  bellLabel: "你的留言",
-  bellAbout: "关于",
-  bellAboutWorkshop: "工坊本身",
-  bellAboutOther: "其他事情",
-  bellSend: "留言",
-  bellSent: "留言已钉在看板墙的“留言”一栏，好大壮醒来就会看到。",
-  bellAnother: "再留一条",
-  bellFailed: "留言没发出去，请再试一次。",
-  bellNeedsName: "先去前台登记，她才知道是谁的留言。",
-  bellCheckIn: "去前台登记",
   boardTitle: "看板墙",
   boardFilter: "只看",
   boardAll: "全部",
@@ -541,7 +520,7 @@ const zh: Messages = {
   helpTitle: "怎么玩",
   helpMove: "走动：WASD 或方向键、点地板，手机上用摇杆。",
   helpTalk: "{verb}：走到人旁边按 E 或空格，或者直接点他。",
-  helpUse: "用东西：点它，或走近按 E。信槽：{drop}；前台铃：{ring}；看板墙和分析墙：{view}；印刷机：{report}；检查记录：{checks}；关着的门：{knock}。",
+  helpUse: "用东西：点它，或走近按 E。有事都找前台精灵（信槽：{drop}）；项目看板和分析墙：{view}；印刷机：{report}；档案架：{past}；检查架：{checks}；关着的门：{knock}。",
   helpZoom: "缩放：鼠标滚轮、双指捏合，或 − + 按钮；⤢ 把镜头拉回你身边。",
   helpViews: "切换视图：顶部的 看板 / 工坊。",
   themesQuotes: "原话",
@@ -550,6 +529,7 @@ const zh: Messages = {
   themesInsights: "洞察",
   themesRecommendations: "给好大壮的建议",
   themesBriefThemes: "夜班整理出的主题",
+  ...extraZh,
 };
 
 export const dictionary = { en, zh } satisfies Record<string, Messages>;

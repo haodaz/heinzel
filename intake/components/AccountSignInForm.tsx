@@ -12,6 +12,7 @@ const ERRORS: Record<AccountError, MessageKey> = {
   name_taken: "accountFailed",
   login_taken: "accountFailed",
   wrong_credentials: "accountWrong",
+  wrong_invite: "accountWrongInvite",
   too_many_attempts: "accountTooMany",
   invalid_request: "accountInvalid",
   failed: "accountFailed",

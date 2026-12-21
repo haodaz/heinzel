@@ -10,12 +10,15 @@ import {
   toUser,
   type UserRow,
 } from "@/lib/account.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { readGateConfig } from "@/lib/env";
 import { isMissingSchema, jsonError, logDbError, readJsonBody, tryGetSupabase } from "@/lib/http.server";
 import { normalizeLogin } from "@/lib/loginName";
+import { isOwnerLogin } from "@/lib/owner.server";
 import { hashPassword, isAcceptablePassword } from "@/lib/password";
 import { normalizeSenderName } from "@/lib/senderName";
-import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/lib/session";
+import { SESSION_COOKIE, createSessionToken, isTeamCodeCorrect, sessionCookieOptions } from "@/lib/session";
+import { sanitizeColors, type LookColors } from "@/lib/world/appearance";
 import { VISITOR_LOOKS } from "@/lib/world/manifest";
 
 export const dynamic = "force-dynamic";
@@ -23,9 +26,26 @@ export const dynamic = "force-dynamic";
 const UNIQUE_VIOLATION = "23505";
 const lookSchema = z.enum(VISITOR_LOOKS).nullable().optional();
 
-/** What the browser learns about an account: the display name, and its own login (for the menu). */
-function publicUser(user: UserRow) {
-  return { id: user.id, name: user.name, login: user.login, look: user.look };
+/**
+ * What the browser learns about its own account: the display name, its login (for the menu), the look and colours,
+ * and whether it is the owner's (OWNER_LOGIN, checked here on the server).
+ */
+function publicUser(user: UserRow, lookColors: LookColors | null = null) {
+  return { id: user.id, name: user.name, login: user.login, look: user.look, lookColors, isOwner: isOwnerLogin(user.login) };
+}
+
+/** The account's saved colours (users.look_colors, migration 0007), or null before it has run. */
+async function lookColorsOf(supabase: SupabaseClient, userId: string): Promise<LookColors | null> {
+  try {
+    const { data, error } = await supabase.from("users").select("look_colors").eq("id", userId).maybeSingle();
+    if (error) {
+      if (!isMissingSchema(error)) console.error(`load look colours: ${error.message}`);
+      return null;
+    }
+    return sanitizeColors((data as { look_colors?: unknown } | null)?.look_colors);
+  } catch {
+    return null;
+  }
 }
 
 /** Sets the session cookie for an account (the team code was already given to reach this route). */
@@ -48,20 +68,45 @@ export async function GET(request: Request) {
   const logins = available.value && (await loginsAvailable(supabase));
   const session = sessionFrom(request);
   const user = available.value && session?.userId ? await findUser(supabase, session.userId) : null;
+  const colors = user ? await lookColorsOf(supabase, user.id) : null;
   return NextResponse.json(
-    { available: available.value, logins, user: user ? publicUser(user) : null },
+    { available: available.value, logins, user: user ? publicUser(user, colors) : null },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
 
+/** Whether the registration may go ahead: the invite code (the team code) given in the card, or a session past the gate. */
+function mayRegister(request: Request, inviteCode: unknown): boolean | null {
+  let teamCode: string;
+  try {
+    teamCode = readGateConfig().teamCode;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+  if (typeof inviteCode === "string" && inviteCode.trim() !== "") return isTeamCodeCorrect(inviteCode, teamCode);
+  return sessionFrom(request) !== null;
+}
+
 /**
- * Registers an account (needs the team code session, through the proxy). With migration 0004: a login (unique,
- * ignoring case), the name we call the person, and a password. Before it: a name (unique) and a password.
+ * Registers an account: 登录名, 怎么称呼你, 密码 and 邀请码 (the team code; a session past the gate also counts). With
+ * migration 0004: a login (unique, ignoring case), the name we call the person, and a password. Before it: a name
+ * (unique) and a password. The look is chosen afterwards in the avatar editor (PATCH).
  */
 export async function POST(request: Request) {
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;
-  const raw = (body.value ?? {}) as { login?: unknown; displayName?: unknown; name?: unknown; password?: unknown; look?: unknown };
+  const raw = (body.value ?? {}) as {
+    login?: unknown;
+    displayName?: unknown;
+    name?: unknown;
+    password?: unknown;
+    look?: unknown;
+    inviteCode?: unknown;
+  };
+  const allowed = mayRegister(request, raw.inviteCode);
+  if (allowed === null) return jsonError("server_misconfigured", 500);
+  if (!allowed) return jsonError("wrong_invite", 403);
   const displayName = normalizeSenderName(text(raw.displayName) ?? text(raw.name));
   const login = raw.login === undefined ? null : normalizeLogin(raw.login);
   const parsedLook = lookSchema.safeParse(raw.look);
@@ -95,10 +140,17 @@ export async function POST(request: Request) {
 }
 
 const patchSchema = z
-  .object({ look: z.enum(VISITOR_LOOKS).optional(), displayName: z.string().optional() })
-  .refine((value) => value.look !== undefined || value.displayName !== undefined);
+  .object({
+    look: z.enum(VISITOR_LOOKS).optional(),
+    displayName: z.string().optional(),
+    lookColors: z.record(z.string(), z.string()).nullable().optional(),
+  })
+  .refine((value) => value.look !== undefined || value.displayName !== undefined || value.lookColors !== undefined);
 
-/** Saves the signed-in visitor's look or the name we call them. */
+/**
+ * Saves the signed-in visitor's look, colours (users.look_colors, migration 0007) or the name we call them. Before
+ * 0007 the colours are left out (the browser keeps them on the device) and the answer says { colors: "device" }.
+ */
 export async function PATCH(request: Request) {
   const session = sessionFrom(request);
   if (!session?.userId) return jsonError("not_signed_in", 401);
@@ -113,12 +165,23 @@ export async function PATCH(request: Request) {
   const look = parsed.data.look === undefined ? {} : { look: parsed.data.look };
   const names = displayName === null ? {} : { name: displayName };
   const display = displayName === null ? {} : { display_name: displayName };
-  let { error } = await supabase
-    .from("users")
-    .update({ ...look, ...names, ...display })
-    .eq("id", session.userId);
-  if (isMissingSchema(error)) {
-    ({ error } = await supabase.from("users").update({ ...look, ...names }).eq("id", session.userId));
+  const colors = parsed.data.lookColors === undefined ? {} : { look_colors: sanitizeColors(parsed.data.lookColors) };
+  // newest schema first: 0007's colours, then 0004's display name, then the first accounts
+  const tiers = [
+    ...(parsed.data.lookColors === undefined ? [] : [{ ...look, ...names, ...display, ...colors }]),
+    { ...look, ...names, ...display },
+    { ...look, ...names },
+  ];
+  let colorsStored = parsed.data.lookColors === undefined ? null : "account";
+  let error: { code?: string; message: string } | null = null;
+  for (const [index, row] of tiers.entries()) {
+    if (Object.keys(row).length === 0) {
+      error = null;
+      break;
+    }
+    ({ error } = await supabase.from("users").update(row).eq("id", session.userId));
+    if (!isMissingSchema(error)) break;
+    if (index === 0 && colorsStored) colorsStored = "device";
   }
   if (error) {
     if (error.code === UNIQUE_VIOLATION) return jsonError("name_taken", 409);
@@ -126,5 +189,5 @@ export async function PATCH(request: Request) {
     logDbError("save account", error);
     return jsonError("save_failed", 500);
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json(colorsStored ? { ok: true, colors: colorsStored } : { ok: true });
 }

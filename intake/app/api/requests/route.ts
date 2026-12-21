@@ -8,6 +8,7 @@ import {
   REQUEST_COLUMNS,
   REQUEST_COLUMNS_WITH_USER,
   REQUEST_COLUMNS_WITH_KIND,
+  REQUEST_COLUMNS_WITH_RELEASE,
   MAX_TEXT_LENGTH,
   toIntakeRequest,
   type AttachmentRow,
@@ -41,7 +42,10 @@ export async function GET() {
       .select(`${columns}, attachments(${ATTACHMENT_COLUMNS})`)
       .order("created_at", { ascending: false })
       .limit(LIST_LIMIT);
-  let { data, error } = await list(REQUEST_COLUMNS_WITH_KIND);
+  let { data, error } = await list(REQUEST_COLUMNS_WITH_RELEASE);
+  if (isMissingSchema(error)) {
+    ({ data, error } = await list(REQUEST_COLUMNS_WITH_KIND));
+  }
   if (isMissingSchema(error)) {
     ({ data, error } = await list(REQUEST_COLUMNS_WITH_USER));
   }

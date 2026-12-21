@@ -6,6 +6,7 @@ import { htmlLang } from "@/lib/i18n/locale";
 import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
 import type { IntakeRequest } from "@/lib/types";
 import { textWithoutNotes } from "@/lib/requestProject";
+import { EmptyState } from "./EmptyState";
 import { useLanguage } from "./LanguageProvider";
 import { ProjectTag } from "./ProjectTag";
 import { StatusBadge } from "./StatusBadge";
@@ -90,13 +91,15 @@ export function RequestList({ state, refreshing, onRefresh, onViewReceipt }: Rea
     );
   } else if (state.requests.length === 0) {
     body = (
-      <div className="state">
-        <span className="state-icon" aria-hidden="true">
-          ☾
-        </span>
-        <p className="state-title">{t("listEmpty")}</p>
-        <p className="hint">{t("listEmptyHint")}</p>
-      </div>
+      <EmptyState
+        art="triage"
+        line={`${t("listEmpty")} ${t("listEmptyHint")}`}
+        action={
+          <a className="button button-small" href="/desk">
+            {t("mineGoDesk")}
+          </a>
+        }
+      />
     );
   } else {
     body = (

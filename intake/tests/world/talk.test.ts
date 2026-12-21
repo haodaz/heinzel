@@ -4,7 +4,6 @@ import type { Locale } from "@/lib/i18n/locale";
 import { cardsByStation } from "@/lib/office/stations";
 import type { IntakeRequest, RequestStatus } from "@/lib/types";
 import { NPCS, buildTalk, talkFor, targetFor, type NpcId, type TalkContext } from "@/lib/world/talk";
-import type { RequestKind } from "@/lib/world/triage";
 
 function request(requestNumber: number, status: RequestStatus, text = "text"): IntakeRequest {
   return {
@@ -36,7 +35,6 @@ function ctx(locale: Locale, extra: Partial<TalkContext> = {}): TalkContext {
     mine: [all[3], all[0]],
     name: "Ada",
     creatorAwake: false,
-    last: null,
     ...extra,
   };
 }
@@ -46,7 +44,6 @@ describe("NPC conversations", () => {
     expect(talkFor({ kind: "crew", role: "triage" })).toEqual({ npc: "reception", node: "root" });
     expect(talkFor({ kind: "spot", id: "TRIAGE" })).toEqual({ npc: "reception", node: "root" });
     expect(talkFor({ kind: "spot", id: "ANALYST" })).toEqual({ npc: "analyst", node: "root" });
-    expect(talkFor({ kind: "spot", id: "INBOX" })).toEqual({ npc: "mailslot", node: "root" });
     expect(talkFor({ kind: "spot", id: "CREATOR_BED" })).toEqual({ npc: "creator", node: "bed" });
     expect(targetFor("analyst")).toEqual({ kind: "crew", role: "analyst" });
     expect(targetFor("reception")).toEqual({ kind: "crew", role: "triage" });
@@ -54,15 +51,12 @@ describe("NPC conversations", () => {
   });
 
   it("speaks every topic of every NPC in both languages, with no placeholder left and a way out", () => {
-    const kinds: RequestKind[] = ["bug", "taste", "data", "document", "question", "vague"];
     for (const locale of ["zh", "en"] as const) {
       for (const [id, npc] of Object.entries(NPCS) as [NpcId, (typeof NPCS)[NpcId]][]) {
         for (const node of Object.keys(npc.nodes)) {
           for (const variant of [
             ctx(locale),
             ctx(locale, { name: null, mine: [], creatorAwake: true }),
-            ctx(locale, { name: null, mine: [], logins: true }),
-            ...kinds.map((kind) => ctx(locale, { last: { request: all[0], kind } })),
           ]) {
             const talk = buildTalk({ npc: id, node }, variant);
             expect(talk.lines.length, `${id}.${node}`).toBeGreaterThan(0);
@@ -77,48 +71,32 @@ describe("NPC conversations", () => {
     }
   });
 
-  it("checks in a first-time visitor and greets a returning one by name, after saying what she does", () => {
+  it("is the one place for anything new: says what she does and leads to the request desk", () => {
     const first = buildTalk({ npc: "reception", node: "root" }, ctx("zh", { name: null }));
-    expect(first.lines[0]).toBe("我是前台精灵：接待你、登记需求、看懂是哪类问题，再带你去找对的人。");
-    expect(first.lines[1]).toContain("第一次来");
-    expect(first.choices[0].action).toEqual({ kind: "register" });
-    expect(first.lines[1]).not.toContain("登录名");
-    const withLogin = buildTalk({ npc: "reception", node: "root" }, ctx("zh", { name: null, logins: true }));
-    expect(withLogin.lines[1]).toContain("登录名");
-    expect(withLogin.lines[1]).toContain("怎么称呼你");
+    expect(first.lines[0]).toBe("我是前台精灵：有事都找我：需求、给好大壮的留言、问进度；我问清楚、写成需求单，交给对的精灵。");
+    expect(first.lines[1]).toContain("给好大壮的留言");
+    expect(first.choices[0]).toEqual({ label: "去前台说", action: { kind: "desk" } });
     const back = buildTalk({ npc: "reception", node: "root" }, ctx("en"));
-    expect(back.lines[0]).toBe(
-      "Reception elf here. My job: welcomes you, logs your request, works out what kind it is and takes you to the right elf.",
-    );
-    expect(back.lines[1]).toBe("Welcome back, Ada! What can we do for you?");
-    expect(back.choices[0].action).toEqual({ kind: "send" });
+    expect(back.lines[1]).toMatch(/^Ada, Tell me anything/);
     expect(back.choices.map((c) => c.label)).toContain("Who are you?");
+    // the furniture tour names each prop's one job; the bell is gone and the mail slot is a shortcut to her
+    const tour = buildTalk({ npc: "reception", node: "what" }, ctx("zh")).lines.join("");
+    expect(tour).not.toContain("铃");
+    expect(tour).toContain("信槽是来我这里的捷径");
+  });
+
+  it("has every other elf say its job and what it is doing now, and point to the reception elf for new things", () => {
+    for (const npc of ["fixer", "checker", "analyst", "reporter"] as const) {
+      const talk = buildTalk({ npc, node: "root" }, ctx("zh"));
+      expect(talk.lines).toHaveLength(3);
+      expect(talk.lines[2]).toContain("前台精灵");
+      expect(talk.choices.map((c) => c.action)).toContainEqual({ kind: "desk" });
+    }
   });
 
   it("tells the Heinzel legend and introduces the crew", () => {
     expect(buildTalk({ npc: "reception", node: "who" }, ctx("zh")).lines.join("")).toContain("好大壮");
     expect(buildTalk({ npc: "reception", node: "what" }, ctx("en")).lines.join(" ")).toContain("SonarQube");
-  });
-
-  it("gives the receipt, reads the request and offers to walk the visitor to the right crew member", () => {
-    const data = buildTalk({ npc: "reception", node: "received" }, ctx("zh", { last: { request: all[1], kind: "data" } }));
-    expect(data.lines).toEqual(["收到！回执号 HZ-0002，我先替你收好。", "这像是个数据问题，去分析墙找老法师聊聊细节吧。"]);
-    expect(data.choices[0]).toEqual({ label: "带我去", action: { kind: "guide", to: "analyst", node: "followup" } });
-    expect(data.choices[1].action).toEqual({ kind: "receipt", requestId: "r2" });
-    const vague = buildTalk({ npc: "reception", node: "received" }, ctx("en", { last: { request: all[0], kind: "vague" } }));
-    expect(vague.choices[0].action).toMatchObject({ kind: "answer", requestId: "r1" });
-  });
-
-  it("asks the matching follow-up and answers it in a system card", () => {
-    const analyst = buildTalk({ npc: "analyst", node: "followup" }, ctx("en", { last: { request: all[1], kind: "data" } }));
-    expect(analyst.lines[1]).toBe("Which data should I look at, and what result would count as answering your question?");
-    expect(analyst.choices[0].action).toEqual({ kind: "answer", requestId: "r2", question: analyst.lines[1] });
-    const fixer = buildTalk({ npc: "fixer", node: "followup" }, ctx("zh", { last: { request: all[0], kind: "bug" } }));
-    expect(fixer.lines[0]).toContain("HZ-0001");
-    // taste questions stay at the desk: the receptionist asks for an example herself
-    const taste = buildTalk({ npc: "reception", node: "received" }, ctx("zh", { last: { request: all[2], kind: "taste" } }));
-    expect(taste.lines[1]).toContain("好大壮");
-    expect(taste.choices[0].action).toEqual({ kind: "answer", requestId: "r3", question: "有参考的例子吗？为什么想这样改？" });
   });
 
   it("opens every elf's conversation with its one-line job", () => {
@@ -147,12 +125,12 @@ describe("NPC conversations", () => {
 
   it("meets 好大壮 as a visitor: asleep she mumbles in bed, awake she works and does not chat; both offer a message", () => {
     const bed = buildTalk({ npc: "creator", node: "bed" }, ctx("zh"));
-    expect(bed.lines[1]).toBe("好大壮在睡觉。有事可以摇前台的铃给她留言，她醒来会看到。");
+    expect(bed.lines[1]).toBe("好大壮在睡觉。有事可以到前台给她留言，她醒来会看到。");
     expect(bed.choices.map((c) => c.label)).toEqual(["给她留言", "好的"]);
-    expect(bed.choices[0].action).toEqual({ kind: "panel", panel: "message" });
+    expect(bed.choices[0].action).toEqual({ kind: "desk", topic: "message" });
     const desk = buildTalk({ npc: "creator", node: "root" }, ctx("zh", { creatorAwake: true }));
-    expect(desk.lines).toEqual(["好大壮正在埋头干活，有事请摇前台的铃留言。"]);
-    expect(desk.choices[0]).toEqual({ label: "留言", action: { kind: "panel", panel: "message" } });
+    expect(desk.lines).toEqual(["好大壮正在埋头干活，有事请到前台留言。"]);
+    expect(desk.choices[0]).toEqual({ label: "留言", action: { kind: "desk", topic: "message" } });
     // no queue of what waits for her, in any of her topics
     for (const node of Object.keys(NPCS.creator.nodes)) {
       expect(buildTalk({ npc: "creator", node }, ctx("zh")).lines.join(""), node).not.toContain("HZ-0003");
@@ -173,7 +151,8 @@ describe("NPC conversations", () => {
     expect(buildTalk({ npc: "fixer", node: "progress" }, ctx("zh")).lines[0]).toBe("Ada，你名下有 2 件：HZ-0004 已完成、HZ-0001 新。");
     // her own request waiting for the Product Creator reads "等好大壮决定"
     expect(buildTalk({ npc: "fixer", node: "progress" }, ctx("zh", { mine: [all[2]] })).lines[0]).toBe("Ada，你名下有 1 件：HZ-0003 等好大壮决定。");
-    expect(buildTalk({ npc: "fixer", node: "progress" }, ctx("en", { name: null })).lines[0]).toContain("Check in");
+    expect(buildTalk({ npc: "fixer", node: "progress" }, ctx("en", { name: null })).lines[0]).toContain("sign in");
+    expect(buildTalk({ npc: "fixer", node: "progress" }, ctx("zh")).choices[0]).toEqual({ label: "打开我的需求", action: { kind: "mine" } });
   });
 
   it("answers with live work: the fixer's bench, the analyst's themes, the sleepy Product Creator", () => {
@@ -182,27 +161,6 @@ describe("NPC conversations", () => {
     const bed = buildTalk({ npc: "creator", node: "bed" }, ctx("zh"));
     expect(bed.lines[0]).toContain("再睡五分钟");
     expect(bed.heading).toBe("产品主创的卧室");
-  });
-
-  it("asks which product it is about: says a confident guess aloud, lists the candidates when torn, else asks", () => {
-    const sure = buildTalk(
-      { npc: "reception", node: "project" },
-      ctx("zh", { asking: { project: "notice", confident: true, reason: "page", candidates: ["notice"] } }),
-    );
-    expect(sure.lines).toEqual(["听起来是家校通知的问题，对吗？"]);
-    expect(sure.choices[0]).toEqual({ label: "对，是家校通知", action: { kind: "project", project: "notice", source: "guessed" } });
-    expect(sure.choices.map((c) => c.label)).toContain("不，是课后服务");
-    expect(sure.choices.at(-1)?.action).toEqual({ kind: "project", project: "other", source: "picked" });
-
-    const torn = buildTalk(
-      { npc: "reception", node: "project" },
-      ctx("en", { asking: { project: null, confident: false, reason: "ambiguous", candidates: ["afterschool", "notice"] } }),
-    );
-    expect(torn.lines).toEqual(["You mention After-school and Notices. Which product is it about?"]);
-    expect(torn.choices.map((c) => c.label)).toEqual(["Dashboard", "Notices", "After-school", "Workshop", "Not sure"]);
-
-    const blank = buildTalk({ npc: "reception", node: "project" }, ctx("zh"));
-    expect(blank.lines).toEqual(["是哪个产品的？"]);
   });
 
   it("names the product in crew lines (修理精灵：正在修 家校通知 · HZ-0009)", () => {

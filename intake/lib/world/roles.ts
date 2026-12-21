@@ -12,8 +12,8 @@ export type RoleId = (typeof ROLE_IDS)[number];
 /** Each role's job, in one line. */
 export const ROLE_JOBS: Record<RoleId, Text> = {
   reception: {
-    zh: "接待你、登记需求、看懂是哪类问题，再带你去找对的人",
-    en: "Welcomes you, logs your request, works out what kind it is and takes you to the right elf",
+    zh: "有事都找我：需求、给好大壮的留言、问进度；我问清楚、写成需求单，交给对的精灵",
+    en: "Bring me anything: requests, messages for Hao Dazhuang, progress questions; I ask, write the ticket and hand it to the right elf",
   },
   fixer: {
     zh: "改代码：修 bug、做小改动，开分支出预览",

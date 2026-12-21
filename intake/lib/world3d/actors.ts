@@ -1,7 +1,8 @@
 // Pixel characters standing in the 3D room (Life RPG's chibi sheets on camera-facing planes), the parchment
 // cards, and small text badges. Client only.
 import * as THREE from "three";
-import { clipRange, parseSheet, type Facing, type SheetData } from "../world/manifest";
+import { PALETTE_URL, colorMap, parsePalette, parseParts, partsUrl, recolor, type LookColors } from "../world/appearance";
+import { clipRange, parseSheet, type Facing, type SheetData, type VisitorLook } from "../world/manifest";
 
 /** World units per sheet pixel: a 104 px frame stands about 1.9 units tall. */
 const PX = 1 / 55;
@@ -13,8 +14,45 @@ interface LoadedSheet {
 
 const cache = new Map<string, Promise<LoadedSheet>>();
 
-async function fetchSheet(base: string): Promise<LoadedSheet> {
-  const [json, texture] = await Promise.all([
+/** The avatar editor's colours for a sheet: base colour → new colour, with a key for the cache. */
+export interface Recolor {
+  key: string;
+  map: ReadonlyMap<number, number>;
+}
+
+/** The colour map for a visitor look and a choice (empty when the appearance files are missing). */
+export async function appearanceMap(look: VisitorLook, colors: LookColors | null): Promise<Map<number, number>> {
+  if (!colors) return new Map();
+  try {
+    const [parts, palette] = await Promise.all(
+      [partsUrl(look), PALETTE_URL].map((url) => fetch(url).then((response) => (response.ok ? (response.json() as Promise<unknown>) : null))),
+    );
+    const parsedParts = parseParts(parts);
+    const parsedPalette = parsePalette(palette);
+    return parsedParts && parsedPalette ? colorMap(parsedParts, parsedPalette, colors) : new Map();
+  } catch {
+    return new Map();
+  }
+}
+
+/** The sheet redrawn with its colours swapped, as a pixel-crisp canvas texture. */
+function recoloredTexture(texture: THREE.Texture, map: ReadonlyMap<number, number>): THREE.Texture {
+  const image = texture.image as HTMLImageElement;
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext("2d");
+  if (!context) return texture;
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  recolor(pixels.data, map);
+  context.putImageData(pixels, 0, 0);
+  texture.dispose();
+  return new THREE.CanvasTexture(canvas);
+}
+
+async function fetchSheet(base: string, colors?: Recolor): Promise<LoadedSheet> {
+  const [json, loadedTexture] = await Promise.all([
     fetch(`${base}.json`).then((response) => {
       if (!response.ok) {
         throw new Error(`sheet ${base}: ${response.status}`);
@@ -25,9 +63,10 @@ async function fetchSheet(base: string): Promise<LoadedSheet> {
   ]);
   const sheet = parseSheet(json);
   if (!sheet) {
-    texture.dispose();
+    loadedTexture.dispose();
     throw new Error(`sheet ${base}: not a sprite sheet`);
   }
+  const texture = colors && colors.map.size > 0 ? recoloredTexture(loadedTexture, colors.map) : loadedTexture;
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
   texture.generateMipmaps = false;
@@ -35,12 +74,13 @@ async function fetchSheet(base: string): Promise<LoadedSheet> {
   return { texture, sheet };
 }
 
-/** Loads a sheet once (a sheet that fails to load leaves its character hidden). */
-export function loadSheet(base: string): Promise<LoadedSheet> {
-  let promise = cache.get(base);
+/** Loads a sheet once per colour choice (a sheet that fails to load leaves its character hidden). */
+export function loadSheet(base: string, colors?: Recolor): Promise<LoadedSheet> {
+  const key = colors && colors.map.size > 0 ? `${base}|${colors.key}` : base;
+  let promise = cache.get(key);
   if (!promise) {
-    promise = fetchSheet(base);
-    cache.set(base, promise);
+    promise = fetchSheet(base, colors);
+    cache.set(key, promise);
   }
   return promise;
 }
@@ -92,10 +132,10 @@ export class Actor {
   }
 
   /** Loads the sheet and shows the character; one that fails to load stays hidden. */
-  async load(base: string): Promise<void> {
+  async load(base: string, colors?: Recolor): Promise<void> {
     let loaded: LoadedSheet;
     try {
-      loaded = await loadSheet(base);
+      loaded = await loadSheet(base, colors);
     } catch {
       return;
     }

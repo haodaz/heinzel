@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BoardView, MessageForm } from "@/components/world/FeaturePanels";
+import { BoardView, FeaturePanels } from "@/components/world/FeaturePanels";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import type { IntakeRequest, RequestStatus } from "@/lib/types";
@@ -24,46 +24,24 @@ beforeEach(() => {
   window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
 });
 
-describe("the reception bell", () => {
-  it("leaves a message for the Product Creator, filed under the workshop or something else", async () => {
-    const created = request(12, "new", { kind: "message", projectId: "heinzel" });
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ request: created }, { status: 201 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const onSubmitted = vi.fn();
-    const onViewReceipt = vi.fn();
+describe("empty panels", () => {
+  it.each([
+    ["board", "Project board", "The board is still empty: no requests yet."],
+    ["checks", "Inspection log", "The inspection log is empty: nothing has been checked yet tonight."],
+    ["report", "Printing press: the morning report", "No morning report yet: the reporter prints the first one after tonight's shift."],
+  ] as const)("shows a pixel figure, a friendly line and the way to the desk on the %s", (panel, title, line) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    const onOpenDesk = vi.fn();
     render(
       <LanguageProvider>
-        <MessageForm name="Ada" onSubmitted={onSubmitted} onViewReceipt={onViewReceipt} onCheckIn={() => undefined} />
+        <FeaturePanels panel={panel} requests={[]} onClose={() => undefined} onViewReceipt={() => undefined} onOpenDesk={onOpenDesk} />
       </LanguageProvider>,
     );
-    fireEvent.change(screen.getByLabelText("Your message"), { target: { value: "Could the gate remember me?" } });
-    fireEvent.click(screen.getByLabelText("The workshop itself"));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Leave the message" }));
-    });
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-      sender: "Ada",
-      text: "Could the gate remember me?",
-      language: "en",
-      projectId: "heinzel",
-      projectSource: "picked",
-      kind: "message",
-    });
-    expect(onSubmitted).toHaveBeenCalledWith(created);
-    expect(screen.getByRole("status").textContent).toContain("on the board under Messages");
-    fireEvent.click(screen.getByRole("button", { name: "View receipt" }));
-    expect(onViewReceipt).toHaveBeenCalledWith(created);
-  });
-
-  it("sends a visitor who has not checked in to reception first", () => {
-    const onCheckIn = vi.fn();
-    render(
-      <LanguageProvider>
-        <MessageForm name={null} onSubmitted={() => undefined} onViewReceipt={() => undefined} onCheckIn={onCheckIn} />
-      </LanguageProvider>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Go to reception" }));
-    expect(onCheckIn).toHaveBeenCalled();
+    const dialog = within(screen.getByRole("dialog", { name: title }));
+    expect(dialog.getByText(line)).toBeTruthy();
+    expect(document.querySelector(".empty-state .sprite-thumb")).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Go to the desk" }));
+    expect(onOpenDesk).toHaveBeenCalled();
   });
 });
 

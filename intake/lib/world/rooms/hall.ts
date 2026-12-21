@@ -44,7 +44,6 @@ export type HallHotspot =
   | "ANALYST"
   | "REPORTER"
   | "CREATOR_DESK"
-  | "BELL"
   | "BOARD"
   | "PRINTING_PRESS"
   | "ARCHIVE_SHELF"
@@ -108,7 +107,6 @@ export const HALL: RoomModule<HallHotspot> = {
     { id: "ANALYST", at: { x: -7.2, z: -6.3 }, stand: { x: -7.2, z: -5.3 } },
     { id: "REPORTER", at: { x: 1.6, z: -6.4 }, stand: { x: 2.85, z: -5.9 } },
     { id: "CREATOR_DESK", at: { x: 8, z: -2 }, stand: { x: 8, z: -1.1 } },
-    { id: "BELL", at: { x: 0.6, z: 4.2 }, stand: { x: 0.6, z: 5 } },
     {
       id: "BOARD",
       at: { x: BOARD_PLACE.x, z: -7.6 },

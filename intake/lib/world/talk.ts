@@ -2,7 +2,7 @@
 // visitor's language from live data. The trees themselves live in lib/world/npcs/.
 
 import type { TalkTarget } from "./dialogue";
-import { ANALYST, CHECKER, CREATOR, CREATURE_NPCS, DOOR, FIXER, MAILSLOT, REPORTER } from "./npcs/crew";
+import { ANALYST, CHECKER, CREATOR, CREATURE_NPCS, DOOR, FIXER, REPORTER } from "./npcs/crew";
 import { RECEPTION } from "./npcs/reception";
 import { sayer, type NpcDef, type NpcId, type TalkContext, type TalkNode } from "./talkTypes";
 
@@ -15,7 +15,6 @@ export const NPCS: Record<NpcId, NpcDef> = {
   analyst: ANALYST,
   reporter: REPORTER,
   creator: CREATOR,
-  mailslot: MAILSLOT,
   door: DOOR,
   ...CREATURE_NPCS,
 };
@@ -35,8 +34,6 @@ export function talkFor(target: TalkTarget): TalkState {
       return { npc: "door", node: "press" };
     case "ARCHIVE_DOOR":
       return { npc: "door", node: "archive" };
-    case "INBOX":
-      return { npc: "mailslot", node: "root" };
     case "TRIAGE":
       return { npc: "reception", node: "root" };
     case "CREATOR_DESK":
@@ -44,7 +41,7 @@ export function talkFor(target: TalkTarget): TalkState {
     case "CREATOR_BED":
       return { npc: "creator", node: "bed" };
     default: {
-      // the crew's desks speak for their elf; the features (bell, board, …) open panels and never get here
+      // the crew's desks speak for their elf; the features (mail slot, board, …) open what they are for first
       const id = target.id.toLowerCase();
       return { npc: Object.hasOwn(NPCS, id) ? (id as NpcId) : "reception", node: "root" };
     }
@@ -56,8 +53,6 @@ export function targetFor(npc: NpcId): TalkTarget {
   switch (npc) {
     case "reception":
       return { kind: "crew", role: "triage" };
-    case "mailslot":
-      return { kind: "spot", id: "INBOX" };
     case "creator":
       return { kind: "spot", id: "CREATOR_DESK" };
     case "door":

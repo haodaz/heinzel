@@ -14,7 +14,6 @@ import type { VoxelBuilder } from "../voxel/VoxelBuilder";
 import {
   clampZoom,
   deadZone,
-  fitZoom,
   followFocus,
   frameWorld,
   lerpFactor,
@@ -47,7 +46,8 @@ import {
 } from "../world/layout";
 import { CARD_URL, sheetBase, type CharacterId, type VisitorLook } from "../world/manifest";
 import { arrivals, planTransfers, type Transfer } from "../world/transfers";
-import { Actor, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
+import { Actor, appearanceMap, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
+import { colorsKey, type LookColors } from "../world/appearance";
 import * as P from "./props";
 import * as Q from "./props2";
 import * as R from "./props3";
@@ -231,6 +231,8 @@ export class Workshop {
   private readonly zees: THREE.Sprite[] = [];
   private readonly signs: THREE.Sprite[] = [];
   private look: VisitorLook = "visitor_1";
+  /** The avatar editor's colour choice for the visitor (colorsKey), "" for the sheet's own colours. */
+  private lookKey = "";
   private readonly labels: { element: HTMLElement; at: THREE.Vector3; text: Text; sub?: Text }[] = [];
   private locale: Locale = "zh";
   /** The entrance's tall parts (doorway, porch roof): they fade while the visitor is inside so they hide nothing. */
@@ -1131,11 +1133,20 @@ export class Workshop {
     if (entry) this.walkTo(entry.stand(), entry.target);
   }
 
-  /** Changes the visitor's look without rebuilding the room. */
-  setLook(look: VisitorLook): void {
-    if (look === this.look) return;
+  /** Changes the visitor's look and colours (the avatar editor's choice) without rebuilding the room. */
+  setLook(look: VisitorLook, colors: LookColors | null = null): void {
+    const key = colorsKey(colors);
+    if (look === this.look && key === this.lookKey) return;
     this.look = look;
-    void this.visitor?.load(sheetBase(look));
+    this.lookKey = key;
+    void this.loadVisitorLook(look, colors);
+  }
+
+  private async loadVisitorLook(look: VisitorLook, colors: LookColors | null): Promise<void> {
+    const map = await appearanceMap(look, colors);
+    // a newer choice arrived while the colours were loading
+    if (look !== this.look || colorsKey(colors) !== this.lookKey) return;
+    await this.visitor?.load(sheetBase(look), { key: this.lookKey, map });
   }
 
   /** Talk to whatever is close (E, Space or the Talk button). */
@@ -1431,11 +1442,13 @@ export class Workshop {
     this.aim(true);
   }
 
-  /** The dashboard's live preview: shows the whole room at the default zoom and ignores input. */
+  /**
+   * The dashboard: the world stays exactly as in the world view (full size, same zoom, following the visitor) with
+   * panels docked over its edges; it only ignores input.
+   */
   setPreview(preview: boolean): void {
     this.preview = preview;
     if (preview) this.setPaused(true);
-    this.resize();
   }
 
   private readonly onWheel = (event: WheelEvent) => {
@@ -1672,22 +1685,15 @@ export class Workshop {
   /**
    * At the default zoom a character is about 65 px tall on a 1040 px-high canvas and the camera follows the visitor
    * through a small dead zone with a gentle lerp, never past the building and the street in front of it. The
-   * dashboard preview fits the whole building.
+   * dashboard shows the same frame (its panels lie over the edges).
    */
   private aim(snap: boolean, dt = 0): void {
-    let want: Frame;
-    if (this.preview) {
-      const b = this.buildingView;
-      const centre = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
-      want = frameWorld({ ...this.view, world: b }, centre, fitZoom(this.view, b));
-    } else {
-      const v = new THREE.Vector3(this.visitorPos.x, 0.5, this.visitorPos.z).applyMatrix4(this.camera.matrixWorldInverse);
-      const visitor = { x: v.x, y: v.y };
-      this.camFocus = snap || !this.camFocus ? visitor : followFocus(this.camFocus, visitor, deadZone(this.frame));
-      want = frameWorld(this.view, this.camFocus, this.zoom);
-      // keep the focus inside what the camera can show, so walking back from an edge pans at once
-      this.camFocus = { x: want.cx, y: want.cy };
-    }
+    const v = new THREE.Vector3(this.visitorPos.x, 0.5, this.visitorPos.z).applyMatrix4(this.camera.matrixWorldInverse);
+    const visitor = { x: v.x, y: v.y };
+    this.camFocus = snap || !this.camFocus ? visitor : followFocus(this.camFocus, visitor, deadZone(this.frame));
+    const want: Frame = frameWorld(this.view, this.camFocus, this.zoom);
+    // keep the focus inside what the camera can show, so walking back from an edge pans at once
+    this.camFocus = { x: want.cx, y: want.cy };
     if (snap || this.options.reducedMotion) {
       this.frame = want;
     } else {

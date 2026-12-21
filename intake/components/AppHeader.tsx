@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { ProfileMenu } from "./ProfileMenu";
 import { useLanguage } from "./LanguageProvider";
 import { useCreatorAwake } from "./useCreatorAwake";
 
@@ -13,8 +14,9 @@ interface AppHeaderProps {
 }
 
 /**
- * The thin dark top bar: logo, view tabs, the Product Creator's status, chips and the language switch. On phones it
- * stays one row: the status, chips and language fold into a "⋯" menu (the same elements, shown as a drop-down).
+ * The thin dark top bar: logo, view tabs, the Product Creator's status, chips, the language switch and the profile
+ * button at the far right. On phones it stays one row: the status, chips and language fold into a "⋯" menu (the same
+ * elements, shown as a drop-down); the profile button stays.
  */
 export function AppHeader({ nav, chips }: Readonly<AppHeaderProps>) {
   const { t } = useLanguage();
@@ -61,6 +63,7 @@ export function AppHeader({ nav, chips }: Readonly<AppHeaderProps>) {
         {chips}
         <LanguageSwitch />
       </div>
+      <ProfileMenu />
     </header>
   );
 }
