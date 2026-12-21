@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SubmitError, failureOf, submitRequest } from "@/lib/submitRequest";
+import { SubmitError, createdRequestFrom, failureOf, submitRequest } from "@/lib/submitRequest";
 
 const input = { sender: "Ada", text: "Fix it", language: "en" } as const;
 
@@ -14,6 +14,22 @@ describe("submitRequest", () => {
     expect(url).toBe("/api/requests");
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body)).toEqual(input);
+  });
+
+  it("resolves to the saved request with its number, for the receipt", async () => {
+    const saved = { id: "r1", requestNumber: 7, createdAt: "2026-12-20T10:00:00Z", attachments: [] };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ request: saved }, { status: 201 })));
+
+    expect(await submitRequest(input)).toEqual(saved);
+  });
+
+  it.each([
+    ["no request", {}],
+    ["a request without a number", { request: { id: "r1", createdAt: "2026-12-20T10:00:00Z", attachments: [] } }],
+    ["a null request", { request: null }],
+    ["not an object", "ok"],
+  ])("resolves to null when the answer holds %s", (_label, body) => {
+    expect(createdRequestFrom(body)).toBeNull();
   });
 
   it.each([

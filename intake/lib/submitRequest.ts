@@ -2,6 +2,7 @@
 
 import type { PreparedUpload } from "./attachments";
 import type { Locale } from "./i18n/locale";
+import type { IntakeRequest } from "./types";
 
 export type SubmitFailure = "unauthorized" | "invalid" | "upload_failed" | "failed";
 
@@ -61,22 +62,39 @@ async function uploadFile(upload: PreparedUpload, file: File): Promise<void> {
   }
 }
 
-/** Without files: one POST. With files: get upload URLs, upload, then create the request. */
-export async function submitRequest({ files = [], ...request }: NewRequestInput): Promise<void> {
+/** The saved request from the API's answer, or null when the answer does not hold one with its number. */
+export function createdRequestFrom(body: unknown): IntakeRequest | null {
+  if (typeof body !== "object" || body === null || !("request" in body)) {
+    return null;
+  }
+  const request = body.request as Partial<IntakeRequest> | null;
+  const complete =
+    typeof request?.id === "string" &&
+    typeof request.requestNumber === "number" &&
+    typeof request.createdAt === "string" &&
+    Array.isArray(request.attachments);
+  return complete ? (request as IntakeRequest) : null;
+}
+
+/**
+ * Without files: one POST. With files: get upload URLs, upload, then create the request.
+ * Resolves to the saved request (for the receipt), or null if the answer did not include it.
+ */
+export async function submitRequest({ files = [], ...request }: NewRequestInput): Promise<IntakeRequest | null> {
   if (files.length === 0) {
-    await postJson("/api/requests", request);
-    return;
+    return createdRequestFrom(await postJson("/api/requests", request));
   }
 
   const plan = (await postJson("/api/uploads", {
     files: files.map((file) => ({ fileName: file.name, sizeBytes: file.size })),
   })) as UploadPlan;
   await Promise.all(plan.uploads.map((upload, index) => uploadFile(upload, files[index])));
-  await postJson("/api/requests", {
+  const created = await postJson("/api/requests", {
     ...request,
     requestId: plan.requestId,
     attachments: plan.uploads.map(({ attachmentId, fileName }) => ({ attachmentId, fileName })),
   });
+  return createdRequestFrom(created);
 }
 
 /** The failure reason of any error thrown while submitting; network errors count as "failed". */

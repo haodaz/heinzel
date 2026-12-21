@@ -53,6 +53,18 @@ const en = {
   statusInProgress: "In progress",
   statusDone: "Done",
   statusNeedsYou: "Needs you",
+  receiptTitle: "Request receipt",
+  receiptNumber: "Request number",
+  receiptSender: "Sender",
+  receiptTime: "Sent (China time, UTC+8)",
+  receiptStatus: "Status",
+  receiptText: "Request",
+  receiptAttachments: "Attachments",
+  receiptNoAttachments: "None",
+  receiptNextTitle: "What happens next",
+  receiptNext: "The night crew works on it tonight; the Product Creator reviews it in the morning",
+  receiptView: "View receipt",
+  receiptClose: "Close",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -111,6 +123,18 @@ const zh: Messages = {
   statusInProgress: "处理中",
   statusDone: "已完成",
   statusNeedsYou: "需要你处理",
+  receiptTitle: "请求回执",
+  receiptNumber: "请求编号",
+  receiptSender: "提交人",
+  receiptTime: "提交时间（北京时间）",
+  receiptStatus: "当前状态",
+  receiptText: "请求内容",
+  receiptAttachments: "附件",
+  receiptNoAttachments: "无",
+  receiptNextTitle: "接下来",
+  receiptNext: "夜班今晚处理，产品主创明早查看",
+  receiptView: "查看回执",
+  receiptClose: "关闭",
 };
 
 export const dictionary = { en, zh } satisfies Record<string, Messages>;

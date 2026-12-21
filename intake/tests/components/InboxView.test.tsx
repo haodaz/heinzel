@@ -156,6 +156,47 @@ describe("InboxView request list", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
   });
 
+  it("shows the request number on each card and opens its receipt", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([first, second])));
+    renderInbox();
+    await list().findByText("Fix the login button");
+    const items = list().getAllByRole("listitem").filter((item) => item.classList.contains("request-item"));
+    expect(within(items[0]).getByText("HZ-0007")).toBeTruthy();
+    expect(within(items[1]).getByText("HZ-0008")).toBeTruthy();
+
+    fireEvent.click(within(items[1]).getByRole("button", { name: "View receipt" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Request receipt" });
+    expect(within(dialog).getByText("HZ-0008")).toBeTruthy();
+    expect(within(dialog).getByText("Add CSV export")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "中文" }));
+    fireEvent.click(within(items[0]).getByRole("button", { name: "查看回执" }));
+    const zhDialog = screen.getByRole("dialog", { name: "请求回执" });
+    expect(within(zhDialog).getByText("HZ-0007")).toBeTruthy();
+    expect(within(zhDialog).getByText("shot.png")).toBeTruthy();
+  });
+
+  it("shows the receipt right after a request is sent", async () => {
+    const created: IntakeRequest = { ...second, id: "r9", requestNumber: 42, status: "new" };
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === "POST" ? Response.json({ request: created }, { status: 201 }) : listResponse([]),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    renderInbox();
+    await list().findByText("No requests yet.");
+
+    fireEvent.change(screen.getByLabelText("What should the night crew do?"), { target: { value: "Add CSV export" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Request receipt" });
+    expect(within(dialog).getByText("HZ-0042")).toBeTruthy();
+    expect(within(dialog).getByText("New")).toBeTruthy();
+    expect(within(dialog).getByText("Ada")).toBeTruthy();
+  });
+
   it("reloads the list after a request is sent", async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (init?.method === "POST") {

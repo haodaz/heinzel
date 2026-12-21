@@ -3,24 +3,31 @@
 import type { ReactNode } from "react";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import { htmlLang } from "@/lib/i18n/locale";
+import { formatRequestNumber } from "@/lib/receipt";
 import type { IntakeRequest } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
 import { StatusBadge } from "./StatusBadge";
 import type { RequestsState } from "./useRequests";
 
-function RequestItem({ request }: Readonly<{ request: IntakeRequest }>) {
+interface RequestItemProps {
+  request: IntakeRequest;
+  onViewReceipt: (request: IntakeRequest) => void;
+}
+
+function RequestItem({ request, onViewReceipt }: Readonly<RequestItemProps>) {
   const { t, locale } = useLanguage();
   const lang = htmlLang(locale);
 
   return (
     <li className="request-item">
       <div className="request-item-top">
-        <p className="request-meta">
-          <strong>{request.sender}</strong> ·{" "}
-          <time dateTime={request.createdAt}>{formatDateTime(request.createdAt, lang)}</time>
-        </p>
+        <span className="request-number">{formatRequestNumber(request.requestNumber)}</span>
         <StatusBadge status={request.status} />
       </div>
+      <p className="request-meta">
+        <strong>{request.sender}</strong> ·{" "}
+        <time dateTime={request.createdAt}>{formatDateTime(request.createdAt, lang)}</time>
+      </p>
       <p className="request-text">{request.text}</p>
       {request.statusNote && (
         <p className="status-note">
@@ -37,6 +44,11 @@ function RequestItem({ request }: Readonly<{ request: IntakeRequest }>) {
           ))}
         </ul>
       )}
+      <div className="request-item-actions">
+        <button className="button button-small" type="button" onClick={() => onViewReceipt(request)}>
+          {t("receiptView")}
+        </button>
+      </div>
     </li>
   );
 }
@@ -45,9 +57,10 @@ interface RequestListProps {
   state: RequestsState;
   refreshing: boolean;
   onRefresh: () => void;
+  onViewReceipt: (request: IntakeRequest) => void;
 }
 
-export function RequestList({ state, refreshing, onRefresh }: Readonly<RequestListProps>) {
+export function RequestList({ state, refreshing, onRefresh, onViewReceipt }: Readonly<RequestListProps>) {
   const { t } = useLanguage();
 
   let body: ReactNode;
@@ -83,7 +96,7 @@ export function RequestList({ state, refreshing, onRefresh }: Readonly<RequestLi
     body = (
       <ul className="request-list-items">
         {state.requests.map((request) => (
-          <RequestItem key={request.id} request={request} />
+          <RequestItem key={request.id} request={request} onViewReceipt={onViewReceipt} />
         ))}
       </ul>
     );

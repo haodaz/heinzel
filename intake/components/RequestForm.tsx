@@ -7,7 +7,7 @@ import { formatBytes } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n/dictionary";
 import { htmlLang } from "@/lib/i18n/locale";
 import { failureOf, submitRequest, type SubmitFailure } from "@/lib/submitRequest";
-import { MAX_TEXT_LENGTH } from "@/lib/types";
+import { MAX_TEXT_LENGTH, type IntakeRequest } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
 import { useSenderName } from "./useSenderName";
 
@@ -44,7 +44,12 @@ function fileKey(file: File): string {
   return `${file.name}:${file.size}:${file.lastModified}`;
 }
 
-export function RequestForm({ onSubmitted }: Readonly<{ onSubmitted?: () => void }>) {
+interface RequestFormProps {
+  /** Called after sending, with the saved request when the server returned it. */
+  onSubmitted?: (request: IntakeRequest | null) => void;
+}
+
+export function RequestForm({ onSubmitted }: Readonly<RequestFormProps>) {
   const { t, locale } = useLanguage();
   const { name } = useSenderName();
   const router = useRouter();
@@ -81,11 +86,11 @@ export function RequestForm({ onSubmitted }: Readonly<{ onSubmitted?: () => void
     setSending(true);
     setFeedback(null);
     try {
-      await submitRequest({ sender, text, language: locale, files });
+      const created = await submitRequest({ sender, text, language: locale, files });
       setText("");
       setFiles([]);
       setFeedback({ kind: "sent" });
-      onSubmitted?.();
+      onSubmitted?.(created);
     } catch (error) {
       const reason = failureOf(error);
       if (reason === "unauthorized") {
