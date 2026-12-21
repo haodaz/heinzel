@@ -1,8 +1,13 @@
 # Planted problems
 
-The notices app contains these problems on purpose, so the night crew has real work to find and fix.
-The tests do not cover the functional bugs, so they pass while the bugs are still in place.
+The notices app (云溪家校信使 / Yunxi Parent Messenger) contains these problems on purpose, so the night crew has real
+work to find and fix. The tests do not cover the functional bugs, so they pass while the bugs are still in place.
 When you fix one, add a test that would have caught it.
+
+The product rework (landing page at `/`, the overview moved to `/overview`, "一键整理 / Tidy up" in `lib/tidy.ts`, the
+chase list in `lib/chase.ts` and `components/ChasePanel.tsx`) added no planted problems and moved none of the code
+below: every file and function named here is where it was. The chase list counts unread parents per class, which is
+correct; bug 3 is only in the 阅读率 / Read rate column above it.
 
 ## Functional bugs
 

@@ -1,4 +1,5 @@
 import { ConfirmReadButton } from "@/components/ConfirmReadButton";
+import { EmptyState } from "@/components/EmptyState";
 import { DATASET, classByCode, schoolByCode } from "@/lib/data";
 import { firstValue, type SearchParams } from "@/lib/filters";
 import { formatNoticeDate } from "@/lib/format";
@@ -34,19 +35,29 @@ export default async function ParentPage({ searchParams }: Readonly<{ searchPara
         </label>
         <button type="submit">{t("parentShow")}</button>
       </form>
-      {!selected && <p className="hint">{t("parentPick")}</p>}
+      {!selected && (
+        <EmptyState title={t("parentPickTitle")}>
+          <p className="hint">{t("parentPick")}</p>
+        </EmptyState>
+      )}
       {selected && (
         <>
           <h2>
             {schoolByCode(selected.school)?.name[locale]} · {selected.name[locale]}
           </h2>
-          {notices.length === 0 && <p className="hint">{t("parentNone")}</p>}
+          {notices.length === 0 && (
+            <EmptyState title={t("parentNoneTitle")}>
+              <p className="hint">{t("parentNone")}</p>
+            </EmptyState>
+          )}
           <ul className="notice-list">
             {notices.map((notice) => (
-              <li key={notice.id} className="card notice-card">
+              <li key={notice.id} className="letter notice-card">
                 <div className="notice-card-head">
                   <h3>{notice.title[locale]}</h3>
-                  <time dateTime={notice.sentAt}>{formatNoticeDate(notice.sentAt, locale)}</time>
+                  <time className="postmark" dateTime={notice.sentAt}>
+                    {formatNoticeDate(notice.sentAt, locale)}
+                  </time>
                 </div>
                 <p>{notice.body[locale]}</p>
                 {notice.attachment && <p className="attachment-mark">📎 {notice.attachment}</p>}

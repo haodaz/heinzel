@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import HomePage from "@/app/page";
+import LandingPage from "@/app/page";
+import OverviewPage from "@/app/overview/page";
 import ReadsPage from "@/app/notices/[id]/reads/page";
 import NoticePage from "@/app/notices/[id]/page";
 import ParentPage from "@/app/parent/page";
@@ -12,9 +13,34 @@ vi.mock("next/headers", () => ({ cookies: vi.fn(), headers: vi.fn() }));
 const params = (id: string) => Promise.resolve({ id });
 
 describe("pages", () => {
+  it("opens on the landing page in Chinese: what the product is, who it is for, what to try, and feedback", async () => {
+    useLocale();
+    render(await LandingPage());
+    expect(screen.getByRole("heading", { level: 1, name: "云溪家校信使" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "给谁用" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "一键整理",
+      "大字版和英文版",
+      "催读清单",
+    ]);
+    expect(screen.getByRole("link", { name: "试一试：一键整理一份通知 →" }).getAttribute("href")).toBe("/teacher/new");
+    expect(screen.getByRole("link", { name: "看看家长收到什么" }).getAttribute("href")).toMatch(/^\/parent\?class=/);
+    const tryList = screen.getByRole("heading", { name: "在这里你可以" }).nextElementSibling as HTMLElement;
+    expect(within(tryList).getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.getByRole("link", { name: "提需求" }).getAttribute("href")).toBe("https://www.aiyeban.com/inbox");
+    expect(screen.getByText("演示版：规则生成，不调用大模型")).toBeTruthy();
+  });
+
+  it("shows the landing page in English when English is saved", async () => {
+    useLocale("en");
+    render(await LandingPage());
+    expect(screen.getByRole("heading", { level: 1, name: "Yunxi Parent Messenger" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What you can try" })).toBeTruthy();
+  });
+
   it("shows the overview in Chinese when no language is saved", async () => {
     useLocale();
-    render(await HomePage());
+    render(await OverviewPage());
     expect(screen.getByRole("heading", { name: "概览" })).toBeTruthy();
     expect(screen.getByText("学校").previousElementSibling?.textContent).toBe("8");
     expect(screen.getByText("班级").previousElementSibling?.textContent).toBe("24");
@@ -49,6 +75,16 @@ describe("pages", () => {
     render(await ReadsPage({ params: params("N001") }));
     expect(screen.getByRole("heading", { name: "Read receipts" })).toBeTruthy();
     expect(screen.getByText("Total")).toBeTruthy();
+  });
+
+  it("lists the parents who have not read a notice, with a reminder to send them all", async () => {
+    useLocale("zh");
+    render(await ReadsPage({ params: params("N039") }));
+    const unread = screen.getAllByRole("row").at(-1)?.children[3]?.textContent;
+    expect(screen.getByText(`还有 ${unread} 位家长没读，一键提醒`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: `一键提醒 ${unread} 位家长` })).toBeTruthy();
+    expect(screen.getByText(/《期末考试安排》这条通知/)).toBeTruthy();
+    expect(screen.getAllByRole("list").length).toBeGreaterThan(0);
   });
 
   it("says so for an unknown notice", async () => {

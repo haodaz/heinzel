@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import { SIGNUPS_KEY, cancelSignup, parseSignups, sortSignups } from "@/lib/signups";
 import { useStoredValue } from "@/lib/storage";
 
@@ -13,18 +15,20 @@ interface MySignupsProps {
   /** What to show for each slot id, in the visitor's language. */
   slots: Record<string, SlotInfo>;
   labels: { none: string; cancel: string; child: string; course: string; when: string };
+  /** A way on from the empty list, such as a link to Match me. */
+  emptyAction?: ReactNode;
 }
 
 /** The sign-ups made in this browser, by weekday, each with a cancel button. */
-export function MySignups({ slots, labels }: Readonly<MySignupsProps>) {
+export function MySignups({ slots, labels, emptyAction }: Readonly<MySignupsProps>) {
   const [stored, save] = useStoredValue(SIGNUPS_KEY);
   const list = parseSignups(stored);
   const shown = sortSignups(list);
 
-  if (shown.length === 0) return <p className="hint">{labels.none}</p>;
+  if (shown.length === 0) return <EmptyState title={labels.none}>{emptyAction}</EmptyState>;
 
   return (
-    <table>
+    <table className="chunk signup-table">
       <thead>
         <tr>
           <th scope="col">{labels.child}</th>
