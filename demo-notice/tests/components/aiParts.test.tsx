@@ -53,6 +53,18 @@ describe("Tidy up", () => {
     expect(screen.getByText("学校操场")).toBeTruthy();
   });
 
+  it("writes the English version of the sample draft entirely in English", () => {
+    render(<TidyPanel firstSchool="P01" labels={tidyLabels} />);
+    fireEvent.click(screen.getByRole("button", { name: "Use a sample draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run tidy up" }));
+    const english = screen.getByRole("region", { name: "English version" });
+    const letter = english.querySelector(".english-letter")?.textContent ?? "";
+    expect(letter).toContain("Dear parents,");
+    expect(letter).not.toMatch(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/);
+    expect(english.textContent).not.toMatch(/[\u4e00-\u9fff]/);
+    expect(screen.queryByText("Kept in Chinese")).toBeNull();
+  });
+
   it("asks to tidy again after the draft changes", () => {
     render(<TidyPanel firstSchool="P01" labels={tidyLabels} />);
     fireEvent.click(screen.getByRole("button", { name: "Use a sample draft" }));
