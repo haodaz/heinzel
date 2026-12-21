@@ -14,7 +14,7 @@ export interface ProjectGuess {
   candidates: ProjectId[];
 }
 
-const PAGE_LINE = /^\s*(?:页面|Page)\s*[:：]\s*(\S+)/gim;
+const PAGE_LINE = /^[ \t]*(?:页面|Page)[ \t]*[:：][ \t]*(\S+)/gim;
 const ASCII = /^[\x20-\x7e]+$/;
 
 function escape(text: string): string {
