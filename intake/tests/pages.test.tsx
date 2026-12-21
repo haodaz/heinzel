@@ -1,17 +1,19 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import Home from "@/app/page";
-import InboxPage from "@/app/inbox/page";
+import DeskPage from "@/app/desk/page";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+/** The desk page; the demo page from the address prefills its plain form (the chat sends it along as `from`). */
 async function renderInbox(searchParams: Record<string, string | string[] | undefined>) {
-  const page = await InboxPage({ searchParams: Promise.resolve(searchParams) });
+  const page = await DeskPage({ searchParams: Promise.resolve(searchParams) });
   render(<LanguageProvider>{page}</LanguageProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "Rather fill in a form?" }));
   return screen.getByLabelText("What should the night crew do?");
 }
 
@@ -22,7 +24,13 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
 });
 
-describe("inbox page", () => {
+describe("desk page", () => {
+  it("starts the input with a message for 好大壮 from ?topic=message", async () => {
+    const page = await DeskPage({ searchParams: Promise.resolve({ topic: "message" }) });
+    render(<LanguageProvider>{page}</LanguageProvider>);
+    expect(screen.getByLabelText("Your message to the reception elf")).toHaveProperty("value", "A message for Hao Dazhuang: ");
+  });
+
   it("prefills the request with a demo page from the address", async () => {
     const textarea = await renderInbox({ from: "https://demo.aiyeban.com/query?store=3" });
     expect(textarea).toHaveProperty("value", "Page: https://demo.aiyeban.com/query?store=3\n\n");

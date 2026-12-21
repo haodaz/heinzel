@@ -15,13 +15,12 @@ describe("the prompt's verbs", () => {
     const of = (id: (typeof FEATURES)[number]["spot"]) => verbFor({ kind: "spot", id }, { creatorAwake: false }).zh;
     expect(of("BOARD")).toBe("查看");
     expect(of("CORKBOARD")).toBe("查看");
-    expect(of("ARCHIVE_SHELF")).toBe("查看");
+    expect(of("ARCHIVE_SHELF")).toBe("看往期");
     expect(of("PRINTING_PRESS")).toBe("看晨报");
     expect(of("INSPECTION")).toBe("看检查记录");
-    expect(of("INBOX")).toBe("投递");
-    expect(of("BELL")).toBe("摇铃找好大壮");
+    expect(of("INBOX")).toBe("投递 → 前台");
     expect(verbFor({ kind: "spot", id: "PRESS_DOOR" }, { creatorAwake: false })).toEqual(VERBS.knock);
-    expect(verbFor({ kind: "spot", id: "BELL" }, { creatorAwake: false, editMode: true })).toEqual(VERBS.place);
+    expect(verbFor({ kind: "spot", id: "BOARD" }, { creatorAwake: false, editMode: true })).toEqual(VERBS.place);
   });
 
   it("views the Product Creator while she works and talks to her mumbling in bed", () => {
@@ -44,8 +43,9 @@ describe("the help card and the first-visit hint", () => {
   });
 
   it("uses the same verbs as the prompt", () => {
-    expect(helpVerbs("zh")).toMatchObject({ drop: "投递", ring: "摇铃找好大壮", view: "查看", knock: "敲门" });
-    expect(helpLine("{verb}: {drop} / {report}", "en")).toBe("Talk: Drop a request / Read the report");
+    expect(helpVerbs("zh")).toMatchObject({ drop: "投递 → 前台", view: "查看", past: "看往期", knock: "敲门" });
+    expect(helpVerbs("zh")).not.toHaveProperty("ring");
+    expect(helpLine("{verb}: {drop} / {report}", "en")).toBe("Talk: Drop → reception / Read the report");
   });
 });
 
@@ -55,7 +55,7 @@ describe("the roles", () => {
       expect(ROLE_JOBS[role].zh).toBeTruthy();
       expect(ROLE_JOBS[role].en).toBeTruthy();
     }
-    expect(ROLE_JOBS.reception.zh).toBe("接待你、登记需求、看懂是哪类问题，再带你去找对的人");
+    expect(ROLE_JOBS.reception.zh).toBe("有事都找我：需求、给好大壮的留言、问进度；我问清楚、写成需求单，交给对的精灵");
     expect(ROLE_JOBS.creator.zh).toBe("产品主创，拍板方向和审美");
   });
 

@@ -115,13 +115,16 @@ export function porchRoof(W: number, D: number, H = 2.2) {
   // the beam across the posts and the side beams back to the wall
   g.fillBox(0, postTop, postZ - 1, w - 1, postTop + 3, postZ + 4, C.beamDark);
   for (const bx of [3, w - 7]) g.fillBox(bx, postTop, 0, bx + 3, postTop + 3, postZ, C.beam);
-  // the roof: boards sloping down toward the street, a snowy top
+  // the roof, solid: a wooden deck under rows of clay tiles sloping down toward the street, snow on the upper rows
+  // and a tile edge left bare along the front
   for (let z = 0; z < d; z++) {
     const y = u(H + 0.45) - Math.round((z / d) * u(0.35));
+    const course = Math.floor(z / 3);
     for (let x = 0; x < w; x++) {
-      const board = (x >> 2) % 2 === 0 ? ROOF : mixC(ROOF, 0x000000, 0.18);
-      g.set(x, y - 1, z, board);
-      g.set(x, y, z, (x * 7 + z * 3) % 11 === 0 ? 0xbac6da : 0xdfe6f2);
+      const tile = (x + (course % 2) * 2) % 4 === 0 || z % 3 === 2 ? mixC(ROOF, 0x000000, 0.25) : ROOF;
+      g.set(x, y - 2, z, C.beamDark);
+      g.set(x, y - 1, z, tile);
+      if (z < d - 4) g.set(x, y, z, (x * 7 + z * 3) % 11 === 0 ? 0xbac6da : 0xdfe6f2);
     }
   }
   return g;

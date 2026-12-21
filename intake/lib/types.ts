@@ -1,6 +1,7 @@
 // Shared shapes of a request, in the app (camelCase) and in the database (snake_case).
 
 import type { Locale } from "./i18n/locale";
+import { parseCrewRelease, type CrewRelease } from "./progress";
 
 export const MAX_TEXT_LENGTH = 10_000;
 
@@ -43,6 +44,8 @@ export interface IntakeRequest {
   projectSource?: "guessed" | "picked";
   /** "message" for a message left with the reception bell (read it with isMessage, which also knows the old note). */
   kind?: RequestKindColumn;
+  /** The night crew's release decision (migration 0006): preview, live and compare links. */
+  crewRelease?: CrewRelease;
   attachments: Attachment[];
 }
 
@@ -71,6 +74,7 @@ export interface RequestRow {
   project_id?: string | null;
   project_source?: "guessed" | "picked" | null;
   kind?: RequestKindColumn | null;
+  crew_release?: unknown;
 }
 
 /** Columns selected from the database, matching RequestRow and AttachmentRow. */
@@ -79,6 +83,8 @@ export const REQUEST_COLUMNS = "id, request_number, created_at, updated_at, send
 export const REQUEST_COLUMNS_WITH_USER = `${REQUEST_COLUMNS}, user_id, project_id, project_source`;
 /** The same with the kind column migration 0004 adds. */
 export const REQUEST_COLUMNS_WITH_KIND = `${REQUEST_COLUMNS_WITH_USER}, kind`;
+/** The same with the crew's release decision migration 0006 adds. */
+export const REQUEST_COLUMNS_WITH_RELEASE = `${REQUEST_COLUMNS_WITH_KIND}, crew_release`;
 export const ATTACHMENT_COLUMNS = "id, request_id, created_at, file_name, kind, mime_type, size_bytes, storage_path";
 
 export function toAttachment(row: AttachmentRow): Attachment {
@@ -93,6 +99,7 @@ export function toAttachment(row: AttachmentRow): Attachment {
 }
 
 export function toIntakeRequest(row: RequestRow, attachments: readonly AttachmentRow[] = []): IntakeRequest {
+  const crewRelease = parseCrewRelease(row.crew_release);
   return {
     id: row.id,
     requestNumber: row.request_number,
@@ -107,6 +114,7 @@ export function toIntakeRequest(row: RequestRow, attachments: readonly Attachmen
     ...(row.project_id ? { projectId: row.project_id } : {}),
     ...(row.project_source ? { projectSource: row.project_source } : {}),
     ...(row.kind ? { kind: row.kind } : {}),
+    ...(crewRelease ? { crewRelease } : {}),
     attachments: attachments.map(toAttachment),
   };
 }

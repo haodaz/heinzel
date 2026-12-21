@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useId, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 import { loadInsightBrief, type InsightBrief } from "@/lib/insight";
 import { PRODUCTS, isProjectId, projectById, type ProjectId } from "@/lib/projects";
 import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
 import { textWithoutNotes } from "@/lib/requestProject";
-import { submitRequest } from "@/lib/submitRequest";
 import { loadThread, type ThreadMessage } from "@/lib/threads";
 import type { IntakeRequest } from "@/lib/types";
 import { searchArchive, themeTable } from "@/lib/world/archive";
@@ -13,6 +12,7 @@ import { boardColumns } from "@/lib/world/board";
 import type { FeaturePanel } from "@/lib/world/features";
 import type { RequestKind } from "@/lib/world/triage";
 import type { MessageKey } from "@/lib/i18n/dictionary";
+import { EmptyState } from "../EmptyState";
 import { useLanguage } from "../LanguageProvider";
 import { ProjectTag } from "../ProjectTag";
 import { StatusBadge } from "../StatusBadge";
@@ -27,8 +27,9 @@ const KIND_LABELS: Record<RequestKind, MessageKey> = {
   vague: "themeVague",
 };
 
-const TITLES: Record<Exclude<FeaturePanel, "mailslot">, MessageKey> = {
-  message: "bellTitle",
+export type PanelId = Exclude<FeaturePanel, "desk">;
+
+const TITLES: Record<PanelId, MessageKey> = {
   board: "boardTitle",
   report: "reportTitle",
   archive: "archiveTitle",
@@ -37,123 +38,35 @@ const TITLES: Record<Exclude<FeaturePanel, "mailslot">, MessageKey> = {
 };
 
 interface FeaturePanelsProps {
-  panel: Exclude<FeaturePanel, "mailslot">;
+  panel: PanelId;
   requests: readonly IntakeRequest[];
-  name: string | null;
   onClose: () => void;
   onViewReceipt: (request: IntakeRequest) => void;
-  /** A message was left (the list reloads). */
-  onSubmitted: (request: IntakeRequest | null) => void;
-  /** Not checked in yet: go to the reception first. */
-  onCheckIn: () => void;
+  /** The next step from an empty panel: bring something to the reception elf. */
+  onOpenDesk: () => void;
 }
 
-/** The panel a feature of the workshop opens (bell, board, printing press, archive shelf, cork board, check log). */
-export function FeaturePanels({ panel, requests, name, onClose, onViewReceipt, onSubmitted, onCheckIn }: Readonly<FeaturePanelsProps>) {
+/** The one panel each prop opens: project board, printing press, archive shelf, analysis wall, check rack. */
+export function FeaturePanels({ panel, requests, onClose, onViewReceipt, onOpenDesk }: Readonly<FeaturePanelsProps>) {
   const { t } = useLanguage();
+  const toDesk = (
+    <button type="button" className="button button-small" onClick={onOpenDesk}>
+      {t("mineGoDesk")}
+    </button>
+  );
   return (
     <WorldPanel title={t(TITLES[panel])} onClose={onClose}>
-      {panel === "message" && <MessageForm name={name} onSubmitted={onSubmitted} onViewReceipt={onViewReceipt} onCheckIn={onCheckIn} />}
-      {panel === "board" && <BoardView requests={requests} onViewReceipt={onViewReceipt} />}
-      {panel === "report" && <p className="hint">{t("reportEmpty")}</p>}
-      {panel === "checks" && <p className="hint">{t("checksEmpty")}</p>}
+      {panel === "board" &&
+        (requests.length === 0 ? (
+          <EmptyState art="triage" line={t("emptyBoard")} action={toDesk} />
+        ) : (
+          <BoardView requests={requests} onViewReceipt={onViewReceipt} />
+        ))}
+      {panel === "report" && <EmptyState art="reporter" line={t("emptyReport")} action={toDesk} />}
+      {panel === "checks" && <EmptyState art="checker" line={t("emptyChecks")} action={toDesk} />}
       {panel === "archive" && <ArchiveView requests={requests} onViewReceipt={onViewReceipt} />}
       {panel === "themes" && <ThemesView requests={requests} />}
     </WorldPanel>
-  );
-}
-
-const MESSAGE_ABOUT: readonly ProjectId[] = ["heinzel", "other"];
-
-/** The reception bell: a message for the Product Creator, not tied to a product. */
-export function MessageForm({
-  name,
-  onSubmitted,
-  onViewReceipt,
-  onCheckIn,
-}: Readonly<Pick<FeaturePanelsProps, "name" | "onSubmitted" | "onViewReceipt" | "onCheckIn">>) {
-  const { t, locale } = useLanguage();
-  const id = useId();
-  const [text, setText] = useState("");
-  const [about, setAbout] = useState<ProjectId>("other");
-  const [state, setState] = useState<"idle" | "sending" | "failed">("idle");
-  const [sent, setSent] = useState<IntakeRequest | null | undefined>(undefined);
-
-  if (name === null) {
-    return (
-      <div className="stack">
-        <p className="hint">{t("bellNeedsName")}</p>
-        <button type="button" className="button button-primary" onClick={onCheckIn}>
-          {t("bellCheckIn")}
-        </button>
-      </div>
-    );
-  }
-
-  async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setState("sending");
-    try {
-      const created = await submitRequest({
-        sender: name as string,
-        text: text.trim(),
-        language: locale,
-        projectId: about,
-        projectSource: "picked",
-        kind: "message",
-      });
-      onSubmitted(created);
-      setSent(created);
-      setText("");
-      setState("idle");
-    } catch {
-      setState("failed");
-    }
-  }
-
-  if (sent !== undefined) {
-    return (
-      <div className="stack" role="status">
-        <p>{t("bellSent")}</p>
-        <div className="actions">
-          {sent && (
-            <button type="button" className="button" onClick={() => onViewReceipt(sent)}>
-              {t("receiptView")}
-            </button>
-          )}
-          <button type="button" className="button" onClick={() => setSent(undefined)}>
-            {t("bellAnother")}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <form className="stack" onSubmit={(event) => void send(event)}>
-      <p className="hint">{t("bellIntro")}</p>
-      <label className="field" htmlFor={`${id}-text`}>
-        {t("bellLabel")}
-        <textarea id={`${id}-text`} className="textarea" rows={5} maxLength={5000} value={text} onChange={(event) => setText(event.target.value)} />
-      </label>
-      <fieldset className="look-choice">
-        <legend>{t("bellAbout")}</legend>
-        {MESSAGE_ABOUT.map((option) => (
-          <label key={option} className="chip">
-            <input type="radio" name={`${id}-about`} value={option} checked={about === option} onChange={() => setAbout(option)} />{" "}
-            {t(option === "heinzel" ? "bellAboutWorkshop" : "bellAboutOther")}
-          </label>
-        ))}
-      </fieldset>
-      {state === "failed" && (
-        <p className="notice notice-error" role="alert">
-          {t("bellFailed")}
-        </p>
-      )}
-      <button type="submit" className="button button-primary" disabled={state === "sending" || text.trim() === ""}>
-        {t("bellSend")}
-      </button>
-    </form>
   );
 }
 
@@ -265,13 +178,13 @@ function ArchiveView({ requests, onViewReceipt }: Readonly<Pick<FeaturePanelsPro
   return (
     <div className="stack">
       <h3 className="caps">{t("archiveReports")}</h3>
-      <p className="hint">{t("reportEmpty")}</p>
+      <EmptyState art="reporter" line={t("emptyReport")} compact />
       <h3 className="caps">{t("archiveDone")}</h3>
       <label className="field" htmlFor={`${id}-q`}>
         {t("archiveSearch")}
         <input id={`${id}-q`} className="input" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
-      {found.length === 0 && <p className="hint">{t("archiveNone")}</p>}
+      {found.length === 0 && <EmptyState art="analyst" line={t(query.trim() ? "archiveNone" : "emptyArchive")} compact />}
       <ul className="mine-list">
         {found.map((request) => (
           <li key={request.id} className="mine-item">
@@ -307,11 +220,11 @@ export function ThemesView({ requests }: Readonly<Pick<FeaturePanelsProps, "requ
   const table = themeTable(requests);
   return (
     <div className="stack themes-view">
-      {table.total === 0 ? <p className="hint">{t("themesEmpty")}</p> : <ThemeCounts table={table} />}
+      {table.total === 0 ? <EmptyState art="analyst" line={t("themesEmpty")} /> : <ThemeCounts table={table} />}
       <section className="stack" aria-label={t("themesBrief")}>
         <h3 className="caps">{t("themesBrief")}</h3>
         {brief === undefined && <p className="hint">{t("listLoading")}</p>}
-        {brief === null && <p className="hint">{t("themesBriefEmpty")}</p>}
+        {brief === null && <EmptyState art="analyst" line={t("themesBriefEmpty")} compact />}
         {brief && <BriefView brief={brief} />}
       </section>
     </div>

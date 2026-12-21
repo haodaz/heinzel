@@ -17,9 +17,9 @@ export function helpVerbs(locale: Locale): Record<string, string> {
   return {
     verb: VERBS.talk[locale],
     drop: VERBS.drop[locale],
-    ring: VERBS.ring[locale],
     view: VERBS.view[locale],
     report: VERBS.readReport[locale],
+    past: VERBS.past[locale],
     checks: VERBS.checkLog[locale],
     knock: VERBS.knock[locale],
   };

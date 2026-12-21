@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import type { VisitorLook } from "@/lib/world/manifest";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { sanitizeColors, type LookColors } from "@/lib/world/appearance";
+import { isVisitorLook, type VisitorLook } from "@/lib/world/manifest";
 
 export interface Account {
   id: string;
@@ -10,6 +11,10 @@ export interface Account {
   /** What the account signs in with; only shown to its owner. */
   login: string;
   look: VisitorLook | null;
+  /** The colours picked in the avatar editor (migration 0007), or null. */
+  lookColors?: LookColors | null;
+  /** The owner's account (OWNER_LOGIN, decided by the server): the 管理后台 item. */
+  isOwner?: boolean;
 }
 
 export interface AccountState {
@@ -22,13 +27,31 @@ export interface AccountState {
 
 const NAME_ONLY: AccountState = { available: false, logins: false, user: null };
 
-function stateFrom(body: Partial<AccountState>): AccountState {
-  const available = body.available === true;
-  return { available, logins: available && body.logins === true, user: body.user ?? null };
+function userFrom(raw: unknown): Account | null {
+  const user = raw as Partial<Account> | null | undefined;
+  if (!user || typeof user.id !== "string" || typeof user.name !== "string") return null;
+  return {
+    id: user.id,
+    name: user.name,
+    login: typeof user.login === "string" ? user.login : user.name.toLowerCase(),
+    look: isVisitorLook(user.look) ? user.look : null,
+    lookColors: sanitizeColors(user.lookColors),
+    isOwner: user.isOwner === true,
+  };
 }
 
-/** Whether accounts are on and who is signed in; a failure leaves the app in name-only mode. */
-export function useAccount() {
+function stateFrom(body: Partial<AccountState>): AccountState {
+  const available = body.available === true;
+  return { available, logins: available && body.logins === true, user: userFrom(body.user) };
+}
+
+export type AccountApi = AccountState & { refresh: () => Promise<void> };
+
+/** Shared by everything on the page under AccountProvider (the top bar's profile menu, the workshop, the desk). */
+export const AccountContext = createContext<AccountApi | null>(null);
+
+/** Fetches whether accounts are on and who is signed in (only when `enabled`); a failure keeps name-only mode. */
+export function useAccountState(enabled = true): AccountApi {
   const [state, setState] = useState<AccountState>(NAME_ONLY);
   const refresh = useCallback(async () => {
     try {
@@ -40,6 +63,7 @@ export function useAccount() {
     }
   }, []);
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     fetch("/api/account", { cache: "no-store" })
       .then(async (response) => {
@@ -51,14 +75,22 @@ export function useAccount() {
     return () => {
       active = false;
     };
-  }, []);
-  return { ...state, refresh };
+  }, [enabled]);
+  return useMemo(() => ({ ...state, refresh }), [state, refresh]);
+}
+
+/** Whether accounts are on and who is signed in: from AccountProvider, or fetched here when there is none. */
+export function useAccount(): AccountApi {
+  const shared = useContext(AccountContext);
+  const own = useAccountState(shared === null);
+  return shared ?? own;
 }
 
 export type AccountError =
   | "name_taken"
   | "login_taken"
   | "wrong_credentials"
+  | "wrong_invite"
   | "too_many_attempts"
   | "invalid_request"
   | "failed";
@@ -67,6 +99,7 @@ const KNOWN_ERRORS: readonly AccountError[] = [
   "name_taken",
   "login_taken",
   "wrong_credentials",
+  "wrong_invite",
   "too_many_attempts",
   "invalid_request",
 ];
@@ -89,12 +122,30 @@ export interface Registration {
   login?: string;
   displayName: string;
   password: string;
-  look: VisitorLook;
+  /** The invite code (the team code). */
+  inviteCode: string;
 }
 
-/** Registers an account (needs the team-code session) and signs it in. */
-export function registerAccount({ login, displayName, password, look }: Registration): Promise<Account> {
-  return post("/api/account", login === undefined ? { name: displayName, password, look } : { login, displayName, password, look });
+/** Registers an account (the invite code or a session past the gate) and signs it in. The look comes afterwards. */
+export function registerAccount({ login, displayName, password, inviteCode }: Registration): Promise<Account> {
+  const names = login === undefined ? { name: displayName } : { login, displayName };
+  return post("/api/account", { ...names, password, inviteCode });
+}
+
+/** Saves the signed-in account's look and colours; resolves to where the colours were kept. */
+export async function saveAppearance(look: VisitorLook, lookColors: LookColors | null): Promise<"account" | "device" | "failed"> {
+  try {
+    const response = await fetch("/api/account", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ look, lookColors }),
+    });
+    if (!response.ok) return "failed";
+    const body = (await response.json().catch(() => ({}))) as { colors?: string };
+    return body.colors === "account" ? "account" : "device";
+  } catch {
+    return "failed";
+  }
 }
 
 /** Signs in with login and password (before migration 0004 the login is the account's name). */

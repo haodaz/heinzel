@@ -40,8 +40,7 @@ export const HOTSPOT_IDS = [
   "REPORTER",
   "CREATOR_DESK",
   "CREATOR_BED",
-  // things that open something (lib/world/features.ts)
-  "BELL",
+  // things that open something (lib/world/features.ts); the reception bell on the desk is only decoration now
   "BOARD",
   "PRINTING_PRESS",
   "ARCHIVE_SHELF",

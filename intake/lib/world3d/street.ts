@@ -224,32 +224,3 @@ export function canalMesh(): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardM
   return mesh;
 }
 
-/** A small bilingual wooden sign, always facing the screen ("晨报印刷所 · 即将开放 / Press · Coming soon"). */
-export function makeSign(lines: readonly string[]): THREE.Sprite {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 96;
-  const c = canvas.getContext("2d");
-  if (c) {
-    c.fillStyle = "#6b4430";
-    c.beginPath();
-    c.roundRect(4, 4, 248, 88, 10);
-    c.fill();
-    c.strokeStyle = "#d9a43a";
-    c.lineWidth = 3;
-    c.stroke();
-    c.fillStyle = "#fff3d6";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    lines.forEach((line, i) => {
-      c.font = `${i === 0 ? "bold 28px" : "22px"} -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
-      c.fillText(line, 128, 30 + i * 34);
-    });
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true }));
-  sprite.scale.set(1.5, 0.56, 1);
-  sprite.renderOrder = 4;
-  return sprite;
-}

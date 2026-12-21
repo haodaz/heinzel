@@ -11,6 +11,7 @@ import {
   textureLayout,
 } from "@/lib/world/board";
 import { FEATURES, featureForSpot, featureLabel } from "@/lib/world/features";
+import { VERBS } from "@/lib/world/verbs";
 import { HOTSPOTS } from "@/lib/world/layout";
 import { isMessage, messageNote, projectNote, textWithoutNotes } from "@/lib/requestProject";
 
@@ -105,7 +106,7 @@ describe("the board's texture layout", () => {
 
 describe("the workshop's features", () => {
   it("gives every feature a hotspot in the room, a bilingual label and hint, and a panel", () => {
-    expect(FEATURES.map((f) => f.panel)).toEqual(["message", "mailslot", "board", "report", "archive", "themes", "checks"]);
+    expect(FEATURES.map((f) => f.panel)).toEqual(["desk", "board", "report", "archive", "themes", "checks"]);
     for (const feature of FEATURES) {
       expect(HOTSPOTS.some((spot) => spot.id === feature.spot), feature.spot).toBe(true);
       expect(feature.label.zh && feature.label.en && feature.hint.zh && feature.hint.en).toBeTruthy();
@@ -115,12 +116,31 @@ describe("the workshop's features", () => {
     expect(featureForSpot("BOARD")?.panel).toBe("board");
     expect(featureForSpot("FIXER")).toBeNull();
     // one language only: the current UI language
-    expect(featureLabel(FEATURES[0], "zh")).toBe("🔔 前台铃");
-    expect(featureLabel(FEATURES[0], "en")).toBe("🔔 Reception bell");
+    expect(featureLabel(FEATURES[0], "zh")).toBe("✉ 投递 → 前台");
+    expect(featureLabel(FEATURES[0], "en")).toBe("✉ Drop → reception");
     for (const feature of FEATURES) {
       expect(featureLabel(feature, "zh")).not.toContain(feature.label.en);
       expect(featureLabel(feature, "en")).not.toContain(feature.label.zh);
     }
+  });
+
+  it("has one way in and no duplicate functions: each prop does one distinct thing with its own verb", () => {
+    // no bell any more; the mail slot is only a labelled shortcut to the reception elf's desk
+    expect(FEATURES.some((f) => f.spot === ("BELL" as string))).toBe(false);
+    expect(FEATURES.filter((f) => f.panel === "desk").map((f) => f.spot)).toEqual(["INBOX"]);
+    expect(featureForSpot("INBOX")?.label.zh).toBe("投递 → 前台");
+    expect(new Set(FEATURES.map((f) => f.panel)).size).toBe(FEATURES.length);
+    const verbs = Object.fromEntries(FEATURES.map((f) => [f.spot, VERBS[f.verb].zh]));
+    expect(verbs).toEqual({
+      INBOX: "投递 → 前台",
+      BOARD: "查看",
+      CORKBOARD: "查看",
+      PRINTING_PRESS: "看晨报",
+      ARCHIVE_SHELF: "看往期",
+      INSPECTION: "看检查记录",
+    });
+    // each hover hint starts by saying what it does, with the same verb
+    for (const feature of FEATURES) expect(feature.hint.zh.startsWith(VERBS[feature.verb].zh), feature.spot).toBe(true);
   });
 
   it("hides the notes the server adds before the migrations run", () => {

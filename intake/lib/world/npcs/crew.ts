@@ -1,13 +1,25 @@
-// The crew at their stations (one data block per elf), the Product Creator, the brass mail slot, the closed doors
-// and the little creatures. Each elf opens with its one-line job, then talks about live work; it has the follow-up
-// question it asks when the receptionist sends a visitor over, and the always-available topics. Everyone here serves
-// the people who bring requests: the Product Creator is just an NPC who sleeps or works and does not chat.
+// The crew at their stations (one data block per elf), the Product Creator, the closed doors and the little
+// creatures. Each elf says its one-line job and what it is doing now, then points the visitor to the reception elf
+// for anything new ("去前台说" opens the request desk). Everyone here serves the people who bring requests: the
+// Product Creator is just an NPC who sleeps or works and does not chat; messages for her go through the desk.
 
-import { crewLine, inboxLine, sayNumbers } from "../dialogue";
+import { crewLine, sayNumbers } from "../dialogue";
 import { cardLabel, textWithoutNotes } from "../../requestProject";
 import { CREATURES, type CreatureId } from "../creatures";
 import { jobLine } from "../roles";
-import { choice, commonChoices, followUpNode, go, LEAVE, progressNode, thanksNode, type NpcDef, type Say, type TalkContext, type Text } from "../talkTypes";
+import {
+  choice,
+  commonChoices,
+  deskChoice,
+  go,
+  LEAVE,
+  pointerLine,
+  progressNode,
+  type NpcDef,
+  type Say,
+  type TalkContext,
+  type Text,
+} from "../talkTypes";
 import { countKinds, type RequestKind } from "../triage";
 
 function excerpt(text: string, max = 24): string {
@@ -32,10 +44,11 @@ export const FIXER: NpcDef = {
   portrait: "fixer",
   nodes: {
     root: (ctx, say) => ({
-      lines: [jobLine(FIXER.name, "fixer", ctx.locale), crewLine("fixer", live(ctx), ctx.t)],
+      lines: [jobLine(FIXER.name, "fixer", ctx.locale), crewLine("fixer", live(ctx), ctx.t), pointerLine(say)],
       choices: [
         choice(say({ zh: "你在修什么？", en: "What are you fixing?" }), go("working")),
         choice(say({ zh: "你怎么修东西？", en: "How do you fix things?" }), go("how")),
+        deskChoice(say),
         ...commonChoices(say),
       ],
     }),
@@ -64,15 +77,7 @@ export const FIXER: NpcDef = {
       ],
       choices: commonChoices(say, true),
     }),
-    followup: (ctx, say) =>
-      followUpNode(
-        ctx,
-        say,
-        { zh: "前台说 {number} 是个故障？我来看看。", en: "Reception says {number} is a bug? Let me see." },
-        { zh: "在哪个页面、按了哪几步出的问题？本来应该怎样？", en: "Which page, which steps, and what should have happened instead?" },
-      ),
     progress: progressNode,
-    thanks: thanksNode,
   },
 };
 
@@ -84,11 +89,12 @@ export const CHECKER: NpcDef = {
   portrait: "checker",
   nodes: {
     root: (ctx, say) => ({
-      lines: [jobLine(CHECKER.name, "checker", ctx.locale), crewLine("checker", live(ctx), ctx.t)],
+      lines: [jobLine(CHECKER.name, "checker", ctx.locale), crewLine("checker", live(ctx), ctx.t), pointerLine(say)],
       choices: [
         choice(say({ zh: "今晚查了什么？", en: "What did you check tonight?" }), go("checked")),
         choice(say({ zh: "看检查记录", en: "See the check log" }), { kind: "panel", panel: "checks" }),
         choice(say({ zh: "SonarQube 是什么？", en: "What is SonarQube?" }), go("sonar")),
+        deskChoice(say),
         ...commonChoices(say),
       ],
     }),
@@ -121,7 +127,6 @@ export const CHECKER: NpcDef = {
       choices: commonChoices(say, true),
     }),
     progress: progressNode,
-    thanks: thanksNode,
   },
 };
 
@@ -142,11 +147,12 @@ export const ANALYST: NpcDef = {
   portrait: "analyst",
   nodes: {
     root: (ctx, say) => ({
-      lines: [jobLine(ANALYST.name, "analyst", ctx.locale), crewLine("analyst", live(ctx), ctx.t)],
+      lines: [jobLine(ANALYST.name, "analyst", ctx.locale), crewLine("analyst", live(ctx), ctx.t), pointerLine(say)],
       choices: [
         choice(say({ zh: "看分析墙", en: "Show me the analysis wall" }), { kind: "panel", panel: "themes" }),
         choice(say({ zh: "现在有哪些主题？", en: "What themes are there so far?" }), go("themes")),
         choice(say({ zh: "你怎么读反馈？", en: "How do you read feedback?" }), go("how")),
+        deskChoice(say),
         ...commonChoices(say),
       ],
     }),
@@ -178,18 +184,7 @@ export const ANALYST: NpcDef = {
       ],
       choices: commonChoices(say, true),
     }),
-    followup: (ctx, say) =>
-      followUpNode(
-        ctx,
-        say,
-        { zh: "前台说 {number} 是个数据问题。坐，我们细说。", en: "Reception says {number} is a data question. Sit down, let's go through it." },
-        {
-          zh: "要看哪些数据？什么样的结果，算是回答了你的问题？",
-          en: "Which data should I look at, and what result would count as answering your question?",
-        },
-      ),
     progress: progressNode,
-    thanks: thanksNode,
   },
 };
 
@@ -201,11 +196,12 @@ export const REPORTER: NpcDef = {
   portrait: "reporter",
   nodes: {
     root: (ctx, say) => ({
-      lines: [jobLine(REPORTER.name, "reporter", ctx.locale), crewLine("reporter", live(ctx), ctx.t)],
+      lines: [jobLine(REPORTER.name, "reporter", ctx.locale), crewLine("reporter", live(ctx), ctx.t), pointerLine(say)],
       choices: [
         choice(say({ zh: "看晨报", en: "Read the morning report" }), { kind: "panel", panel: "report" }),
         choice(say({ zh: "晨报什么时候好？", en: "When is the report ready?" }), go("when")),
-        choice(ctx.t("choiceList"), { kind: "list" }),
+        choice(say({ zh: "打开我的需求", en: "Open My requests" }), { kind: "mine" }),
+        deskChoice(say),
         ...commonChoices(say),
       ],
     }),
@@ -232,34 +228,25 @@ export const REPORTER: NpcDef = {
       ],
       choices: commonChoices(say, true),
     }),
-    followup: (ctx, say) =>
-      followUpNode(
-        ctx,
-        say,
-        { zh: "前台让你来找我？关于 {number}，我记一下。", en: "Reception sent you? About {number}, let me take notes." },
-        ctx.last?.kind === "document"
-          ? { zh: "这份文档给谁看？一定要写进去的是哪些内容？", en: "Who will read it, and what must it cover?" }
-          : { zh: "你最想知道的是什么？答案会用在哪里？", en: "What do you most want to know, and where will you use the answer?" },
-      ),
     progress: progressNode,
-    thanks: thanksNode,
   },
 };
 
 const LEAVE_HER_A_NOTE = { zh: "给她留言", en: "Leave her a message" };
 const OK = { zh: "好的", en: "OK" };
 const ASLEEP_LINE = {
-  zh: "好大壮在睡觉。有事可以摇前台的铃给她留言，她醒来会看到。",
-  en: "Hao Dazhuang is asleep. Ring the reception bell to leave her a message; she'll see it when she wakes.",
+  zh: "好大壮在睡觉。有事可以到前台给她留言，她醒来会看到。",
+  en: "Hao Dazhuang is asleep. Leave her a message at the reception desk; she'll see it when she wakes.",
 };
 const BUSY_LINE = {
-  zh: "好大壮正在埋头干活，有事请摇前台的铃留言。",
-  en: "Hao Dazhuang is working heads-down. Please ring the reception bell to leave a message.",
+  zh: "好大壮正在埋头干活，有事请到前台留言。",
+  en: "Hao Dazhuang is working heads-down. Please leave a message at the reception desk.",
 };
+const TO_HER = { kind: "desk", topic: "message" } as const;
 
 /**
  * The Product Creator as a visitor meets her. Asleep (the default) she lies in bed and mumbles; awake she works
- * heads-down at her desk and does not chat. Either way the way to reach her is the reception bell's message card.
+ * heads-down at her desk and does not chat. Either way a message for her goes through the request desk.
  */
 export const CREATOR: NpcDef = {
   id: "creator",
@@ -274,7 +261,7 @@ export const CREATOR: NpcDef = {
         ? [say(BUSY_LINE)]
         : [say({ zh: "书桌空着，台灯还温着。", en: "The desk is empty; the lamp is still warm." }), say(ASLEEP_LINE)],
       choices: [
-        choice(say(ctx.creatorAwake ? { zh: "留言", en: "Leave a message" } : LEAVE_HER_A_NOTE), { kind: "panel", panel: "message" }),
+        choice(say(ctx.creatorAwake ? { zh: "留言", en: "Leave a message" } : LEAVE_HER_A_NOTE), TO_HER),
         choice(say(OK), LEAVE),
       ],
     }),
@@ -283,30 +270,9 @@ export const CREATOR: NpcDef = {
       lines: ctx.creatorAwake
         ? [say({ zh: "床铺整整齐齐。", en: "The bed is made." }), say(BUSY_LINE)]
         : [say({ zh: "（嘟囔）唔……再睡五分钟…… z z", en: "(mumbling) Mmh… five more minutes… z z" }), say(ASLEEP_LINE)],
-      choices: [choice(say(LEAVE_HER_A_NOTE), { kind: "panel", panel: "message" }), choice(say(OK), LEAVE)],
+      choices: [choice(say(LEAVE_HER_A_NOTE), TO_HER), choice(say(OK), LEAVE)],
     }),
     progress: progressNode,
-    thanks: thanksNode,
-  },
-};
-
-export const MAILSLOT: NpcDef = {
-  id: "mailslot",
-  name: { zh: "铜信槽", en: "Brass mail slot" },
-  heading: { zh: "前门", en: "Front door" },
-  color: "#d9a43a",
-  portrait: null,
-  nodes: {
-    root: (ctx, say) => ({
-      lines: [inboxLine(live(ctx), ctx.t)],
-      choices: [
-        choice(ctx.t("choiceSend"), { kind: "send" }),
-        choice(say({ zh: "带我去前台", en: "Take me to reception" }), { kind: "guide", to: "reception", node: "root" }),
-        choice(ctx.t("choiceLeave"), LEAVE),
-      ],
-    }),
-    progress: progressNode,
-    thanks: thanksNode,
   },
 };
 

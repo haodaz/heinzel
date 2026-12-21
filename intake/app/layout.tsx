@@ -1,5 +1,6 @@
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
+import { AccountProvider } from "@/components/AccountProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import "./globals.css";
 
@@ -18,7 +19,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="en">
       <body>
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <AccountProvider>{children}</AccountProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

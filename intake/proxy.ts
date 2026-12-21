@@ -3,8 +3,11 @@ import { readGateConfig } from "@/lib/env";
 import { FEEDBACK_SOURCE_PARAM, parseFeedbackSource, withFeedbackSource } from "@/lib/feedbackSource";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
-/** Sign-in routes reachable without a session: the team code, and an account's name and password. */
-const SIGN_IN_APIS = new Set(["/api/session", "/api/account/login"]);
+/**
+ * Routes reachable without a session: the team code, signing in with login and password, and the account itself
+ * (registering checks the invite code there; reading says only whether accounts exist; changing it needs an account).
+ */
+const SIGN_IN_APIS = new Set(["/api/session", "/api/account/login", "/api/account"]);
 
 function hasValidSession(request: NextRequest): boolean {
   try {
@@ -38,6 +41,7 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(new URL(withFeedbackSource("/", source), request.url));
 }
 
+// /studio is left out on purpose: it answers 404 to everyone but the owner, signed in or not.
 export const config = {
-  matcher: ["/", "/inbox/:path*", "/api/:path*"],
+  matcher: ["/", "/inbox/:path*", "/desk/:path*", "/mine/:path*", "/api/:path*"],
 };

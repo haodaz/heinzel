@@ -15,6 +15,11 @@ vi.mock("@/components/useAccount", async (importOriginal) => ({
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const navigation = vi.hoisted(() => ({ to: vi.fn() }));
+vi.mock("@/lib/navigate", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/navigate")>()),
+  navigateTo: navigation.to,
+}));
 
 const first: IntakeRequest = {
   id: "r1",
@@ -51,6 +56,19 @@ function listResponse(requests: IntakeRequest[]) {
   return Response.json({ requests });
 }
 
+/**
+ * Serves the request list from `inner`; everything else the page loads (the pixel figures' sheets, …) answers 404,
+ * so `inner` counts only the list's calls.
+ */
+function stubRequests(inner: (url: string, init?: RequestInit) => Promise<Response>) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string, init?: RequestInit) =>
+      url === "/api/requests" ? inner(url, init) : Promise.resolve(new Response("{}", { status: 404 })),
+    ),
+  );
+}
+
 // The inbox brings its own top bar with the language switch.
 function renderInbox() {
   render(
@@ -72,7 +90,7 @@ beforeEach(() => {
 
 describe("InboxView request list", () => {
   it("shows each request with its status, crew note and download links", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([first, second])));
+    stubRequests(vi.fn().mockResolvedValue(listResponse([first, second])));
     renderInbox();
 
     expect(list().getByText("Loading requests…")).toBeTruthy();
@@ -91,7 +109,7 @@ describe("InboxView request list", () => {
   });
 
   it("switches the list to Chinese", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([first])));
+    stubRequests(vi.fn().mockResolvedValue(listResponse([first])));
     renderInbox();
     await list().findByText("Fix the login button");
 
@@ -106,7 +124,7 @@ describe("InboxView request list", () => {
   it("shows the time on each card in Beijing time, labelled, in another time zone", async () => {
     vi.stubEnv("TZ", "America/New_York");
     expect(new Date(first.createdAt).getHours()).toBe(5);
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([first])));
+    stubRequests(vi.fn().mockResolvedValue(listResponse([first])));
     renderInbox();
     await list().findByText("Fix the login button");
 
@@ -121,23 +139,24 @@ describe("InboxView request list", () => {
   });
 
   it("says so when there are no requests", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([])));
+    stubRequests(vi.fn().mockResolvedValue(listResponse([])));
     renderInbox();
-    expect(await list().findByText("No requests yet.")).toBeTruthy();
-    expect(list().getByText("Write the first one above; the night crew picks it up tonight.")).toBeTruthy();
+    expect(
+      await list().findByText("No requests yet. Bring the first one to the reception elf; the night crew picks it up tonight."),
+    ).toBeTruthy();
+    expect(list().getByRole("link", { name: "Go to the desk" }).getAttribute("href")).toBe("/desk");
   });
 
   it("shows friendly empty and loading states in Chinese", async () => {
     let finish: (response: Response) => void = () => undefined;
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => (finish = resolve))));
+    stubRequests(vi.fn(() => new Promise<Response>((resolve) => (finish = resolve))));
     renderInbox();
     fireEvent.click(screen.getByRole("button", { name: "中文" }));
     const zhList = () => within(screen.getByRole("region", { name: "请求列表" }));
 
     expect(zhList().getByText("正在加载请求…")).toBeTruthy();
     await act(async () => finish(listResponse([])));
-    expect(zhList().getByText("还没有请求。")).toBeTruthy();
-    expect(zhList().getByText("在上面写下第一个请求，夜班今晚就会处理。")).toBeTruthy();
+    expect(zhList().getByText("还没有请求。 把第一个需求交给前台精灵，夜班今晚就会处理。")).toBeTruthy();
   });
 
   it("shows an error and recovers on refresh", async () => {
@@ -145,7 +164,7 @@ describe("InboxView request list", () => {
       .fn()
       .mockResolvedValueOnce(new Response("{}", { status: 500 }))
       .mockResolvedValueOnce(listResponse([first]));
-    vi.stubGlobal("fetch", fetchMock);
+    stubRequests(fetchMock);
     renderInbox();
 
     expect((await list().findByRole("alert")).textContent).toBe("Could not load the requests. Try Refresh.");
@@ -162,7 +181,7 @@ describe("InboxView request list", () => {
       .fn()
       .mockResolvedValueOnce(listResponse([first]))
       .mockImplementationOnce(() => new Promise<Response>((resolve) => (finish = resolve)));
-    vi.stubGlobal("fetch", fetchMock);
+    stubRequests(fetchMock);
     renderInbox();
     await list().findByText("Fix the login button");
 
@@ -175,13 +194,13 @@ describe("InboxView request list", () => {
   });
 
   it("returns to the gate when the session has expired", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
+    stubRequests(vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
     renderInbox();
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
   });
 
   it("shows the request number on each card and opens its receipt", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([first, second])));
+    stubRequests(vi.fn().mockResolvedValue(listResponse([first, second])));
     renderInbox();
     await list().findByText("Fix the login button");
     const items = list().getAllByRole("listitem").filter((item) => item.classList.contains("request-item"));
@@ -203,40 +222,15 @@ describe("InboxView request list", () => {
     expect(within(zhDialog).getByText("shot.png")).toBeTruthy();
   });
 
-  it("shows the receipt right after a request is sent", async () => {
-    const created: IntakeRequest = { ...second, id: "r9", requestNumber: 42, status: "new" };
-    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
-      init?.method === "POST" ? Response.json({ request: created }, { status: 201 }) : listResponse([]),
-    );
-    vi.stubGlobal("fetch", fetchMock);
+  it("has no form of its own: one way in, the reception elf at the desk", async () => {
+    stubRequests(async () => listResponse([]));
     renderInbox();
-    await list().findByText("No requests yet.");
-
-    fireEvent.change(screen.getByLabelText("What should the night crew do?"), { target: { value: "Add CSV export" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
-
-    const dialog = await screen.findByRole("dialog", { name: "Request receipt" });
-    expect(within(dialog).getByText("HZ-0042")).toBeTruthy();
-    expect(within(dialog).getByText("New")).toBeTruthy();
-    expect(within(dialog).getByText("Ada")).toBeTruthy();
-  });
-
-  it("reloads the list after a request is sent", async () => {
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      if (init?.method === "POST") {
-        return new Response("{}", { status: 201 });
-      }
-      return listResponse(fetchMock.mock.calls.length > 2 ? [second] : []);
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    renderInbox();
-    await list().findByText("No requests yet.");
-
-    fireEvent.change(screen.getByLabelText("What should the night crew do?"), { target: { value: "Add CSV export" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
-
-    expect(await list().findByText("Add CSV export")).toBeTruthy();
-    expect(fetchMock.mock.calls.filter(([url]) => url === "/api/requests")).toHaveLength(3);
+    await list().findByText(/^No requests yet\./);
+    expect(screen.queryByLabelText("What should the night crew do?")).toBeNull();
+    const card = within(screen.getByRole("region", { name: "Request desk" }));
+    expect(card.getByText("Requests, messages for Hao Dazhuang and progress questions all go to the reception elf.")).toBeTruthy();
+    fireEvent.click(card.getByRole("button", { name: "Go to the desk" }));
+    expect(navigation.to).toHaveBeenCalledWith("/desk");
   });
 });
 
@@ -255,8 +249,8 @@ describe("InboxView night workshop", () => {
     });
   }
 
-  it("shows the workshop above the form and opens a receipt from a card", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([first, second])));
+  it("shows the workshop above the desk card and opens a receipt from a card", async () => {
+    stubRequests(vi.fn().mockResolvedValue(listResponse([first, second])));
     renderInbox();
     await list().findByText("Fix the login button");
 
@@ -275,7 +269,7 @@ describe("InboxView night workshop", () => {
         .fn()
         .mockResolvedValueOnce(listResponse([{ ...first, status: "triaged" }]))
         .mockResolvedValueOnce(listResponse([{ ...first, status: "in_progress" }]));
-      vi.stubGlobal("fetch", fetchMock);
+      stubRequests(fetchMock);
       renderInbox();
       await flush();
       expect(stationOf(/HZ-0007/)).toBe("triage");
@@ -303,7 +297,7 @@ describe("InboxView night workshop", () => {
         .mockResolvedValueOnce(listResponse([first]))
         .mockResolvedValueOnce(new Response("{}", { status: 500 }))
         .mockRejectedValueOnce(new TypeError("offline"));
-      vi.stubGlobal("fetch", fetchMock);
+      stubRequests(fetchMock);
       renderInbox();
       await flush();
 

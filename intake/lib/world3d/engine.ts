@@ -14,7 +14,6 @@ import type { VoxelBuilder } from "../voxel/VoxelBuilder";
 import {
   clampZoom,
   deadZone,
-  fitZoom,
   followFocus,
   frameWorld,
   lerpFactor,
@@ -47,7 +46,8 @@ import {
 } from "../world/layout";
 import { CARD_URL, sheetBase, type CharacterId, type VisitorLook } from "../world/manifest";
 import { arrivals, planTransfers, type Transfer } from "../world/transfers";
-import { Actor, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
+import { Actor, appearanceMap, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
+import { colorsKey, type LookColors } from "../world/appearance";
 import * as P from "./props";
 import * as Q from "./props2";
 import * as R from "./props3";
@@ -80,9 +80,9 @@ import {
   TOWN,
   canalMesh,
   groundMesh,
-  makeSign,
   skyTexture,
 } from "./street";
+import { SIGN_WORLD, makeShopSign } from "./shopSign";
 
 export interface WorkshopEvents {
   /** The thing the visitor could talk to now changed (null: nothing close enough). */
@@ -229,11 +229,14 @@ export class Workshop {
   private readonly stackBadges = new Map<StationId, THREE.Sprite>();
   private readonly drops: Drop[] = [];
   private readonly zees: THREE.Sprite[] = [];
-  private readonly signs: THREE.Sprite[] = [];
+  /** The pixel-art shop sign hanging under the porch roof. */
+  private shopSign: ReturnType<typeof makeShopSign> | null = null;
   private look: VisitorLook = "visitor_1";
+  /** The avatar editor's colour choice for the visitor (colorsKey), "" for the sheet's own colours. */
+  private lookKey = "";
   private readonly labels: { element: HTMLElement; at: THREE.Vector3; text: Text; sub?: Text }[] = [];
   private locale: Locale = "zh";
-  /** The entrance's tall parts (doorway, porch roof): they fade while the visitor is inside so they hide nothing. */
+  /** The front wall's doorway: it fades while the visitor is inside so it hides nothing (the porch roof stays solid). */
   private readonly frontParts: THREE.Group[] = [];
   private frontOpacity = 1;
   private readonly creatures: {
@@ -525,16 +528,19 @@ export class Workshop {
       4,
     );
     this.place(R.doormat(), FRONT_DOOR_X, FLOOR, f.z1 + 0.55);
-    fade(this.place(R.porchRoof(porchW, porchD), porchX, 0, (PORCH.z0 + PORCH.z1) / 2, 0, 2));
-    // the hanging shop sign under the porch's front beam
-    this.place(R.signBracket(1.2), porchX, 2.02, PORCH.z1 - 0.12);
-    const shop = makeSign(["Heinzel", "夜班工坊"]);
-    shop.scale.set(1.15, 0.43, 1);
-    shop.position.set(porchX, 1.78, PORCH.z1 - 0.08);
+    // the porch roof is solid (wood boards and tiles under snow); only the hall's front wall is cut away
+    this.place(R.porchRoof(porchW, porchD), porchX, 0, (PORCH.z0 + PORCH.z1) / 2, 0, 2);
+    // the hanging shop sign: a wooden board with painted pixel letters on two chains under the front beam,
+    // turned a little toward the street corner the camera looks from
+    this.place(R.signBracket(1.4), porchX, 2.02, PORCH.z1 - 0.12);
+    const shop = makeShopSign();
+    shop.position.set(porchX, 1.98 - SIGN_WORLD.h / 2 - 0.05, PORCH.z1 - 0.1);
+    shop.rotation.y = YAW * 0.35;
     this.root.add(shop);
-    this.signs.push(shop);
+    this.shopSign = shop;
+    // the porch lanterns' warm light falls on the sign's face from the street side
     const light = new THREE.PointLight(0xffc070, this.options.mobile ? 1.5 : 2.5, 5, 1.6);
-    light.position.set(porchX, 1.7, PORCH.z1 - 0.3);
+    light.position.set(porchX, 1.75, PORCH.z1 + 0.6);
     this.root.add(light);
   }
 
@@ -1131,11 +1137,20 @@ export class Workshop {
     if (entry) this.walkTo(entry.stand(), entry.target);
   }
 
-  /** Changes the visitor's look without rebuilding the room. */
-  setLook(look: VisitorLook): void {
-    if (look === this.look) return;
+  /** Changes the visitor's look and colours (the avatar editor's choice) without rebuilding the room. */
+  setLook(look: VisitorLook, colors: LookColors | null = null): void {
+    const key = colorsKey(colors);
+    if (look === this.look && key === this.lookKey) return;
     this.look = look;
-    void this.visitor?.load(sheetBase(look));
+    this.lookKey = key;
+    void this.loadVisitorLook(look, colors);
+  }
+
+  private async loadVisitorLook(look: VisitorLook, colors: LookColors | null): Promise<void> {
+    const map = await appearanceMap(look, colors);
+    // a newer choice arrived while the colours were loading
+    if (look !== this.look || colorsKey(colors) !== this.lookKey) return;
+    await this.visitor?.load(sheetBase(look), { key: this.lookKey, map });
   }
 
   /** Talk to whatever is close (E, Space or the Talk button). */
@@ -1431,11 +1446,13 @@ export class Workshop {
     this.aim(true);
   }
 
-  /** The dashboard's live preview: shows the whole room at the default zoom and ignores input. */
+  /**
+   * The dashboard: the world stays exactly as in the world view (full size, same zoom, following the visitor) with
+   * panels docked over its edges; it only ignores input.
+   */
   setPreview(preview: boolean): void {
     this.preview = preview;
     if (preview) this.setPaused(true);
-    this.resize();
   }
 
   private readonly onWheel = (event: WheelEvent) => {
@@ -1672,22 +1689,15 @@ export class Workshop {
   /**
    * At the default zoom a character is about 65 px tall on a 1040 px-high canvas and the camera follows the visitor
    * through a small dead zone with a gentle lerp, never past the building and the street in front of it. The
-   * dashboard preview fits the whole building.
+   * dashboard shows the same frame (its panels lie over the edges).
    */
   private aim(snap: boolean, dt = 0): void {
-    let want: Frame;
-    if (this.preview) {
-      const b = this.buildingView;
-      const centre = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
-      want = frameWorld({ ...this.view, world: b }, centre, fitZoom(this.view, b));
-    } else {
-      const v = new THREE.Vector3(this.visitorPos.x, 0.5, this.visitorPos.z).applyMatrix4(this.camera.matrixWorldInverse);
-      const visitor = { x: v.x, y: v.y };
-      this.camFocus = snap || !this.camFocus ? visitor : followFocus(this.camFocus, visitor, deadZone(this.frame));
-      want = frameWorld(this.view, this.camFocus, this.zoom);
-      // keep the focus inside what the camera can show, so walking back from an edge pans at once
-      this.camFocus = { x: want.cx, y: want.cy };
-    }
+    const v = new THREE.Vector3(this.visitorPos.x, 0.5, this.visitorPos.z).applyMatrix4(this.camera.matrixWorldInverse);
+    const visitor = { x: v.x, y: v.y };
+    this.camFocus = snap || !this.camFocus ? visitor : followFocus(this.camFocus, visitor, deadZone(this.frame));
+    const want: Frame = frameWorld(this.view, this.camFocus, this.zoom);
+    // keep the focus inside what the camera can show, so walking back from an edge pans at once
+    this.camFocus = { x: want.cx, y: want.cy };
     if (snap || this.options.reducedMotion) {
       this.frame = want;
     } else {
@@ -1783,7 +1793,13 @@ export class Workshop {
     this.cardMaterial.map?.dispose();
     this.cardMaterial.dispose();
     clearSheetCache();
-    for (const sign of this.signs) disposeSprite(sign);
+    if (this.shopSign) {
+      this.shopSign.geometry.dispose();
+      for (const material of this.shopSign.material) {
+        material.map?.dispose();
+        material.dispose();
+      }
+    }
     if (this.creatorBusy) {
       disposeSprite(this.creatorBusy.dots);
       this.creatorBusy.papers.traverse((object) => {
