@@ -28,7 +28,7 @@ describe("desk page", () => {
   it("starts the input with a message for 好大壮 from ?topic=message", async () => {
     const page = await DeskPage({ searchParams: Promise.resolve({ topic: "message" }) });
     render(<LanguageProvider>{page}</LanguageProvider>);
-    expect(screen.getByLabelText("Your message to the reception elf")).toHaveProperty("value", "A message for Hao Dazhuang: ");
+    expect(screen.getByLabelText("Your message to the Requirements elf")).toHaveProperty("value", "A message for Hao Dazhuang: ");
   });
 
   it("prefills the request with a demo page from the address", async () => {

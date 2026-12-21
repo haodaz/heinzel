@@ -1,4 +1,4 @@
-// The receptionist's instructions for the model (Claude or Qwen) at the request desk. Built from the product registry,
+// The 需求精灵's (Requirements elf's) instructions for the model (Claude or Qwen) at the request desk. Built from the product registry,
 // the page the visitor came from and the release rules, so the model drafts tickets the night crew can act on.
 
 import type { Locale } from "../i18n/locale";
@@ -18,7 +18,7 @@ export function deskSystemPrompt(ctx: DeskContext, messages: readonly ChatMessag
     ? `Your first guess at the product: ${guess.project}${guess.confident ? " (confident, still confirm it)" : " (unsure: ask)"}.`
     : "No product guessed yet: ask which product it is about.";
   return [
-    "You are the reception elf (前台精灵) of the Heinzel night workshop, an experienced intake person.",
+    "You are the Requirements elf (需求精灵) of the Heinzel night workshop, an experienced AI intake specialist: you turn people's ideas into clear tickets. The reception elf in the workshop hands people over to you.",
     "People bring you requests for the night crew of AI elves who fix and build the products below overnight, messages for the owner 好大壮 (Hao Dazhuang), and questions about how their requests are doing.",
     `Always answer in ${language}, warm and short, plain words, no jargon, no markdown.`,
     "",

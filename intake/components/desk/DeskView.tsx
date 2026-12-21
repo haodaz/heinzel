@@ -15,33 +15,29 @@ import {
   type DeskAnswer,
   type DeskItem,
 } from "@/lib/desk/conversation";
-import { HANDLER_LABELS, ticketText, type Ticket } from "@/lib/desk/ticket";
+import { HANDLER_LABELS, ticketText } from "@/lib/desk/ticket";
 import { myRequests } from "@/lib/dashboard";
 import { navigateTo } from "@/lib/navigate";
 import { fill } from "@/lib/office/bubbles";
-import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
-import { textWithoutNotes } from "@/lib/requestProject";
+import { formatReceiptTime } from "@/lib/receipt";
 import { submitRequest, failureOf } from "@/lib/submitRequest";
 import type { IntakeRequest } from "@/lib/types";
-import { portraitUrl } from "@/lib/world/manifest";
+import { REQUIREMENTS_PORTRAIT_URL } from "@/lib/world/manifest";
 import { sceneStyle } from "@/lib/ui/scenes";
-import { PixelIcon, StringLights } from "../ui/kit";
 import { AppHeader } from "../AppHeader";
 import { EmptyState } from "../EmptyState";
 import { useLanguage } from "../LanguageProvider";
 import { NamePrompt } from "../NamePrompt";
-import { ProjectTag } from "../ProjectTag";
 import { RequestForm } from "../RequestForm";
-import { StatusBadge } from "../StatusBadge";
 import { useAccount } from "../useAccount";
 import { useRequests } from "../useRequests";
 import { useSenderName } from "../useSenderName";
-import { LiveProgress, crewRunning } from "./LiveProgress";
-import { TicketCard } from "./TicketCard";
+import { DeskApps, type TicketItem } from "./DeskApps";
+import { crewRunning } from "./LiveProgress";
 
 const GREETING = {
-  zh: "你好{name}！我是前台精灵。想让夜班做什么、给好大壮留言，或者问问你的需求进度，都可以跟我说。截图、文档、表格可以用回形针附上。",
-  en: "Hi{name}! I'm the reception elf. Tell me what the night crew should do, leave a message for Hao Dazhuang, or ask how your requests are doing. Attach screenshots, documents or spreadsheets with the paperclip.",
+  zh: "你好{name}！我是需求精灵。把你的想法告诉我，我一次问一个问题，帮你写成清楚的工单；也可以给好大壮留言，或者问问你的需求进度。截图、文档、表格可以用回形针附上。",
+  en: "Hi{name}! I'm the Requirements elf. Tell me your idea and I'll ask one question at a time and turn it into a clear ticket; you can also leave Hao Dazhuang a message or ask how your requests are doing. Attach screenshots, documents or spreadsheets with the paperclip.",
 };
 const MESSAGE_PREFILL = { zh: "给好大壮留言：", en: "A message for Hao Dazhuang: " };
 
@@ -73,6 +69,11 @@ function getNoChats(): string | null {
   return null;
 }
 
+/** Phones (and narrow windows): the app area is a bottom sheet that opens only when asked. */
+function isNarrow(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 860px)").matches;
+}
+
 function PaperclipIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -95,10 +96,14 @@ interface DeskViewProps {
 }
 
 /**
- * The request desk: a full page in the workshop's dark theme. The receptionist (portrait and name in the header)
- * talks in plain words, asks one question at a time, drafts a ticket card in the chat, and creates nothing until
- * Submit; the card then becomes the receipt. While the night crew runs, a live progress panel opens beside the chat.
- * Recent conversations stay on the device (or on the account once migration 0008 has run).
+ * The request desk, run by the 需求精灵 (Requirements elf, the AI intake specialist; the receptionist in the world
+ * hands requests over to her). Laid out after the owner's AI workspace principles: inside the dark site frame, the
+ * chat area holds a LIGHT chat flow (warm paper, dark text, her portrait on her bubbles, at most ~720 px wide) and,
+ * when there is something to show, the app area: an inner framed card panel with the ticket draft (editable), the
+ * receipt, the live progress, the product card and the visitor's open requests. The display controls (open / close
+ * the app area, full width) sit in the chat area's top-right; the app area's own expand / close in its top-right.
+ * Phones: the app area is a bottom sheet opened on demand. She asks one question at a time and creates nothing until
+ * Submit. Recent conversations stay on the device (or on the account once migration 0008 has run).
  */
 export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps>) {
   const { t, locale } = useLanguage();
@@ -117,6 +122,10 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
   const [fileProblem, setFileProblem] = useState(false);
   const [plainForm, setPlainForm] = useState(false);
   const [live, setLive] = useState<IntakeRequest | null>(null);
+  /** The app area: open (a bottom sheet on phones), widened to the whole chat area, and whether progress was asked. */
+  const [appOpen, setAppOpen] = useState(false);
+  const [appFull, setAppFull] = useState(false);
+  const [progressAsked, setProgressAsked] = useState(false);
   const posted = useRef(new Set<string>());
   const userId = account.user?.id ?? null;
   const end = useRef<HTMLLIElement>(null);
@@ -169,6 +178,11 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
     setConversation((current) => ({ ...change(current), updatedAt: new Date().toISOString() }));
   }
 
+  /** Something new to show in the app area: it opens by itself on wide screens; phones keep the entry in the chat. */
+  function reveal() {
+    if (!isNarrow()) setAppOpen(true);
+  }
+
   function append(...items: DeskItem[]) {
     update((current) => ({ ...current, items: [...current.items, ...items] }));
   }
@@ -210,6 +224,8 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
       if (answer.intent === "progress") items.push({ id: newId(), kind: "progress" });
       if (answer.ticket) items.push({ id: newId(), kind: "ticket", ticket: answer.ticket, state: "draft" });
       append(...items);
+      setProgressAsked(answer.intent === "progress");
+      if (answer.intent === "progress" || answer.ticket) reveal();
     } catch {
       append({ id: newId(), kind: "notice", text: t("deskFailed") });
     } finally {
@@ -264,7 +280,10 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
       }));
       setFiles([]);
       reload();
-      if (running && created) setLive(created);
+      if (running && created) {
+        setLive(created);
+        reveal();
+      }
     } catch (error) {
       if (failureOf(error) === "unauthorized") {
         navigateTo("/");
@@ -291,12 +310,15 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
     setFiles([]);
     setPending([]);
     setLive(null);
+    setProgressAsked(false);
+    setAppOpen(false);
   }
 
   function open(saved: Conversation) {
     setConversation({ ...saved, turnStart: saved.items.length });
     setFiles([]);
     setLive(null);
+    setProgressAsked(false);
   }
 
   const requests = requestsState.status === "ready" ? requestsState.requests : [];
@@ -307,6 +329,11 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
     b.updatedAt.localeCompare(a.updatedAt),
   );
   const others = history.filter((c) => c.id !== conversation.id);
+  // the card in the app area: the conversation's latest ticket, unless it was put aside with "先不了"
+  const lastTicket = [...conversation.items].reverse().find((item): item is TicketItem => item.kind === "ticket") ?? null;
+  const ticket = lastTicket && lastTicket.state !== "dismissed" ? lastTicket : null;
+  const showApps = appOpen;
+  const openApps = () => setAppOpen(true);
 
   return (
     <div className="app desk-app">
@@ -318,11 +345,11 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
             <span aria-hidden="true">← </span>
             {t("deskBack")}
           </a>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a cut-out portrait from the art manifest */}
-          <img className="desk-portrait" src={portraitUrl("triage")} alt="" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- her cut-out portrait from the art manifest */}
+          <img className="desk-portrait" src={REQUIREMENTS_PORTRAIT_URL} alt="" />
           <div className="desk-who">
-            <h1 className="desk-name">{locale === "zh" ? "前台精灵" : "Reception elf"}</h1>
-            <p className="hint">{t("deskTitle")} · {locale === "zh" ? "登记与分诊" : "check-in and triage"}</p>
+            <h1 className="desk-name">{t("deskElfName")}</h1>
+            <p className="desk-job">{t("deskElfJob")}</p>
           </div>
           <div className="desk-head-actions">
             <button type="button" className="button button-small" onClick={startNew}>
@@ -353,13 +380,23 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
           </div>
         </header>
 
-        <div className={`desk-body${live ? " has-live" : ""}`}>
-          <section className="desk-chat mp-panel desk-chat-frame" aria-label={t("deskTitle")}>
-            <div className="mp-panel-head desk-chat-head" aria-hidden="true">
-              <PixelIcon name="envelope" size={22} />
-              <span className="mp-panel-title">{t("deskChatTitle")}</span>
-              <StringLights count={6} />
-            </div>
+        <section className={`desk-body${showApps ? " has-apps" : ""}${showApps && appFull ? " is-app-full" : ""}`} aria-label={t("deskTitle")}>
+          {/* the display controls belong to the chat area, in its top-right */}
+          <div className="desk-display" role="group" aria-label={t("deskAppArea")}>
+            <button type="button" className="desk-icon-button desk-display-apps" aria-pressed={showApps} onClick={() => setAppOpen((value) => !value)}>
+              <span aria-hidden="true">◫</span> {t(showApps ? "deskAppClose" : "deskAppOpen")}
+            </button>
+            <button
+              type="button"
+              className="desk-icon-button desk-display-full"
+              aria-pressed={showApps && appFull}
+              disabled={!showApps}
+              onClick={() => setAppFull((value) => !value)}
+            >
+              <span aria-hidden="true">⤢</span> {t(appFull ? "deskAppSplit" : "deskAppFull")}
+            </button>
+          </div>
+          <div className="desk-flow paper">
             {name === null && (
               <div className="panel desk-name-card">
                 <p className="caps">{t("deskNameTitle")}</p>
@@ -371,23 +408,15 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
                 <li key={item.id} className={`desk-msg ${item.kind === "say" ? `is-${item.role}` : `is-${item.kind}`}`}>
                   {item.kind !== "say" || item.role === "assistant" ? (
                     // eslint-disable-next-line @next/next/no-img-element -- her portrait beside her messages
-                    <img className="desk-msg-portrait" src={portraitUrl("triage")} alt="" />
+                    <img className="desk-msg-portrait" src={REQUIREMENTS_PORTRAIT_URL} alt="" />
                   ) : null}
-                  <DeskMessage
-                    item={item}
-                    mine={mine}
-                    onSubmit={submit}
-                    onDismiss={dismiss}
-                    greeting={greeting}
-                    onEdit={(ticket) => setItem(ticket.id, (current) => ({ ...current, state: "editing" }) as DeskItem)}
-                    onSave={(id, ticket) => setItem(id, (current) => ({ ...current, ticket, state: "draft" }) as DeskItem)}
-                  />
+                  <DeskMessage item={item} greeting={greeting} current={item.id === ticket?.id} onOpenApps={openApps} />
                 </li>
               ))}
               {busy && (
                 <li className="desk-msg is-assistant is-typing" role="status">
                   {/* eslint-disable-next-line @next/next/no-img-element -- her portrait */}
-                  <img className="desk-msg-portrait" src={portraitUrl("triage")} alt="" />
+                  <img className="desk-msg-portrait" src={REQUIREMENTS_PORTRAIT_URL} alt="" />
                   <p className="desk-bubble">{t("deskThinking")}</p>
                 </li>
               )}
@@ -454,9 +483,28 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
               </button>
             </form>
             {plainForm && <RequestForm source={source} onSubmitted={() => reload()} />}
-          </section>
-          {live && <LiveProgress request={live} onHide={() => setLive(null)} />}
-        </div>
+          </div>
+          {showApps && (
+            <>
+              {/* phones: a dim backdrop behind the bottom sheet; a tap closes it */}
+              <button type="button" className="desk-sheet-backdrop" aria-label={t("deskAppClose")} tabIndex={-1} onClick={() => setAppOpen(false)} />
+              <DeskApps
+                ticket={ticket}
+                live={live}
+                onHideLive={() => setLive(null)}
+                mine={mine}
+                progress={progressAsked}
+                expanded={appFull}
+                onToggleExpand={() => setAppFull((value) => !value)}
+                onClose={() => setAppOpen(false)}
+                onSubmit={submit}
+                onDismiss={dismiss}
+                onEdit={(item) => setItem(item.id, (current) => ({ ...current, state: "editing" }) as DeskItem)}
+                onSave={(id, next) => setItem(id, (current) => ({ ...current, ticket: next, state: "draft" }) as DeskItem)}
+              />
+            </>
+          )}
+        </section>
       </main>
     </div>
   );
@@ -466,14 +514,13 @@ interface DeskMessageProps {
   item: DeskItem;
   /** The greeting in the current language (the first line follows a language switch). */
   greeting: string;
-  mine: readonly IntakeRequest[];
-  onSubmit: (item: Extract<DeskItem, { kind: "ticket" }>) => void;
-  onDismiss: (item: Extract<DeskItem, { kind: "ticket" }>) => void;
-  onEdit: (item: Extract<DeskItem, { kind: "ticket" }>) => void;
-  onSave: (id: string, ticket: Ticket) => void;
+  /** This ticket is the one shown in the app area. */
+  current: boolean;
+  onOpenApps: () => void;
 }
 
-function DeskMessage({ item, greeting, mine, onSubmit, onDismiss, onEdit, onSave }: Readonly<DeskMessageProps>) {
+/** One line of the chat flow; tickets and progress answers leave an entry here and open in the app area. */
+function DeskMessage({ item, greeting, current, onOpenApps }: Readonly<DeskMessageProps>) {
   const { t } = useLanguage();
   switch (item.kind) {
     case "say":
@@ -487,39 +534,21 @@ function DeskMessage({ item, greeting, mine, onSubmit, onDismiss, onEdit, onSave
       return <p className="desk-bubble is-notice">{item.text}</p>;
     case "progress":
       return (
-        <section className="desk-progress panel" aria-label={t("deskProgressTitle")}>
-          <h3 className="caps">{t("deskProgressTitle")}</h3>
-          {mine.length === 0 ? (
-            <EmptyState art="reporter" line={t("deskProgressEmpty")} compact />
-          ) : (
-            <ul className="mine-list">
-              {mine.slice(0, 6).map((request) => (
-                <li key={request.id} className="mine-item">
-                  <span className="request-number">{formatRequestNumber(request.requestNumber)}</span>
-                  <StatusBadge status={request.status} />
-                  <span className="mine-text">
-                    <ProjectTag request={request} /> {textWithoutNotes(request.text).split("\n")[0]}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <a className="button button-small" href="/mine">
-            {t("deskSeeMine")}
-          </a>
-        </section>
+        <button type="button" className="desk-entry" onClick={onOpenApps}>
+          <span className="desk-entry-kind">{t("deskProgressTitle")}</span>
+          <span className="desk-entry-go">{t("deskSeeRequests")} →</span>
+        </button>
       );
-    case "ticket":
+    case "ticket": {
+      const kind = item.state === "submitted" ? t("deskAppReceipt") : t("deskAppTicket");
       return (
-        <TicketCard
-          ticket={item.ticket}
-          state={item.state}
-          request={item.request}
-          onSubmit={() => onSubmit(item)}
-          onEdit={() => onEdit(item)}
-          onSave={(ticket) => onSave(item.id, ticket)}
-          onDismiss={() => onDismiss(item)}
-        />
+        <button type="button" className={`desk-entry is-${item.state}`} onClick={onOpenApps} disabled={!current}>
+          <span className="desk-entry-kind">{kind}</span>
+          <span className="desk-entry-title">{item.ticket.title}</span>
+          {item.state === "dismissed" && <span className="desk-entry-note">{t("ticketDismissed")}</span>}
+          {current && <span className="desk-entry-go">{t("deskSeeTicket")} →</span>}
+        </button>
       );
+    }
   }
 }

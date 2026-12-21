@@ -36,6 +36,9 @@ export function sheetBase(id: CharacterId): string {
   return `${SPRITE_DIR}/${id}`;
 }
 
+/** The 需求精灵 (Requirements elf), who runs the request desk (/desk): her portrait on the header and her chat bubbles. */
+export const REQUIREMENTS_PORTRAIT_URL = `${PORTRAIT_DIR}/requirements.png`;
+
 /** The half-body portrait shown in the dialogue box. */
 export function portraitUrl(role: PortraitRole): string {
   return `${PORTRAIT_DIR}/${role}.png`;

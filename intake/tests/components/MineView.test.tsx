@@ -86,7 +86,7 @@ describe("My requests", () => {
   it("shows illustrated empty states with the way to the desk", async () => {
     serve([someoneElse]);
     await renderMine();
-    expect(await screen.findByText("Nothing here yet. Bring your first request to the reception elf.")).toBeTruthy();
+    expect(await screen.findByText("Nothing here yet. Bring your first request to the Requirements elf.")).toBeTruthy();
     expect(document.querySelectorAll(".empty-state .sprite-thumb").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("No notifications yet. The crew writes here when something changes.")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Go to the desk" })[0].getAttribute("href")).toBe("/desk");

@@ -142,7 +142,7 @@ describe("InboxView request list", () => {
     stubRequests(vi.fn().mockResolvedValue(listResponse([])));
     renderInbox();
     expect(
-      await list().findByText("No requests yet. Bring the first one to the reception elf; the night crew picks it up tonight."),
+      await list().findByText("No requests yet. Bring the first one to the Requirements elf; the night crew picks it up tonight."),
     ).toBeTruthy();
     expect(list().getByRole("link", { name: "Go to the desk" }).getAttribute("href")).toBe("/desk");
   });
@@ -156,7 +156,7 @@ describe("InboxView request list", () => {
 
     expect(zhList().getByText("正在加载请求…")).toBeTruthy();
     await act(async () => finish(listResponse([])));
-    expect(zhList().getByText("还没有请求。 把第一个需求交给前台精灵，夜班今晚就会处理。")).toBeTruthy();
+    expect(zhList().getByText("还没有请求。 把第一个需求交给需求精灵，夜班今晚就会处理。")).toBeTruthy();
   });
 
   it("shows an error and recovers on refresh", async () => {

@@ -1,4 +1,4 @@
-// The receptionist without a model: the last link of the chain (Claude → Qwen → these rules). She works like an
+// The 需求精灵 (Requirements elf) without a model: the last link of the chain (Claude → Qwen → these rules). She works like an
 // intake person with a checklist: what kind of request it is, which product (confirmed), then ONE question at a time
 // from the kind's checklist until it is actionable, then a ticket draft. Pure: the whole state is read back from the
 // conversation (which of her questions were already asked, and what came after each). Tested.
@@ -50,10 +50,10 @@ export type QuestionId = keyof typeof QUESTIONS;
 
 const LINES = {
   greet: {
-    zh: "你好！我是前台精灵。想让夜班做什么、给好大壮留言，或者问问你的需求进度，都可以跟我说。",
-    en: "Hi! I'm the reception elf. Tell me what the night crew should do, leave a message for Hao Dazhuang, or ask how your requests are doing.",
+    zh: "你好！我是需求精灵。把你的想法告诉我，我帮你写成清楚的工单；也可以给好大壮留言，或者问问你的需求进度。",
+    en: "Hi! I'm the Requirements elf. Tell me your idea and I'll turn it into a clear ticket; you can also leave Hao Dazhuang a message or ask how your requests are doing.",
   },
-  progress: { zh: "我把你的需求进度列在下面了。", en: "Here is how your requests are doing." },
+  progress: { zh: "我把你的需求进度放在右边了。", en: "Here is how your requests are doing: I've opened them on the right." },
   draft: {
     zh: "我整理成了一张需求单，你看看对不对？没问题就点「确认提交」，要改就点「修改」。",
     en: "I've put it on a ticket. Does it look right? Press Submit if so, or Edit to change it.",

@@ -49,16 +49,16 @@ describe("banner line over the world", () => {
     const line = bannerLine(all, zh, [all[1], all[2]]);
     expect(line).toEqual({ text: "你的 2 件在等好大壮决定：HZ-0003, HZ-0004", action: "requests", cta: "看清单" });
     // someone else's waiting requests are not shown to this visitor as a queue
-    expect(bannerLine(all, zh).text).toBe("收件盘有 1 封新信 · 有事找前台精灵");
+    expect(bannerLine(all, zh).text).toBe("收件盘有 1 封新信 · 新需求交给需求精灵");
   });
 
-  it("points at the reception elf when new letters wait in the in-tray", () => {
+  it("points at the Requirements elf when new letters wait in the in-tray", () => {
     expect(bannerLine([request(2, "new"), request(5, "in_progress")], zh)).toEqual({
-      text: "收件盘有 1 封新信 · 有事找前台精灵",
+      text: "收件盘有 1 封新信 · 新需求交给需求精灵",
       action: "send",
       cta: "投递",
     });
-    expect(bannerLine([request(2, "new")], en).text).toBe("1 new in the in-tray · bring yours to the reception elf");
+    expect(bannerLine([request(2, "new")], en).text).toBe("1 new in the in-tray · the Requirements elf takes yours");
   });
 
   it("tells what the crew is working on, then what is done, then invites the first request", () => {

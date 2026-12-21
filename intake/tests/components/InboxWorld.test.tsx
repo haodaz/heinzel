@@ -171,7 +171,7 @@ describe("InboxView: world view and the docked panel", () => {
   it("shows the live banner and its button opens the request desk", async () => {
     serve([request(2, "new"), request(1, "in_progress")]);
     await renderInbox({ source: "https://demo.aiyeban.com/scores" });
-    const banner = await screen.findByText("1 new in the in-tray · bring yours to the reception elf");
+    const banner = await screen.findByText("1 new in the in-tray · the Requirements elf takes yours");
     fireEvent.click(within(banner.closest(".world-banner") as HTMLElement).getByRole("button", { name: "Drop a request" }));
     expect(navigation.to).toHaveBeenCalledWith(`/desk?from=${encodeURIComponent("https://demo.aiyeban.com/scores")}`);
   });

@@ -65,7 +65,7 @@ async function renderDesk() {
 }
 
 async function say(text: string) {
-  fireEvent.change(screen.getByLabelText("Your message to the reception elf"), { target: { value: text } });
+  fireEvent.change(screen.getByLabelText("Your message to the Requirements elf"), { target: { value: text } });
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
   });
@@ -81,14 +81,63 @@ beforeEach(() => {
 });
 
 describe("the request desk", () => {
-  it("is a full page with her portrait and name, the way back, the chat and the attachment button", async () => {
+  it("belongs to the 需求精灵: her portrait, name and job line, the way back, a light chat flow and the attachment button", async () => {
     serve({ answers: [] });
     await renderDesk();
-    expect(screen.getByRole("heading", { name: "Reception elf" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Requirements elf" })).toBeTruthy();
+    expect(screen.getByText("I turn your idea into a clear ticket")).toBeTruthy();
+    expect(document.querySelector(".desk-portrait")?.getAttribute("src")).toBe("/world/portraits/requirements.png");
     expect(screen.getByRole("link", { name: "Back to the workshop" }).getAttribute("href")).toBe("/inbox");
-    expect(screen.getByText(/^Hi, Ada! I'm the reception elf/)).toBeTruthy();
+    expect(screen.getByText(/^Hi, Ada! I'm the Requirements elf/)).toBeTruthy();
+    // every bubble of hers carries her portrait, on the light paper flow
+    for (const portrait of document.querySelectorAll(".desk-msg-portrait")) expect(portrait.getAttribute("src")).toBe("/world/portraits/requirements.png");
+    expect(document.querySelector(".desk-msgs")?.closest(".desk-flow")?.classList.contains("paper")).toBe(true);
     expect(screen.getByLabelText(/Attach files/)).toBeTruthy();
-    expect(screen.getByLabelText("Your message to the reception elf").tagName).toBe("TEXTAREA");
+    expect(screen.getByLabelText("Your message to the Requirements elf").tagName).toBe("TEXTAREA");
+    // nothing to show yet: the app area is closed, its display controls in the chat area
+    expect(screen.queryByRole("complementary", { name: "App area" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Full width/ }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("opens the ticket in the app area with the product card and the visitor's open requests; closes and reopens it", async () => {
+    const fetchMock = serve({ answers: [] });
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === "/api/desk") return Response.json({ reply: "I've put it on a ticket.", intent: "request", ticket, provider: "rules" });
+      if (url === "/api/requests" && !init?.method) {
+        return Response.json({ requests: [{ ...created, id: "r7", requestNumber: 7, text: "Older notice problem", status: "fixing" }] });
+      }
+      return new Response("{}", { status: 404 });
+    });
+    await renderDesk();
+    await say("The read button on notices does nothing");
+    const apps = within(screen.getByRole("complementary", { name: "App area" }));
+    expect(apps.getByRole("article", { name: "Read button does nothing" })).toBeTruthy();
+    const product = within(apps.getByRole("region", { name: "Product" }));
+    expect(product.getByRole("heading").textContent).toContain("Yunxi Parent Messenger");
+    expect(product.getByRole("link", { name: /Open it live/ }).getAttribute("href")).toMatch(/^https:\/\//);
+    expect(within(apps.getByRole("region", { name: "Your open requests" })).getByText(/Older notice problem/)).toBeTruthy();
+    // the chat keeps an entry for the ticket
+    expect(screen.getByRole("button", { name: /Ticket\s*Read button does nothing\s*See the ticket/ })).toBeTruthy();
+
+    // the app area's own controls, top-right: expand and close
+    fireEvent.click(apps.getByRole("button", { name: "Expand" }));
+    expect(document.querySelector(".desk-body")?.classList.contains("is-app-full")).toBe(true);
+    fireEvent.click(apps.getAllByRole("button", { name: "Close the app area" })[0]);
+    expect(screen.queryByRole("complementary", { name: "App area" })).toBeNull();
+    // the entry in the chat opens it again
+    fireEvent.click(screen.getByRole("button", { name: /See the ticket/ }));
+    expect(screen.getByRole("complementary", { name: "App area" })).toBeTruthy();
+  });
+
+  it("keeps the app area closed on phones until asked: a bottom sheet opened from the chat", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), media: query, addEventListener() {}, removeEventListener() {} }));
+    serve({ answers: [{ reply: "Here it is.", intent: "request", ticket, provider: "rules" }] });
+    await renderDesk();
+    await say("The read button is broken");
+    expect(screen.queryByRole("complementary", { name: "App area" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /See the ticket/ }));
+    expect(screen.getByRole("complementary", { name: "App area" })).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 
   it("asks one question, drafts a ticket card, and creates nothing until Submit; then shows the receipt", async () => {

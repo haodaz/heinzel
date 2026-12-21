@@ -25,6 +25,59 @@
   --paper-accent: #a4521f;
 }
 
+/*
+ * A light content surface: the shared colour variables are remapped inside it, so every component that uses them
+ * (buttons, chips, fields, hints, status badges) turns readable dark-on-paper without its own rules.
+ */
+.paper,
+main .ticket-card,
+.desk-apps-body {
+  --panel: #fffaf0;
+  --panel-2: #f6ead2;
+  --panel-3: #efdfc0;
+  --line: rgb(140 96 46 / 28%);
+  --copper-soft: rgb(140 96 46 / 45%);
+  --ink: #2e2116;
+  --ink-soft: #5b4733;
+  --ink-faint: #75603f;
+  --danger: #b4441c;
+  --brass-light: #8a5a1c;
+
+  color: var(--ink);
+  color-scheme: light;
+}
+:is(.paper, main .ticket-card, .desk-apps-body) :is(.input, .textarea, select) {
+  background: #fff;
+  color: var(--paper-ink);
+}
+:is(.paper, main .ticket-card, .desk-apps-body) :is(.input, .textarea)::placeholder {
+  color: #8f7a5c;
+}
+:is(.paper, main .ticket-card, .desk-apps-body) .request-number {
+  color: #8a5a1c;
+}
+/* status badges re-tinted for paper: darker inks, same hues */
+:is(.paper, main .ticket-card, .desk-apps-body) .status-new {
+  background: rgb(226 176 74 / 26%);
+  color: #7a5208;
+}
+:is(.paper, main .ticket-card, .desk-apps-body) .status-triaged {
+  background: rgb(214 140 90 / 22%);
+  color: #8e4519;
+}
+:is(.paper, main .ticket-card, .desk-apps-body) :is(.status-in_progress, .status-fixing) {
+  background: rgb(232 100 44 / 18%);
+  color: #a63c12;
+}
+:is(.paper, main .ticket-card, .desk-apps-body) .status-checking {
+  background: rgb(63 156 143 / 18%);
+  color: #1d655d;
+}
+:is(.paper, main .ticket-card, .desk-apps-body) .status-done {
+  background: rgb(120 160 60 / 20%);
+  color: #44611a;
+}
+
 .pixel-icon {
   display: inline-block;
   flex: none;
@@ -902,32 +955,316 @@
   border-radius: 10px;
   background: rgb(21 18 12 / 70%);
 }
-.desk-chat-frame {
+.desk-job {
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+/*
+ * The chat area (after the AI workspace principles): the dark frame holds a LIGHT chat flow, at most 720 px wide, and
+ * the app area, an inner framed card panel beside it (never a line splitting the page). The display controls sit in
+ * the chat area's top-right.
+ */
+.desk {
+  gap: 12px;
+  padding: 12px 16px 16px;
+}
+.desk-body {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+  padding: 50px 14px 14px;
+  border: 2px solid var(--brass);
+  border-radius: 14px;
+  background: var(--frame-bg);
+  box-shadow:
+    0 0 0 2px #2a1a0b,
+    0 0 0 4px var(--brass-dark),
+    inset 0 1px 0 rgb(255 230 180 / 14%);
+}
+.desk-body.has-apps {
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 42%);
+}
+.desk-body.is-app-full {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk-body.is-app-full .desk-flow {
+  display: none;
+}
+.desk-display {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  display: flex;
+  gap: 8px;
+}
+.desk-icon-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid rgb(201 154 75 / 60%);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 22%);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.desk-icon-button:hover,
+.desk-icon-button:focus-visible {
+  border-color: var(--brass-light);
+}
+.desk-icon-button[aria-pressed="true"] {
+  background: rgb(226 176 74 / 22%);
+  border-color: var(--gold);
+}
+.desk-icon-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.desk-flow {
+  display: flex;
+  flex-direction: column;
+  justify-self: center;
+  width: 100%;
+  max-width: 720px;
+  min-height: 0;
+  padding: 0 18px;
+  border: 1px solid var(--paper-line);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 12% 8%, rgb(226 176 74 / 10%), transparent 40%),
+    var(--paper);
+}
+.desk-flow .desk-msgs {
+  padding: 20px 0;
+}
+.desk-flow .desk-msg-portrait {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--brass);
+  background: var(--paper-2);
+}
+.desk-flow .desk-bubble {
+  border-color: var(--paper-line);
+  background: #fff;
+  color: var(--paper-ink);
+  box-shadow: 0 1px 0 rgb(91 71 51 / 12%);
+}
+.desk-flow .desk-msg.is-user .desk-bubble {
+  border-color: #e9c27a;
+  background: #f8deaa;
+  color: var(--paper-ink);
+}
+.desk-flow .desk-composer {
+  border-top-color: var(--paper-line);
+}
+.desk-flow .desk-attach {
+  border-color: var(--paper-line);
+  background: #fff;
+  color: var(--paper-ink-soft);
+}
+.desk-entry {
+  display: grid;
+  gap: 2px;
+  max-width: 82%;
+  padding: 10px 14px;
+  border: 1px solid var(--paper-line);
+  border-left: 4px solid var(--cta);
+  border-radius: 10px;
+  background: #fff7e6;
+  color: var(--paper-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.desk-entry:hover:not(:disabled) {
+  background: #fff0cf;
+}
+.desk-entry:disabled {
+  border-left-color: var(--paper-line);
+  cursor: default;
+}
+.desk-entry-kind {
+  color: var(--paper-accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.desk-entry-title {
+  font-weight: 700;
+}
+.desk-entry-note {
+  color: var(--paper-ink-soft);
+  font-size: 13px;
+}
+.desk-entry-go {
+  color: var(--paper-accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+/* the app area: an inner framed card panel inside the chat area; its own controls in its top-right */
+.desk-apps {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
   overflow: hidden;
+  border: 2px solid var(--brass);
+  border-radius: 12px;
+  background: var(--paper-2);
+  box-shadow:
+    0 0 0 2px #2a1a0b,
+    var(--shadow);
 }
-.desk-chat-frame > :not(.desk-chat-head) {
-  margin-right: 16px;
-  margin-left: 16px;
+.desk-apps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 16px;
+  border-bottom: 2px solid var(--brass);
+  background: var(--frame-bg);
 }
-.desk-chat-frame .desk-composer {
-  margin-bottom: 16px;
+.desk-apps-title {
+  color: var(--brass-light);
+  font-size: 15px;
 }
+.desk-apps-controls {
+  display: flex;
+  gap: 6px;
+}
+.desk-apps-controls .desk-icon-button {
+  justify-content: center;
+  min-width: 32px;
+  padding: 0;
+  font-size: 16px;
+}
+.desk-apps-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 12px;
+  padding: 14px;
+  overflow-y: auto;
+}
+.desk-apps-empty {
+  color: var(--paper-ink-soft);
+}
+.desk-app-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--paper-line);
+  border-radius: 10px;
+  background: var(--paper-card);
+}
+.desk-app-card.is-ticket {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.desk-app-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.desk-product-dot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgb(0 0 0 / 25%);
+  border-radius: 50%;
+}
+.desk-product-line {
+  color: var(--paper-ink-soft);
+  font-size: 14px;
+}
+.desk-app-card .button {
+  justify-self: start;
+}
+.desk-apps .desk-live {
+  position: static;
+  display: grid;
+  width: auto;
+  margin: 0;
+}
+.desk-sheet-backdrop {
+  display: none;
+}
+/* phones: the app area is a bottom sheet, opened on demand */
+@media (max-width: 860px) {
+  .desk {
+    padding: 8px;
+  }
+  .desk-body,
+  .desk-body.has-apps {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 48px 8px 8px;
+  }
+  .desk-body.is-app-full .desk-flow {
+    display: flex;
+  }
+  .desk-display-full {
+    display: none;
+  }
+  .desk-flow {
+    padding: 0 10px;
+  }
+  .desk-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    display: block;
+    border: 0;
+    background: rgb(8 6 4 / 55%);
+  }
+  .desk-apps {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    max-height: 80vh;
+    max-height: 80dvh;
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    animation: desk-sheet-up 0.22s ease-out;
+  }
+}
+@keyframes desk-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-apps {
+    animation: none;
+  }
+}
+/* ticket and receipt cards: light paper inside a brass frame */
 main .ticket-card.ticket-card {
   border: 2px solid var(--brass);
   border-radius: 12px;
   background:
-    linear-gradient(180deg, rgb(201 154 75 / 14%), transparent 40%),
-    #1d160e;
+    linear-gradient(180deg, rgb(226 176 74 / 16%), transparent 40%),
+    var(--paper-card);
   box-shadow:
     0 0 0 2px #2a1a0b,
-    inset 0 1px 0 rgb(255 230 180 / 14%),
     var(--shadow);
 }
 .ticket-card .caps {
-  color: var(--brass-light);
+  color: var(--paper-accent);
 }
 .ticket-field {
-  border-bottom: 1px dashed rgb(201 154 75 / 25%);
+  border-bottom: 1px dashed var(--paper-line);
 }
 
 /* ---------- in the world: plaque hover spots and NPC name tags (no always-visible text) ---------- */
