@@ -73,9 +73,16 @@ function claudeCall(apiKey: string, model: string, timeoutMs: number): ProviderC
   };
 }
 
+/** The base URL without trailing slashes (a plain loop: no backtracking regular expression). */
+export function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end--;
+  return url.slice(0, end);
+}
+
 function qwenCall(apiKey: string, baseUrl: string, model: string, timeoutMs: number, fetchImpl: typeof fetch): ProviderCall {
   return async ({ system, messages, schema, maxTokens }) => {
-    const response = await fetchImpl(`${baseUrl.replace(/\/+$/, "")}/chat/completions`, {
+    const response = await fetchImpl(`${withoutTrailingSlashes(baseUrl)}/chat/completions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({

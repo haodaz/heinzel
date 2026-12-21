@@ -130,7 +130,7 @@ export function randomColors(parts: Parts, palette: Palette, random: () => numbe
 export function colorsKey(colors: LookColors | null): string {
   if (!colors) return "";
   return Object.keys(colors)
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .map((part) => `${part}=${colors[part]}`)
     .join(",");
 }

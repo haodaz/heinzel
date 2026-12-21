@@ -43,8 +43,12 @@ const GREETING = {
 };
 const MESSAGE_PREFILL = { zh: "给好大壮留言：", en: "A message for Hao Dazhuang: " };
 
+let idCounter = 0;
+
+/** An id for a chat item: a uuid (also the conversation id stored on the account), or a local counter without crypto. */
 function newId(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  idCounter += 1;
+  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `local-${Date.now()}-${idCounter}`;
 }
 
 /** The first line of a new conversation: shown in the current language and with the current name. */
