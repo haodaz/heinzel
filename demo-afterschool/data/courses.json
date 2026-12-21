@@ -1,0 +1,1556 @@
+{
+ "term": {
+  "zh": "2026—2027学年第一学期",
+  "en": "Autumn term 2026–2027"
+ },
+ "schools": [
+  {
+   "code": "P01",
+   "name": {
+    "zh": "云溪实验小学",
+    "en": "Yunxi Experimental Primary"
+   },
+   "level": "primary"
+  },
+  {
+   "code": "P02",
+   "name": {
+    "zh": "云溪第一小学",
+    "en": "Yunxi No. 1 Primary"
+   },
+   "level": "primary"
+  },
+  {
+   "code": "P03",
+   "name": {
+    "zh": "云溪桂花路小学",
+    "en": "Guihua Road Primary"
+   },
+   "level": "primary"
+  },
+  {
+   "code": "P04",
+   "name": {
+    "zh": "云溪湖畔小学",
+    "en": "Lakeside Primary"
+   },
+   "level": "primary"
+  },
+  {
+   "code": "P05",
+   "name": {
+    "zh": "云溪青山小学",
+    "en": "Qingshan Primary"
+   },
+   "level": "primary"
+  },
+  {
+   "code": "J01",
+   "name": {
+    "zh": "云溪第二中学",
+    "en": "Yunxi No. 2 Middle School"
+   },
+   "level": "junior"
+  },
+  {
+   "code": "J02",
+   "name": {
+    "zh": "云溪实验中学",
+    "en": "Yunxi Experimental Middle"
+   },
+   "level": "junior"
+  },
+  {
+   "code": "J03",
+   "name": {
+    "zh": "云溪南湖初级中学",
+    "en": "Nanhu Junior High"
+   },
+   "level": "junior"
+  }
+ ],
+ "categories": [
+  {
+   "code": "art",
+   "name": {
+    "zh": "美术",
+    "en": "Art"
+   }
+  },
+  {
+   "code": "coding",
+   "name": {
+    "zh": "编程",
+    "en": "Coding"
+   }
+  },
+  {
+   "code": "football",
+   "name": {
+    "zh": "足球",
+    "en": "Football"
+   }
+  },
+  {
+   "code": "choir",
+   "name": {
+    "zh": "合唱",
+    "en": "Choir"
+   }
+  },
+  {
+   "code": "homework",
+   "name": {
+    "zh": "作业辅导",
+    "en": "Homework club"
+   }
+  },
+  {
+   "code": "chess",
+   "name": {
+    "zh": "围棋",
+    "en": "Go (weiqi)"
+   }
+  },
+  {
+   "code": "calligraphy",
+   "name": {
+    "zh": "书法",
+    "en": "Calligraphy"
+   }
+  },
+  {
+   "code": "science",
+   "name": {
+    "zh": "科学实验",
+    "en": "Science lab"
+   }
+  }
+ ],
+ "courses": [
+  {
+   "id": "C001",
+   "school": "P01",
+   "category": "art",
+   "name": {
+    "zh": "创意手工",
+    "en": "Creative crafts"
+   },
+   "teacher": {
+    "zh": "周老师",
+    "en": "Teacher Zhou"
+   },
+   "grades": [
+    4,
+    6
+   ],
+   "room": {
+    "zh": "3号楼 228 室",
+    "en": "Building 3, room 228"
+   },
+   "fee": 150,
+   "slots": [
+    {
+     "id": "C001-1",
+     "weekday": 4,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 16,
+     "taken": 13
+    }
+   ]
+  },
+  {
+   "id": "C002",
+   "school": "P01",
+   "category": "coding",
+   "name": {
+    "zh": "Python 小创客",
+    "en": "Python makers"
+   },
+   "teacher": {
+    "zh": "徐老师",
+    "en": "Teacher Xu"
+   },
+   "grades": [
+    3,
+    6
+   ],
+   "room": {
+    "zh": "4号楼 103 室",
+    "en": "Building 4, room 103"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C002-1",
+     "weekday": 2,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 13,
+     "taken": 3
+    }
+   ]
+  },
+  {
+   "id": "C003",
+   "school": "P01",
+   "category": "football",
+   "name": {
+    "zh": "趣味足球",
+    "en": "Fun football"
+   },
+   "teacher": {
+    "zh": "吴老师",
+    "en": "Teacher Wu"
+   },
+   "grades": [
+    4,
+    6
+   ],
+   "room": {
+    "zh": "3号楼 298 室",
+    "en": "Building 3, room 298"
+   },
+   "fee": 100,
+   "slots": [
+    {
+     "id": "C003-1",
+     "weekday": 4,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 17,
+     "taken": 11
+    },
+    {
+     "id": "C003-2",
+     "weekday": 1,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 16,
+     "taken": 10
+    }
+   ]
+  },
+  {
+   "id": "C004",
+   "school": "P01",
+   "category": "choir",
+   "name": {
+    "zh": "班级合唱",
+    "en": "Class choir"
+   },
+   "teacher": {
+    "zh": "李老师",
+    "en": "Teacher Li"
+   },
+   "grades": [
+    3,
+    6
+   ],
+   "room": {
+    "zh": "2号楼 175 室",
+    "en": "Building 2, room 175"
+   },
+   "fee": 100,
+   "slots": [
+    {
+     "id": "C004-1",
+     "weekday": 4,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 19,
+     "taken": 13
+    }
+   ]
+  },
+  {
+   "id": "C005",
+   "school": "P01",
+   "category": "science",
+   "name": {
+    "zh": "趣味物理实验",
+    "en": "Fun physics experiments"
+   },
+   "teacher": {
+    "zh": "张老师",
+    "en": "Teacher Zhang"
+   },
+   "grades": [
+    1,
+    3
+   ],
+   "room": {
+    "zh": "2号楼 183 室",
+    "en": "Building 2, room 183"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C005-1",
+     "weekday": 2,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 13,
+     "taken": 8
+    },
+    {
+     "id": "C005-2",
+     "weekday": 4,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 17,
+     "taken": 9
+    }
+   ]
+  },
+  {
+   "id": "C006",
+   "school": "P02",
+   "category": "science",
+   "name": {
+    "zh": "趣味物理实验",
+    "en": "Fun physics experiments"
+   },
+   "teacher": {
+    "zh": "郭老师",
+    "en": "Teacher Guo"
+   },
+   "grades": [
+    4,
+    6
+   ],
+   "room": {
+    "zh": "1号楼 134 室",
+    "en": "Building 1, room 134"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C006-1",
+     "weekday": 3,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 24,
+     "taken": 16
+    }
+   ]
+  },
+  {
+   "id": "C007",
+   "school": "P02",
+   "category": "choir",
+   "name": {
+    "zh": "班级合唱",
+    "en": "Class choir"
+   },
+   "teacher": {
+    "zh": "黄老师",
+    "en": "Teacher Huang"
+   },
+   "grades": [
+    1,
+    3
+   ],
+   "room": {
+    "zh": "2号楼 182 室",
+    "en": "Building 2, room 182"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C007-1",
+     "weekday": 4,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 28,
+     "taken": 30
+    },
+    {
+     "id": "C007-2",
+     "weekday": 1,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 26,
+     "taken": 11
+    }
+   ]
+  },
+  {
+   "id": "C008",
+   "school": "P02",
+   "category": "football",
+   "name": {
+    "zh": "趣味足球",
+    "en": "Fun football"
+   },
+   "teacher": {
+    "zh": "周老师",
+    "en": "Teacher Zhou"
+   },
+   "grades": [
+    3,
+    6
+   ],
+   "room": {
+    "zh": "1号楼 161 室",
+    "en": "Building 1, room 161"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C008-1",
+     "weekday": 4,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 22,
+     "taken": 19
+    }
+   ]
+  },
+  {
+   "id": "C009",
+   "school": "P02",
+   "category": "homework",
+   "name": {
+    "zh": "安静自习室",
+    "en": "Quiet study room"
+   },
+   "teacher": {
+    "zh": "朱老师",
+    "en": "Teacher Zhu"
+   },
+   "grades": [
+    1,
+    6
+   ],
+   "room": {
+    "zh": "2号楼 110 室",
+    "en": "Building 2, room 110"
+   },
+   "fee": 0,
+   "slots": [
+    {
+     "id": "C009-1",
+     "weekday": 3,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 20,
+     "taken": 13
+    },
+    {
+     "id": "C009-2",
+     "weekday": 5,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 28,
+     "taken": 10
+    }
+   ]
+  },
+  {
+   "id": "C010",
+   "school": "P02",
+   "category": "coding",
+   "name": {
+    "zh": "Python 小创客",
+    "en": "Python makers"
+   },
+   "teacher": {
+    "zh": "孙老师",
+    "en": "Teacher Sun"
+   },
+   "grades": [
+    3,
+    6
+   ],
+   "room": {
+    "zh": "1号楼 136 室",
+    "en": "Building 1, room 136"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C010-1",
+     "weekday": 3,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 24,
+     "taken": 14
+    },
+    {
+     "id": "C010-2",
+     "weekday": 5,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 16,
+     "taken": 7
+    }
+   ]
+  },
+  {
+   "id": "C011",
+   "school": "P03",
+   "category": "science",
+   "name": {
+    "zh": "趣味物理实验",
+    "en": "Fun physics experiments"
+   },
+   "teacher": {
+    "zh": "徐老师",
+    "en": "Teacher Xu"
+   },
+   "grades": [
+    1,
+    6
+   ],
+   "room": {
+    "zh": "3号楼 207 室",
+    "en": "Building 3, room 207"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C011-1",
+     "weekday": 4,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 24,
+     "taken": 20
+    }
+   ]
+  },
+  {
+   "id": "C012",
+   "school": "P03",
+   "category": "homework",
+   "name": {
+    "zh": "课后作业辅导",
+    "en": "Homework club"
+   },
+   "teacher": {
+    "zh": "徐老师",
+    "en": "Teacher Xu"
+   },
+   "grades": [
+    1,
+    6
+   ],
+   "room": {
+    "zh": "1号楼 169 室",
+    "en": "Building 1, room 169"
+   },
+   "fee": 0,
+   "slots": [
+    {
+     "id": "C012-1",
+     "weekday": 3,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 25,
+     "taken": 24
+    }
+   ]
+  },
+  {
+   "id": "C013",
+   "school": "P03",
+   "category": "choir",
+   "name": {
+    "zh": "班级合唱",
+    "en": "Class choir"
+   },
+   "teacher": {
+    "zh": "周老师",
+    "en": "Teacher Zhou"
+   },
+   "grades": [
+    1,
+    3
+   ],
+   "room": {
+    "zh": "1号楼 179 室",
+    "en": "Building 1, room 179"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C013-1",
+     "weekday": 3,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 20,
+     "taken": 15
+    }
+   ]
+  },
+  {
+   "id": "C014",
+   "school": "P03",
+   "category": "chess",
+   "name": {
+    "zh": "围棋提高班",
+    "en": "Go, next level"
+   },
+   "teacher": {
+    "zh": "郭老师",
+    "en": "Teacher Guo"
+   },
+   "grades": [
+    1,
+    3
+   ],
+   "room": {
+    "zh": "2号楼 274 室",
+    "en": "Building 2, room 274"
+   },
+   "fee": 300,
+   "slots": [
+    {
+     "id": "C014-1",
+     "weekday": 4,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 20,
+     "taken": 8
+    },
+    {
+     "id": "C014-2",
+     "weekday": 1,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 19,
+     "taken": 6
+    }
+   ]
+  },
+  {
+   "id": "C015",
+   "school": "P03",
+   "category": "football",
+   "name": {
+    "zh": "校园足球队",
+    "en": "School football team"
+   },
+   "teacher": {
+    "zh": "王老师",
+    "en": "Teacher Wang"
+   },
+   "grades": [
+    1,
+    3
+   ],
+   "room": {
+    "zh": "1号楼 201 室",
+    "en": "Building 1, room 201"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C015-1",
+     "weekday": 3,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 18,
+     "taken": 11
+    }
+   ]
+  },
+  {
+   "id": "C016",
+   "school": "P04",
+   "category": "choir",
+   "name": {
+    "zh": "童声合唱团",
+    "en": "Children's choir"
+   },
+   "teacher": {
+    "zh": "马老师",
+    "en": "Teacher Ma"
+   },
+   "grades": [
+    1,
+    3
+   ],
+   "room": {
+    "zh": "3号楼 232 室",
+    "en": "Building 3, room 232"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C016-1",
+     "weekday": 3,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 23,
+     "taken": 20
+    }
+   ]
+  },
+  {
+   "id": "C017",
+   "school": "P04",
+   "category": "homework",
+   "name": {
+    "zh": "课后作业辅导",
+    "en": "Homework club"
+   },
+   "teacher": {
+    "zh": "吴老师",
+    "en": "Teacher Wu"
+   },
+   "grades": [
+    3,
+    6
+   ],
+   "room": {
+    "zh": "1号楼 104 室",
+    "en": "Building 1, room 104"
+   },
+   "fee": 0,
+   "slots": [
+    {
+     "id": "C017-1",
+     "weekday": 3,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 15,
+     "taken": 6
+    }
+   ]
+  },
+  {
+   "id": "C018",
+   "school": "P04",
+   "category": "science",
+   "name": {
+    "zh": "小小科学家",
+    "en": "Little scientists"
+   },
+   "teacher": {
+    "zh": "孙老师",
+    "en": "Teacher Sun"
+   },
+   "grades": [
+    1,
+    3
+   ],
+   "room": {
+    "zh": "2号楼 157 室",
+    "en": "Building 2, room 157"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C018-1",
+     "weekday": 2,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 23,
+     "taken": 12
+    },
+    {
+     "id": "C018-2",
+     "weekday": 4,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 21,
+     "taken": 12
+    }
+   ]
+  },
+  {
+   "id": "C019",
+   "school": "P04",
+   "category": "coding",
+   "name": {
+    "zh": "Python 小创客",
+    "en": "Python makers"
+   },
+   "teacher": {
+    "zh": "李老师",
+    "en": "Teacher Li"
+   },
+   "grades": [
+    3,
+    6
+   ],
+   "room": {
+    "zh": "1号楼 215 室",
+    "en": "Building 1, room 215"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C019-1",
+     "weekday": 4,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 14,
+     "taken": 12
+    },
+    {
+     "id": "C019-2",
+     "weekday": 1,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 18,
+     "taken": 17
+    }
+   ]
+  },
+  {
+   "id": "C020",
+   "school": "P04",
+   "category": "chess",
+   "name": {
+    "zh": "围棋提高班",
+    "en": "Go, next level"
+   },
+   "teacher": {
+    "zh": "刘老师",
+    "en": "Teacher Liu"
+   },
+   "grades": [
+    1,
+    3
+   ],
+   "room": {
+    "zh": "3号楼 300 室",
+    "en": "Building 3, room 300"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C020-1",
+     "weekday": 2,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 22,
+     "taken": 19
+    }
+   ]
+  },
+  {
+   "id": "C021",
+   "school": "P05",
+   "category": "choir",
+   "name": {
+    "zh": "班级合唱",
+    "en": "Class choir"
+   },
+   "teacher": {
+    "zh": "陈老师",
+    "en": "Teacher Chen"
+   },
+   "grades": [
+    3,
+    6
+   ],
+   "room": {
+    "zh": "2号楼 182 室",
+    "en": "Building 2, room 182"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C021-1",
+     "weekday": 3,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 29,
+     "taken": 28
+    }
+   ]
+  },
+  {
+   "id": "C022",
+   "school": "P05",
+   "category": "chess",
+   "name": {
+    "zh": "围棋启蒙",
+    "en": "Go for beginners"
+   },
+   "teacher": {
+    "zh": "徐老师",
+    "en": "Teacher Xu"
+   },
+   "grades": [
+    1,
+    6
+   ],
+   "room": {
+    "zh": "3号楼 151 室",
+    "en": "Building 3, room 151"
+   },
+   "fee": 150,
+   "slots": [
+    {
+     "id": "C022-1",
+     "weekday": 4,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 22,
+     "taken": 18
+    }
+   ]
+  },
+  {
+   "id": "C023",
+   "school": "P05",
+   "category": "coding",
+   "name": {
+    "zh": "Python 小创客",
+    "en": "Python makers"
+   },
+   "teacher": {
+    "zh": "吴老师",
+    "en": "Teacher Wu"
+   },
+   "grades": [
+    4,
+    6
+   ],
+   "room": {
+    "zh": "3号楼 212 室",
+    "en": "Building 3, room 212"
+   },
+   "fee": 150,
+   "slots": [
+    {
+     "id": "C023-1",
+     "weekday": 2,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 28,
+     "taken": 30
+    }
+   ]
+  },
+  {
+   "id": "C024",
+   "school": "P05",
+   "category": "homework",
+   "name": {
+    "zh": "课后作业辅导",
+    "en": "Homework club"
+   },
+   "teacher": {
+    "zh": "刘老师",
+    "en": "Teacher Liu"
+   },
+   "grades": [
+    3,
+    6
+   ],
+   "room": {
+    "zh": "4号楼 208 室",
+    "en": "Building 4, room 208"
+   },
+   "fee": 0,
+   "slots": [
+    {
+     "id": "C024-1",
+     "weekday": 4,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 19,
+     "taken": 16
+    },
+    {
+     "id": "C024-2",
+     "weekday": 1,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 26,
+     "taken": 8
+    }
+   ]
+  },
+  {
+   "id": "C025",
+   "school": "P05",
+   "category": "science",
+   "name": {
+    "zh": "趣味物理实验",
+    "en": "Fun physics experiments"
+   },
+   "teacher": {
+    "zh": "张老师",
+    "en": "Teacher Zhang"
+   },
+   "grades": [
+    3,
+    6
+   ],
+   "room": {
+    "zh": "3号楼 286 室",
+    "en": "Building 3, room 286"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C025-1",
+     "weekday": 3,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 19,
+     "taken": 16
+    },
+    {
+     "id": "C025-2",
+     "weekday": 5,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 15,
+     "taken": 10
+    }
+   ]
+  },
+  {
+   "id": "C026",
+   "school": "J01",
+   "category": "coding",
+   "name": {
+    "zh": "Python 小创客",
+    "en": "Python makers"
+   },
+   "teacher": {
+    "zh": "胡老师",
+    "en": "Teacher Hu"
+   },
+   "grades": [
+    7,
+    9
+   ],
+   "room": {
+    "zh": "1号楼 117 室",
+    "en": "Building 1, room 117"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C026-1",
+     "weekday": 4,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 26,
+     "taken": 9
+    }
+   ]
+  },
+  {
+   "id": "C027",
+   "school": "J01",
+   "category": "calligraphy",
+   "name": {
+    "zh": "硬笔书法",
+    "en": "Pen calligraphy"
+   },
+   "teacher": {
+    "zh": "王老师",
+    "en": "Teacher Wang"
+   },
+   "grades": [
+    8,
+    9
+   ],
+   "room": {
+    "zh": "3号楼 279 室",
+    "en": "Building 3, room 279"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C027-1",
+     "weekday": 5,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 19,
+     "taken": 5
+    }
+   ]
+  },
+  {
+   "id": "C028",
+   "school": "J01",
+   "category": "science",
+   "name": {
+    "zh": "趣味物理实验",
+    "en": "Fun physics experiments"
+   },
+   "teacher": {
+    "zh": "徐老师",
+    "en": "Teacher Xu"
+   },
+   "grades": [
+    7,
+    9
+   ],
+   "room": {
+    "zh": "2号楼 112 室",
+    "en": "Building 2, room 112"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C028-1",
+     "weekday": 5,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 16,
+     "taken": 10
+    }
+   ]
+  },
+  {
+   "id": "C029",
+   "school": "J01",
+   "category": "choir",
+   "name": {
+    "zh": "班级合唱",
+    "en": "Class choir"
+   },
+   "teacher": {
+    "zh": "朱老师",
+    "en": "Teacher Zhu"
+   },
+   "grades": [
+    8,
+    9
+   ],
+   "room": {
+    "zh": "2号楼 243 室",
+    "en": "Building 2, room 243"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C029-1",
+     "weekday": 3,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 15,
+     "taken": 10
+    }
+   ]
+  },
+  {
+   "id": "C030",
+   "school": "J01",
+   "category": "art",
+   "name": {
+    "zh": "创意手工",
+    "en": "Creative crafts"
+   },
+   "teacher": {
+    "zh": "周老师",
+    "en": "Teacher Zhou"
+   },
+   "grades": [
+    7,
+    9
+   ],
+   "room": {
+    "zh": "3号楼 228 室",
+    "en": "Building 3, room 228"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C030-1",
+     "weekday": 1,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 18,
+     "taken": 10
+    }
+   ]
+  },
+  {
+   "id": "C031",
+   "school": "J02",
+   "category": "chess",
+   "name": {
+    "zh": "围棋启蒙",
+    "en": "Go for beginners"
+   },
+   "teacher": {
+    "zh": "刘老师",
+    "en": "Teacher Liu"
+   },
+   "grades": [
+    7,
+    9
+   ],
+   "room": {
+    "zh": "3号楼 302 室",
+    "en": "Building 3, room 302"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C031-1",
+     "weekday": 4,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 15,
+     "taken": 4
+    }
+   ]
+  },
+  {
+   "id": "C032",
+   "school": "J02",
+   "category": "art",
+   "name": {
+    "zh": "创意手工",
+    "en": "Creative crafts"
+   },
+   "teacher": {
+    "zh": "赵老师",
+    "en": "Teacher Zhao"
+   },
+   "grades": [
+    7,
+    8
+   ],
+   "room": {
+    "zh": "4号楼 291 室",
+    "en": "Building 4, room 291"
+   },
+   "fee": 150,
+   "slots": [
+    {
+     "id": "C032-1",
+     "weekday": 3,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 20,
+     "taken": 14
+    },
+    {
+     "id": "C032-2",
+     "weekday": 5,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 13,
+     "taken": 12
+    }
+   ]
+  },
+  {
+   "id": "C033",
+   "school": "J02",
+   "category": "coding",
+   "name": {
+    "zh": "Python 小创客",
+    "en": "Python makers"
+   },
+   "teacher": {
+    "zh": "杨老师",
+    "en": "Teacher Yang"
+   },
+   "grades": [
+    7,
+    9
+   ],
+   "room": {
+    "zh": "4号楼 200 室",
+    "en": "Building 4, room 200"
+   },
+   "fee": 300,
+   "slots": [
+    {
+     "id": "C033-1",
+     "weekday": 3,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 25,
+     "taken": 21
+    },
+    {
+     "id": "C033-2",
+     "weekday": 5,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 21,
+     "taken": 7
+    }
+   ]
+  },
+  {
+   "id": "C034",
+   "school": "J02",
+   "category": "calligraphy",
+   "name": {
+    "zh": "硬笔书法",
+    "en": "Pen calligraphy"
+   },
+   "teacher": {
+    "zh": "王老师",
+    "en": "Teacher Wang"
+   },
+   "grades": [
+    7,
+    8
+   ],
+   "room": {
+    "zh": "3号楼 261 室",
+    "en": "Building 3, room 261"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C034-1",
+     "weekday": 2,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 20,
+     "taken": 15
+    },
+    {
+     "id": "C034-2",
+     "weekday": 4,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 17,
+     "taken": 9
+    }
+   ]
+  },
+  {
+   "id": "C035",
+   "school": "J02",
+   "category": "science",
+   "name": {
+    "zh": "小小科学家",
+    "en": "Little scientists"
+   },
+   "teacher": {
+    "zh": "赵老师",
+    "en": "Teacher Zhao"
+   },
+   "grades": [
+    8,
+    9
+   ],
+   "room": {
+    "zh": "3号楼 148 室",
+    "en": "Building 3, room 148"
+   },
+   "fee": 250,
+   "slots": [
+    {
+     "id": "C035-1",
+     "weekday": 4,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 15,
+     "taken": 6
+    },
+    {
+     "id": "C035-2",
+     "weekday": 1,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 21,
+     "taken": 9
+    }
+   ]
+  },
+  {
+   "id": "C036",
+   "school": "J03",
+   "category": "chess",
+   "name": {
+    "zh": "围棋提高班",
+    "en": "Go, next level"
+   },
+   "teacher": {
+    "zh": "陈老师",
+    "en": "Teacher Chen"
+   },
+   "grades": [
+    7,
+    8
+   ],
+   "room": {
+    "zh": "4号楼 163 室",
+    "en": "Building 4, room 163"
+   },
+   "fee": 150,
+   "slots": [
+    {
+     "id": "C036-1",
+     "weekday": 4,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 19,
+     "taken": 14
+    },
+    {
+     "id": "C036-2",
+     "weekday": 1,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 17,
+     "taken": 18
+    }
+   ]
+  },
+  {
+   "id": "C037",
+   "school": "J03",
+   "category": "science",
+   "name": {
+    "zh": "小小科学家",
+    "en": "Little scientists"
+   },
+   "teacher": {
+    "zh": "周老师",
+    "en": "Teacher Zhou"
+   },
+   "grades": [
+    8,
+    9
+   ],
+   "room": {
+    "zh": "3号楼 238 室",
+    "en": "Building 3, room 238"
+   },
+   "fee": 200,
+   "slots": [
+    {
+     "id": "C037-1",
+     "weekday": 4,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 24,
+     "taken": 18
+    }
+   ]
+  },
+  {
+   "id": "C038",
+   "school": "J03",
+   "category": "homework",
+   "name": {
+    "zh": "课后作业辅导",
+    "en": "Homework club"
+   },
+   "teacher": {
+    "zh": "黄老师",
+    "en": "Teacher Huang"
+   },
+   "grades": [
+    7,
+    8
+   ],
+   "room": {
+    "zh": "3号楼 187 室",
+    "en": "Building 3, room 187"
+   },
+   "fee": 0,
+   "slots": [
+    {
+     "id": "C038-1",
+     "weekday": 4,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 26,
+     "taken": 14
+    },
+    {
+     "id": "C038-2",
+     "weekday": 1,
+     "start": "16:50",
+     "end": "17:50",
+     "capacity": 23,
+     "taken": 6
+    }
+   ]
+  },
+  {
+   "id": "C039",
+   "school": "J03",
+   "category": "choir",
+   "name": {
+    "zh": "童声合唱团",
+    "en": "Children's choir"
+   },
+   "teacher": {
+    "zh": "马老师",
+    "en": "Teacher Ma"
+   },
+   "grades": [
+    7,
+    8
+   ],
+   "room": {
+    "zh": "3号楼 259 室",
+    "en": "Building 3, room 259"
+   },
+   "fee": 300,
+   "slots": [
+    {
+     "id": "C039-1",
+     "weekday": 4,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 24,
+     "taken": 21
+    },
+    {
+     "id": "C039-2",
+     "weekday": 1,
+     "start": "15:40",
+     "end": "16:40",
+     "capacity": 16,
+     "taken": 12
+    }
+   ]
+  },
+  {
+   "id": "C040",
+   "school": "J03",
+   "category": "football",
+   "name": {
+    "zh": "校园足球队",
+    "en": "School football team"
+   },
+   "teacher": {
+    "zh": "孙老师",
+    "en": "Teacher Sun"
+   },
+   "grades": [
+    7,
+    8
+   ],
+   "room": {
+    "zh": "4号楼 120 室",
+    "en": "Building 4, room 120"
+   },
+   "fee": 150,
+   "slots": [
+    {
+     "id": "C040-1",
+     "weekday": 1,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 24,
+     "taken": 16
+    },
+    {
+     "id": "C040-2",
+     "weekday": 3,
+     "start": "16:00",
+     "end": "17:30",
+     "capacity": 23,
+     "taken": 14
+    }
+   ]
+  }
+ ]
+}

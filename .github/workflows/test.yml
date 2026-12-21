@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [intake, demo-app]
+        app: [intake, demo-app, demo-notice, demo-afterschool]
     defaults:
       run:
         working-directory: ${{ matrix.app }}
