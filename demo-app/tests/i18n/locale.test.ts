@@ -14,6 +14,20 @@ describe("localeFromAcceptLanguage", () => {
     expect(localeFromAcceptLanguage(header)).toBe(expected);
   });
 
+  // Equal weights fall back to the order in the header. That order is the position each
+  // part is given explicitly, not whatever extra arguments Array.prototype.map passes
+  // (SonarQube typescript:S7727), so these pin the tie-break to header order.
+  it.each([
+    ["en, zh", "en"],
+    ["zh, en", "zh"],
+    ["en;q=0.8, zh;q=0.8", "en"],
+    ["zh-TW;q=0.8, en-GB;q=0.8", "zh"],
+    ["fr, de, en, zh", "en"],
+    ["fr, de, zh, en", "zh"],
+  ] as const)("breaks a weight tie in %j by header order (%s)", (header, expected) => {
+    expect(localeFromAcceptLanguage(header)).toBe(expected);
+  });
+
   it("defaults to English without a header", () => {
     expect(localeFromAcceptLanguage(null)).toBe("en");
   });

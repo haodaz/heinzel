@@ -21,7 +21,7 @@ describe("themesOf", () => {
 
 describe("sentimentOf", () => {
   it("maps star ratings to sentiment", () => {
-    expect([1, 2, 3, 4, 5].map(sentimentOf)).toEqual(["negative", "negative", "neutral", "positive", "positive"]);
+    expect([1, 2, 3, 4, 5].map((rating) => sentimentOf(rating))).toEqual(["negative", "negative", "neutral", "positive", "positive"]);
   });
 });
 

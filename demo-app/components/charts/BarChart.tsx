@@ -47,7 +47,7 @@ function placeSegments(segments: readonly BarSegment[], scale: number) {
 
 export function BarChart({ bars, title }: Readonly<BarChartProps>) {
   const height = bars.length * ROW_HEIGHT + PAD * 2;
-  const largest = Math.max(1, ...bars.map(total));
+  const largest = Math.max(1, ...bars.map((bar) => total(bar)));
   const scale = (WIDTH - LABEL_WIDTH - VALUE_WIDTH) / largest;
 
   return (

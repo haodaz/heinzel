@@ -33,7 +33,7 @@ function parsePreference(part: string, order: number): LanguagePreference {
 
 /** The first of zh/en in the browser's Accept-Language header, by preference. */
 export function localeFromAcceptLanguage(header: string | null | undefined): Locale {
-  const preferences = (header ?? "").split(",").map(parsePreference);
+  const preferences = (header ?? "").split(",").map((part, order) => parsePreference(part, order));
   preferences.sort((a, b) => b.weight - a.weight || a.order - b.order);
   for (const { tag, weight } of preferences) {
     if (weight > 0 && tag.startsWith("zh")) {
