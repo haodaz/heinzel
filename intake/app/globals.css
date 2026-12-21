@@ -844,6 +844,19 @@ a {
   border-bottom: 1px solid var(--line);
 }
 
+.world-under {
+  margin: 0;
+  padding: 0 16px;
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.world-under .button-link {
+  font-size: inherit;
+  white-space: nowrap;
+}
+
 .world-stage {
   position: absolute;
   inset: 0;

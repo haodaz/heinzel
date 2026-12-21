@@ -79,8 +79,13 @@ export function InboxView({ source = null }: Readonly<InboxViewProps>) {
     setReceipt(request);
   }, []);
 
+  const openForm = useCallback(() => setPanel("send"), []);
+
   const sceneRequests = state.status === "ready" ? state.requests : NO_REQUESTS;
   const mode: Support = failed ? "flat" : detected;
+  // With the walkable workshop the room is the page: the form and list open in the panel (from the mail slot, an
+  // elf, the List button or the skip link). Without WebGL, or before the name is given, they stay in the page.
+  const formsInPage = mode === "flat" || name === null;
 
   // The walkable workshop comes after the team code and the name: first the look, then the room.
   let stage: ReactNode = null;
@@ -90,6 +95,11 @@ export function InboxView({ source = null }: Readonly<InboxViewProps>) {
     stage = (
       <section className="world world-looks" aria-label={t("lookTitle")}>
         <LookPicker current={look} onPick={pickLook} />
+        <p className="world-under">
+          <button type="button" className="button button-link" onClick={openForm}>
+            {t("worldSkip")}
+          </button>
+        </p>
       </section>
     );
   } else if (mode === "webgl" && name !== null && look !== null) {
@@ -113,8 +123,12 @@ export function InboxView({ source = null }: Readonly<InboxViewProps>) {
           {t("inboxTitle")}
         </h2>
         <NamePrompt />
-        <RequestForm source={source} onSubmitted={handleSubmitted} />
-        <RequestList state={state} refreshing={refreshing} onRefresh={reload} onViewReceipt={setReceipt} />
+        {formsInPage && (
+          <>
+            <RequestForm source={source} onSubmitted={handleSubmitted} />
+            <RequestList state={state} refreshing={refreshing} onRefresh={reload} onViewReceipt={setReceipt} />
+          </>
+        )}
         <div className="sign-out">
           <SignOutButton />
         </div>

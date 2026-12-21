@@ -172,7 +172,12 @@ export function WorkshopWorld({
         {touch && ready && talking === null && <Joystick onMove={move} />}
         {talking && dialogue && <DialogueBox key={targetKey(talking)} dialogue={dialogue} onChoose={choose} />}
       </div>
-      <p className="office-hint">{t(touch ? "worldHintTouch" : "worldHint")}</p>
+      <p className="world-under">
+        <span>{t(touch ? "worldHintTouch" : "worldHint")}</span>{" "}
+        <button type="button" className="button button-link" onClick={() => onOpenPanel("send")}>
+          {t("worldSkip")}
+        </button>
+      </p>
     </section>
   );
 }
