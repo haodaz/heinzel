@@ -10,14 +10,20 @@ describe("home page", () => {
     useLocale("en");
     render(await HomePage());
     expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy();
-    expect(screen.getByText("Stores").previousElementSibling?.textContent).toBe("8");
-    expect(screen.getByText("Daily sales from 2025-01-01 to 2025-12-31.")).toBeTruthy();
+    expect(screen.getByText("Schools").previousElementSibling?.textContent).toBe("8");
+    expect(screen.getByText("Students").previousElementSibling?.textContent).toBe("5,412");
+    expect(screen.getByText("Average score, Spring 2026").previousElementSibling?.textContent).toMatch(/^\d{2}\.\d$/);
+    expect(screen.getByText("Attendance rate, Spring 2026").previousElementSibling?.textContent).toMatch(/^\d{2}(\.\d)?%$/);
+    expect(screen.getByText("Exam results and attendance from 2024-09-02 to 2026-07-03: 4 terms in two school years.")).toBeTruthy();
   });
 
   it("shows the key figures in Chinese when no language is saved", async () => {
     useLocale();
     render(await HomePage());
     expect(screen.getByRole("heading", { name: "概览" })).toBeTruthy();
-    expect(screen.getByText("商品品类").previousElementSibling?.textContent).toBe("6");
+    expect(screen.getByText("学校").previousElementSibling?.textContent).toBe("8");
+    expect(screen.getByText("平均分（2026春季）")).toBeTruthy();
+    expect(screen.getByText("出勤率（2026春季）")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "成绩查询" }).getAttribute("href")).toBe("/query");
   });
 });

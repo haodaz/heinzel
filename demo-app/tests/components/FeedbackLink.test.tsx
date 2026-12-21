@@ -11,7 +11,7 @@ function stayOnPage(event: Event) {
 
 beforeEach(() => {
   document.addEventListener("click", stayOnPage);
-  window.history.replaceState(null, "", "/query?store=3&category=1");
+  window.history.replaceState(null, "", "/query?school=3&subject=math");
 });
 
 afterEach(() => {
@@ -35,7 +35,7 @@ describe("FeedbackLink", () => {
 
     const target = new URL(link.getAttribute("href") ?? "");
     expect(`${target.origin}${target.pathname}`).toBe("https://www.aiyeban.com/inbox");
-    expect(target.searchParams.get("from")).toBe(`${window.location.origin}/query?store=3&category=1`);
+    expect(target.searchParams.get("from")).toBe(`${window.location.origin}/query?school=3&subject=math`);
   });
 
   it("also adds the page when opened from the context menu", () => {

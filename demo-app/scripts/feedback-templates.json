@@ -1,0 +1,154 @@
+{
+  "themes": {
+    "homework": {
+      "parent": {
+        "zh": {
+          "positive": ["现在的作业量很合理，孩子八点前就能完成。", "老师布置的作业有分层，孩子做得有兴趣。", "周末作业不多，孩子有时间去运动和看书。"],
+          "negative": ["作业太多了，孩子每天写到十点多。", "练习册一本接一本，孩子都没时间睡觉。", "数学作业经常要家长批改签字，负担很重。"]
+        },
+        "en": {
+          "positive": ["The homework load is reasonable now; she finishes before eight.", "Homework is short and focused, which my son appreciates."],
+          "negative": ["Too much homework, my daughter works until ten every night.", "Endless worksheets every weekend, the kids have no free time."]
+        }
+      },
+      "teacher": {
+        "zh": {
+          "positive": ["实行作业分层以后，学生完成质量明显提高。", "作业总量控制得好，学生上课状态更好了。", "年级统一协调作业，各科不再互相加码。"],
+          "negative": ["各科作业叠加起来，学生的负担还是偏重。", "批改作业占用了太多备课时间。", "有家长要求多布置作业，和减负要求有冲突。"]
+        },
+        "en": {
+          "positive": ["Tiered homework has improved the quality of students' work.", "Coordinating homework across subjects keeps the load fair."],
+          "negative": ["Marking homework takes most of my evenings.", "Some subjects still pile on homework at the same time."]
+        }
+      }
+    },
+    "classSize": {
+      "parent": {
+        "zh": {
+          "positive": ["班额控制在40人以内，老师能照顾到每个孩子。", "班里人数不多，孩子发言的机会多了。", "今年分班后人数合适，老师能关注到每个学生。"],
+          "negative": ["一个班52人，班额太大了。", "孩子坐在最后一排，座位离黑板太远。", "大班上课，老师根本顾不过来。"]
+        },
+        "en": {
+          "positive": ["Small class sizes mean the teacher knows every child.", "The class size is just right this year."],
+          "negative": ["There are 52 students in one class, far too crowded.", "The class size is too big for any individual attention."]
+        }
+      },
+      "teacher": {
+        "zh": {
+          "positive": ["今年班额降到了42人，课堂管理轻松多了。", "人数少了以后，每节课都能做小组讨论。", "按人数合理分班，各班水平比较均衡。"],
+          "negative": ["班额超过50人，批改和辅导都跟不上。", "大班额下很难照顾到每个学生。", "座位排到了讲台边，学生连转身都难。"]
+        },
+        "en": {
+          "positive": ["A smaller class size lets me talk to every student each week.", "The class size is down to 40, which makes group work possible."],
+          "negative": ["Fifty-three students in one class is too many to teach well.", "My class is so crowded that group work is impossible."]
+        }
+      }
+    },
+    "canteen": {
+      "parent": {
+        "zh": {
+          "positive": ["食堂饭菜有营养，孩子说很好吃。", "学校公布每周菜单，午餐搭配很均衡。", "伙食比以前好多了，孩子不再挑食。"],
+          "negative": ["午饭分量太少，孩子下午总是饿。", "食堂的菜太油太咸。", "伙食费涨了，饭菜质量却没变。"]
+        },
+        "en": {
+          "positive": ["The canteen food is healthy and tasty.", "School lunch is balanced and my son loves it."],
+          "negative": ["Lunch portions are too small, he is hungry by three.", "The canteen meals are too oily and salty."]
+        }
+      },
+      "teacher": {
+        "zh": {
+          "positive": ["陪餐时发现今天的午餐很受学生欢迎。", "食堂新增了一个窗口，打饭快多了。", "饭菜温度合适，学生吃得很干净。"],
+          "negative": ["食堂打饭排队太久，学生午休时间不够。", "午餐经常有剩菜，浪费比较严重。", "饭菜口味单一，学生意见很大。"]
+        },
+        "en": {
+          "positive": ["Students now finish their lunch, the menu has improved.", "The new canteen counter has cut the queue in half."],
+          "negative": ["The canteen line eats half of the lunch break.", "Meals arrive cold on the upper floors."]
+        }
+      }
+    },
+    "examPressure": {
+      "parent": {
+        "zh": {
+          "positive": ["学校不公布排名，孩子轻松多了。", "期中考试难度适中，孩子很有信心。", "老师说分数不是唯一标准，孩子压力小了。"],
+          "negative": ["每周都有测验，孩子压力太大了。", "考试太频繁，孩子一到周日就焦虑。", "按分数排名次，孩子很受打击。"]
+        },
+        "en": {
+          "positive": ["No public ranking anymore, she is much calmer.", "The midterm exam was fair and he felt confident."],
+          "negative": ["Weekly tests put too much pressure on the kids.", "Scores are posted for everyone to see, my son feels ashamed."]
+        }
+      },
+      "teacher": {
+        "zh": {
+          "positive": ["取消月考排名后，学生学习更主动了。", "期末考试命题贴近课本，学生发挥稳定。", "考试次数减少后，课堂进度反而更扎实。"],
+          "negative": ["九年级考试太密，学生明显疲惫。", "学校按平均分给班级排名，老师压力很大。", "统考分数被拿来评比，教学很难放开。"]
+        },
+        "en": {
+          "positive": ["Fewer tests mean more time for real teaching.", "Dropping the class ranking has calmed everyone down."],
+          "negative": ["Grade 9 students sit exams almost every week.", "Average scores are used to rank teachers, the pressure is heavy."]
+        }
+      }
+    },
+    "facilities": {
+      "parent": {
+        "zh": {
+          "positive": ["新操场铺好了，孩子课间活动多了。", "教室装了新空调，夏天不再闷热。", "图书馆每天开放，孩子很喜欢去借书。"],
+          "negative": ["厕所太少，课间要排很久。", "操场坑坑洼洼，下雨后不能用。", "教室没有空调，夏天太热了。"]
+        },
+        "en": {
+          "positive": ["The new playground is great.", "The library is open every day and well stocked."],
+          "negative": ["The toilets are old and dirty.", "No air conditioning in the classroom, it is too hot in June."]
+        }
+      },
+      "teacher": {
+        "zh": {
+          "positive": ["实验室器材更新了，科学课终于能做分组实验。", "教室多媒体设备好用，备课方便多了。", "学校新建了图书馆，阅读课有地方上了。"],
+          "negative": ["实验室器材老化，很多实验做不了。", "教室的投影仪经常坏。", "操场太小，两个年级不能同时上体育课。"]
+        },
+        "en": {
+          "positive": ["The new science lab means we can finally run experiments.", "Classroom projectors were all replaced this term."],
+          "negative": ["The science lab equipment is broken and outdated.", "The playground is too small for two PE classes at once."]
+        }
+      }
+    },
+    "communication": {
+      "parent": {
+        "zh": {
+          "positive": ["班主任经常在家长群里分享孩子的在校情况。", "老师回复很及时，沟通很顺畅。", "家长会讲得很具体，知道怎么配合老师了。"],
+          "negative": ["家长群消息太多，工作时根本看不过来。", "给班主任发消息，好几天都没回复。", "学校的通知总是很晚才发，沟通不及时。"]
+        },
+        "en": {
+          "positive": ["The head teacher keeps us informed in the parent group.", "Teachers reply quickly to messages."],
+          "negative": ["Too many messages in the parent group, I can't keep up.", "Nobody replies when I ask about my child's progress."]
+        }
+      },
+      "teacher": {
+        "zh": {
+          "positive": ["家长会后家长很配合，沟通顺畅了很多。", "家长对班主任工作很支持。", "家访以后和家长的沟通更有效了。"],
+          "negative": ["家长群里深夜还有人发消息，要求马上回复。", "部分家长很少回复学校通知。", "沟通渠道太多，学校和家长的信息经常对不上。"]
+        },
+        "en": {
+          "positive": ["Parents respond well after the parent meeting.", "A weekly class update has made communication with parents easier."],
+          "negative": ["Parents expect a reply in the parent group late at night.", "Communication with some families is very difficult."]
+        }
+      }
+    }
+  },
+  "unclassified": {
+    "zh": [
+      "课后服务开到五点半，解决了双职工家庭的接送难题。",
+      "课后服务的社团课很丰富，孩子最喜欢机器人社团。",
+      "课后服务收费标准不够透明。",
+      "希望课后服务能增加体育和艺术类活动。",
+      "校车每天都很准时，司机很负责。",
+      "校车站点太少，我们小区附近没有站。",
+      "校车早上六点半就到站，孩子起得太早了。",
+      "希望学校能开通校车。"
+    ],
+    "en": [
+      "The after-school club runs until 5:30, a great help for working parents.",
+      "After-school activities are fun, he loves the robotics club.",
+      "The school bus is always on time.",
+      "The school bus route does not reach our neighbourhood."
+    ]
+  }
+}

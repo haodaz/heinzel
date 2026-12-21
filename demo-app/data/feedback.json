@@ -1,2562 +1,2702 @@
 [
   {
     "id": "F001",
-    "date": "2025-01-02",
-    "store": "S02",
-    "rating": 5,
-    "language": "en",
-    "text": "Short queues even at rush hour. The cashier was very kind."
+    "date": "2024-09-02",
+    "school": "P03",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "周末作业不多，孩子有时间去运动和看书。"
   },
   {
     "id": "F002",
-    "date": "2025-01-02",
-    "store": "S06",
-    "rating": 2,
-    "language": "en",
-    "text": "Milk on the shelf was close to expired. Only one checkout open and a long line."
+    "date": "2024-09-03",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 3,
+    "language": "zh",
+    "text": "今年班额降到了42人，课堂管理轻松多了。"
   },
   {
     "id": "F003",
-    "date": "2025-01-05",
-    "store": "S03",
+    "date": "2024-09-03",
+    "school": "P01",
+    "role": "parent",
     "rating": 5,
     "language": "en",
-    "text": "Aisles are tidy and easy to browse."
+    "text": "The class size is just right this year."
   },
   {
     "id": "F004",
-    "date": "2025-01-05",
-    "store": "S04",
+    "date": "2024-09-06",
+    "school": "J01",
+    "role": "parent",
     "rating": 2,
     "language": "zh",
-    "text": "面包放了好几天，不新鲜。"
+    "text": "每周都有测验，孩子压力太大了。"
   },
   {
     "id": "F005",
-    "date": "2025-01-05",
-    "store": "S05",
-    "rating": 1,
-    "language": "en",
-    "text": "The floor was dirty."
+    "date": "2024-09-07",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 5,
+    "language": "zh",
+    "text": "人数少了以后，每节课都能做小组讨论。"
   },
   {
     "id": "F006",
-    "date": "2025-01-06",
-    "store": "S07",
-    "rating": 5,
+    "date": "2024-09-08",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "进口商品种类多，很少缺货。货架整洁，东西好找。"
+    "text": "陪餐时发现今天的午餐很受学生欢迎。"
   },
   {
     "id": "F007",
-    "date": "2025-01-07",
-    "store": "S08",
-    "rating": 4,
-    "language": "en",
-    "text": "Bread is baked fresh every morning. Self-checkout saves a lot of time."
+    "date": "2024-09-08",
+    "school": "P03",
+    "role": "teacher",
+    "rating": 2,
+    "language": "zh",
+    "text": "统考分数被拿来评比，教学很难放开。"
   },
   {
     "id": "F008",
-    "date": "2025-01-10",
-    "store": "S01",
-    "rating": 4,
-    "language": "en",
-    "text": "Member prices are a real bargain."
+    "date": "2024-09-12",
+    "school": "P05",
+    "role": "teacher",
+    "rating": 2,
+    "language": "zh",
+    "text": "午餐经常有剩菜，浪费比较严重。"
   },
   {
     "id": "F009",
-    "date": "2025-01-11",
-    "store": "S08",
-    "rating": 2,
+    "date": "2024-09-16",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 1,
     "language": "zh",
-    "text": "鸡蛋经常没货。"
+    "text": "各科作业叠加起来，学生的负担还是偏重。座位排到了讲台边，学生连转身都难。"
   },
   {
     "id": "F010",
-    "date": "2025-01-12",
-    "store": "S05",
-    "rating": 2,
+    "date": "2024-09-16",
+    "school": "P05",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "地面很脏，没人打扫。"
+    "text": "实行作业分层以后，学生完成质量明显提高。"
   },
   {
     "id": "F011",
-    "date": "2025-01-12",
-    "store": "S06",
-    "rating": 4,
+    "date": "2024-09-18",
+    "school": "P02",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "营业时间很长，下班也能来。"
+    "text": "一个班52人，班额太大了。"
   },
   {
     "id": "F012",
-    "date": "2025-01-13",
-    "store": "S01",
-    "rating": 3,
-    "language": "zh",
-    "text": "货架整洁，东西好找。"
+    "date": "2024-09-22",
+    "school": "P05",
+    "role": "parent",
+    "rating": 5,
+    "language": "en",
+    "text": "The midterm exam was fair and he felt confident."
   },
   {
     "id": "F013",
-    "date": "2025-01-13",
-    "store": "S02",
-    "rating": 3,
-    "language": "zh",
-    "text": "自助收银台很方便。"
+    "date": "2024-09-23",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 1,
+    "language": "en",
+    "text": "My class is so crowded that group work is impossible."
   },
   {
     "id": "F014",
-    "date": "2025-01-13",
-    "store": "S04",
-    "rating": 2,
-    "language": "zh",
-    "text": "面包放了好几天，不新鲜。"
+    "date": "2024-09-27",
+    "school": "J03",
+    "role": "parent",
+    "rating": 3,
+    "language": "en",
+    "text": "School lunch is balanced and my son loves it."
   },
   {
     "id": "F015",
-    "date": "2025-01-13",
-    "store": "S07",
-    "rating": 4,
-    "language": "en",
-    "text": "Open late, which suits me."
+    "date": "2024-10-02",
+    "school": "J01",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "今年分班后人数合适，老师能关注到每个学生。食堂的菜太油太咸。"
   },
   {
     "id": "F016",
-    "date": "2025-01-13",
-    "store": "S08",
-    "rating": 4,
+    "date": "2024-10-02",
+    "school": "P02",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "店员很热情，主动帮我找东西。"
+    "text": "伙食比以前好多了，孩子不再挑食。一个班52人，班额太大了。"
   },
   {
     "id": "F017",
-    "date": "2025-01-14",
-    "store": "S08",
-    "rating": 5,
+    "date": "2024-10-03",
+    "school": "P03",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "收银员服务态度很好。"
+    "text": "学校公布每周菜单，午餐搭配很均衡。"
   },
   {
     "id": "F018",
-    "date": "2025-01-17",
-    "store": "S04",
-    "rating": 5,
-    "language": "en",
-    "text": "Plenty of tills open, no waiting."
+    "date": "2024-10-07",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 3,
+    "language": "zh",
+    "text": "校车每天都很准时，司机很负责。"
   },
   {
     "id": "F019",
-    "date": "2025-01-18",
-    "store": "S01",
-    "rating": 5,
-    "language": "en",
-    "text": "Rarely anything sold out, even on weekends."
+    "date": "2024-10-07",
+    "school": "J02",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "班额控制在40人以内，老师能照顾到每个孩子。"
   },
   {
     "id": "F020",
-    "date": "2025-01-18",
-    "store": "S04",
-    "rating": 4,
-    "language": "en",
-    "text": "The staff are friendly and helpful."
+    "date": "2024-10-09",
+    "school": "P05",
+    "role": "parent",
+    "rating": 5,
+    "language": "zh",
+    "text": "伙食比以前好多了，孩子不再挑食。"
   },
   {
     "id": "F021",
-    "date": "2025-01-21",
-    "store": "S04",
-    "rating": 3,
-    "language": "en",
-    "text": "Please add home delivery."
+    "date": "2024-10-10",
+    "school": "J02",
+    "role": "parent",
+    "rating": 5,
+    "language": "zh",
+    "text": "食堂饭菜有营养，孩子说很好吃。"
   },
   {
     "id": "F022",
-    "date": "2025-01-22",
-    "store": "S08",
-    "rating": 2,
+    "date": "2024-10-10",
+    "school": "P03",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "促销商品一早就断货了。"
+    "text": "作业太多了，孩子每天写到十点多。"
   },
   {
     "id": "F023",
-    "date": "2025-01-24",
-    "store": "S07",
+    "date": "2024-10-11",
+    "school": "J02",
+    "role": "parent",
     "rating": 3,
     "language": "en",
-    "text": "Rarely anything sold out, even on weekends."
+    "text": "The class size is just right this year. Too many messages in the parent group, I can't keep up."
   },
   {
     "id": "F024",
-    "date": "2025-01-25",
-    "store": "S03",
+    "date": "2024-10-12",
+    "school": "J01",
+    "role": "parent",
     "rating": 4,
     "language": "zh",
-    "text": "价格很实惠，比附近的超市便宜。卫生做得很好。"
+    "text": "老师回复很及时，沟通很顺畅。"
   },
   {
     "id": "F025",
-    "date": "2025-01-26",
-    "store": "S04",
+    "date": "2024-10-15",
+    "school": "J01",
+    "role": "teacher",
     "rating": 4,
     "language": "zh",
-    "text": "高峰期排队也不长。"
+    "text": "期末考试命题贴近课本，学生发挥稳定。"
   },
   {
     "id": "F026",
-    "date": "2025-01-27",
-    "store": "S03",
+    "date": "2024-10-15",
+    "school": "P04",
+    "role": "parent",
     "rating": 5,
     "language": "zh",
-    "text": "店里很干净，购物很舒服。周末优惠力度很大，买了不少。"
+    "text": "班额控制在40人以内，老师能照顾到每个孩子。"
   },
   {
     "id": "F027",
-    "date": "2025-01-29",
-    "store": "S08",
-    "rating": 2,
+    "date": "2024-10-20",
+    "school": "J01",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "服务太冷淡了。购物车很脏。"
+    "text": "学校不公布排名，孩子轻松多了。"
   },
   {
     "id": "F028",
-    "date": "2025-01-30",
-    "store": "S01",
-    "rating": 3,
-    "language": "zh",
-    "text": "停车很方便。"
+    "date": "2024-10-20",
+    "school": "P05",
+    "role": "teacher",
+    "rating": 1,
+    "language": "en",
+    "text": "The science lab equipment is broken and outdated."
   },
   {
     "id": "F029",
-    "date": "2025-01-30",
-    "store": "S01",
+    "date": "2024-10-23",
+    "school": "P04",
+    "role": "parent",
     "rating": 4,
-    "language": "en",
-    "text": "Bread is baked fresh every morning. Good range, always in stock."
+    "language": "zh",
+    "text": "期中考试难度适中，孩子很有信心。"
   },
   {
     "id": "F030",
-    "date": "2025-02-02",
-    "store": "S01",
-    "rating": 4,
-    "language": "en",
-    "text": "Shelves are restocked quickly."
+    "date": "2024-10-24",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 5,
+    "language": "zh",
+    "text": "校车早上六点半就到站，孩子起得太早了。"
   },
   {
     "id": "F031",
-    "date": "2025-02-02",
-    "store": "S05",
-    "rating": 3,
+    "date": "2024-10-27",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "收银员服务态度很好。"
+    "text": "有家长要求多布置作业，和减负要求有冲突。"
   },
   {
     "id": "F032",
-    "date": "2025-02-02",
-    "store": "S05",
-    "rating": 1,
+    "date": "2024-10-29",
+    "school": "J03",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "牛奶快过期了还在卖。"
+    "text": "数学作业经常要家长批改签字，负担很重。伙食费涨了，饭菜质量却没变。"
   },
   {
     "id": "F033",
-    "date": "2025-02-04",
-    "store": "S05",
-    "rating": 5,
+    "date": "2024-11-01",
+    "school": "P04",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "想买的东西都有货，补货很及时。"
+    "text": "学校的通知总是很晚才发，沟通不及时。"
   },
   {
     "id": "F034",
-    "date": "2025-02-06",
-    "store": "S04",
-    "rating": 4,
-    "language": "en",
-    "text": "Plenty of tills open, no waiting."
+    "date": "2024-11-01",
+    "school": "P04",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "一个班52人，班额太大了。"
   },
   {
     "id": "F035",
-    "date": "2025-02-06",
-    "store": "S06",
-    "rating": 4,
-    "language": "en",
-    "text": "Friendly service every time. Good range, always in stock."
+    "date": "2024-11-02",
+    "school": "J02",
+    "role": "parent",
+    "rating": 5,
+    "language": "zh",
+    "text": "伙食比以前好多了，孩子不再挑食。现在的作业量很合理，孩子八点前就能完成。"
   },
   {
     "id": "F036",
-    "date": "2025-02-07",
-    "store": "S05",
-    "rating": 4,
+    "date": "2024-11-02",
+    "school": "P05",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "周末优惠力度很大，买了不少。收银员服务态度很好。"
+    "text": "一个班52人，班额太大了。"
   },
   {
     "id": "F037",
-    "date": "2025-02-08",
-    "store": "S02",
-    "rating": 4,
-    "language": "en",
-    "text": "Good value for money on fruit."
+    "date": "2024-11-04",
+    "school": "P04",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "期中考试难度适中，孩子很有信心。"
   },
   {
     "id": "F038",
-    "date": "2025-02-08",
-    "store": "S03",
-    "rating": 4,
-    "language": "zh",
-    "text": "会员价很划算，每周都来。结账很快，几乎不用排队。"
+    "date": "2024-11-05",
+    "school": "J03",
+    "role": "parent",
+    "rating": 1,
+    "language": "en",
+    "text": "Lunch portions are too small, he is hungry by three."
   },
   {
     "id": "F039",
-    "date": "2025-02-09",
-    "store": "S02",
-    "rating": 1,
-    "language": "en",
-    "text": "My usual yogurt is out of stock again. I had to wait 20 minutes to pay."
+    "date": "2024-11-07",
+    "school": "P03",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "周末作业不多，孩子有时间去运动和看书。"
   },
   {
     "id": "F040",
-    "date": "2025-02-09",
-    "store": "S03",
-    "rating": 4,
-    "language": "en",
-    "text": "An employee walked me to the right shelf. Always clean, even late in the evening."
+    "date": "2024-11-08",
+    "school": "P05",
+    "role": "parent",
+    "rating": 5,
+    "language": "zh",
+    "text": "期中考试难度适中，孩子很有信心。教室装了新空调，夏天不再闷热。"
   },
   {
     "id": "F041",
-    "date": "2025-02-10",
-    "store": "S07",
-    "rating": 5,
-    "language": "en",
-    "text": "Self-checkout saves a lot of time."
+    "date": "2024-11-09",
+    "school": "P04",
+    "role": "teacher",
+    "rating": 1,
+    "language": "zh",
+    "text": "有家长要求多布置作业，和减负要求有冲突。午餐经常有剩菜，浪费比较严重。"
   },
   {
     "id": "F042",
-    "date": "2025-02-12",
-    "store": "S03",
+    "date": "2024-11-12",
+    "school": "J01",
+    "role": "teacher",
     "rating": 5,
-    "language": "en",
-    "text": "Aisles are tidy and easy to browse. An employee walked me to the right shelf."
+    "language": "zh",
+    "text": "课后服务开到五点半，解决了双职工家庭的接送难题。"
   },
   {
     "id": "F043",
-    "date": "2025-02-13",
-    "store": "S05",
-    "rating": 4,
-    "language": "en",
-    "text": "Great weekend discounts, I stocked up."
+    "date": "2024-11-14",
+    "school": "J01",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "按分数排名次，孩子很受打击。数学作业经常要家长批改签字，负担很重。"
   },
   {
     "id": "F044",
-    "date": "2025-02-13",
-    "store": "S08",
+    "date": "2024-11-14",
+    "school": "J02",
+    "role": "parent",
     "rating": 3,
-    "language": "zh",
-    "text": "希望能增加线上配送。"
+    "language": "en",
+    "text": "Homework is short and focused, which my son appreciates."
   },
   {
     "id": "F045",
-    "date": "2025-02-14",
-    "store": "S02",
+    "date": "2024-11-15",
+    "school": "J03",
+    "role": "parent",
     "rating": 2,
     "language": "zh",
-    "text": "只开了一个收银台，队伍很长。"
+    "text": "作业太多了，孩子每天写到十点多。"
   },
   {
     "id": "F046",
-    "date": "2025-02-14",
-    "store": "S05",
-    "rating": 1,
-    "language": "en",
-    "text": "Empty shelves in the snack aisle."
+    "date": "2024-11-16",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 5,
+    "language": "zh",
+    "text": "实行作业分层以后，学生完成质量明显提高。考试次数减少后，课堂进度反而更扎实。"
   },
   {
     "id": "F047",
-    "date": "2025-02-15",
-    "store": "S08",
-    "rating": 2,
-    "language": "en",
-    "text": "Shopping carts are dirty."
+    "date": "2024-11-20",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "取消月考排名后，学生学习更主动了。"
   },
   {
     "id": "F048",
-    "date": "2025-02-17",
-    "store": "S08",
-    "rating": 1,
+    "date": "2024-11-21",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "青菜都蔫了，不新鲜。"
+    "text": "家长会后家长很配合，沟通顺畅了很多。批改作业占用了太多备课时间。"
   },
   {
     "id": "F049",
-    "date": "2025-02-17",
-    "store": "S08",
-    "rating": 2,
-    "language": "en",
-    "text": "My usual yogurt is out of stock again."
+    "date": "2024-11-21",
+    "school": "J03",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "伙食比以前好多了，孩子不再挑食。"
   },
   {
     "id": "F050",
-    "date": "2025-02-18",
-    "store": "S01",
+    "date": "2024-11-22",
+    "school": "J01",
+    "role": "parent",
     "rating": 3,
-    "language": "en",
-    "text": "Good range, always in stock."
+    "language": "zh",
+    "text": "老师布置的作业有分层，孩子做得有兴趣。"
   },
   {
     "id": "F051",
-    "date": "2025-02-18",
-    "store": "S08",
+    "date": "2024-11-24",
+    "school": "P04",
+    "role": "parent",
     "rating": 5,
-    "language": "en",
-    "text": "Plenty of tills open, no waiting."
+    "language": "zh",
+    "text": "校车早上六点半就到站，孩子起得太早了。"
   },
   {
     "id": "F052",
-    "date": "2025-02-19",
-    "store": "S06",
-    "rating": 2,
-    "language": "zh",
-    "text": "面包放了好几天，不新鲜。卫生间不太卫生。"
+    "date": "2024-11-28",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 5,
+    "language": "en",
+    "text": "Coordinating homework across subjects keeps the load fair. The new science lab means we can finally run experiments."
   },
   {
     "id": "F053",
-    "date": "2025-02-21",
-    "store": "S01",
-    "rating": 5,
-    "language": "en",
-    "text": "Self-checkout saves a lot of time."
+    "date": "2024-11-29",
+    "school": "P04",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "希望学校能开通校车。"
   },
   {
     "id": "F054",
-    "date": "2025-02-23",
-    "store": "S05",
-    "rating": 1,
-    "language": "en",
-    "text": "Milk on the shelf was close to expired. The queue on Saturday was terrible."
+    "date": "2024-11-30",
+    "school": "J02",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "作业太多了，孩子每天写到十点多。"
   },
   {
     "id": "F055",
-    "date": "2025-02-24",
-    "store": "S03",
-    "rating": 5,
+    "date": "2024-11-30",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 1,
     "language": "en",
-    "text": "Rarely anything sold out, even on weekends."
+    "text": "My class is so crowded that group work is impossible."
   },
   {
     "id": "F056",
-    "date": "2025-02-25",
-    "store": "S01",
-    "rating": 2,
+    "date": "2024-12-02",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 1,
     "language": "zh",
-    "text": "工作人员不太专业。"
+    "text": "饭菜口味单一，学生意见很大。"
   },
   {
     "id": "F057",
-    "date": "2025-03-01",
-    "store": "S05",
-    "rating": 3,
+    "date": "2024-12-02",
+    "school": "P03",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "周末优惠力度很大，买了不少。"
+    "text": "作业太多了，孩子每天写到十点多。"
   },
   {
     "id": "F058",
-    "date": "2025-03-02",
-    "store": "S05",
-    "rating": 3,
+    "date": "2024-12-03",
+    "school": "J01",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "水果价格公道，性价比高。"
+    "text": "图书馆每天开放，孩子很喜欢去借书。"
   },
   {
     "id": "F059",
-    "date": "2025-03-05",
-    "store": "S01",
-    "rating": 1,
+    "date": "2024-12-03",
+    "school": "J03",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "面包放了好几天，不新鲜。"
+    "text": "家长会讲得很具体，知道怎么配合老师了。"
   },
   {
     "id": "F060",
-    "date": "2025-03-05",
-    "store": "S07",
-    "rating": 5,
+    "date": "2024-12-04",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "周末优惠力度很大，买了不少。"
+    "text": "学校按平均分给班级排名，老师压力很大。"
   },
   {
     "id": "F061",
-    "date": "2025-03-06",
-    "store": "S05",
-    "rating": 5,
-    "language": "zh",
-    "text": "价格很实惠，比附近的超市便宜。"
+    "date": "2024-12-08",
+    "school": "P05",
+    "role": "parent",
+    "rating": 3,
+    "language": "en",
+    "text": "No public ranking anymore, she is much calmer."
   },
   {
     "id": "F062",
-    "date": "2025-03-06",
-    "store": "S05",
-    "rating": 3,
+    "date": "2024-12-09",
+    "school": "P04",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "价格很实惠，比附近的超市便宜。"
+    "text": "家长会讲得很具体，知道怎么配合老师了。"
   },
   {
     "id": "F063",
-    "date": "2025-03-07",
-    "store": "S05",
+    "date": "2024-12-10",
+    "school": "J01",
+    "role": "parent",
     "rating": 3,
-    "language": "en",
-    "text": "Member prices are a real bargain."
+    "language": "zh",
+    "text": "期中考试难度适中，孩子很有信心。"
   },
   {
     "id": "F064",
-    "date": "2025-03-09",
-    "store": "S04",
-    "rating": 2,
-    "language": "en",
-    "text": "The floor was dirty."
+    "date": "2024-12-10",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "期末考试命题贴近课本，学生发挥稳定。"
   },
   {
     "id": "F065",
-    "date": "2025-03-09",
-    "store": "S06",
-    "rating": 5,
-    "language": "en",
-    "text": "The fish counter is really fresh."
+    "date": "2024-12-10",
+    "school": "P04",
+    "role": "parent",
+    "rating": 1,
+    "language": "zh",
+    "text": "按分数排名次，孩子很受打击。"
   },
   {
     "id": "F066",
-    "date": "2025-03-09",
-    "store": "S07",
-    "rating": 5,
-    "language": "en",
-    "text": "Very tidy produce section."
+    "date": "2024-12-11",
+    "school": "P03",
+    "role": "teacher",
+    "rating": 3,
+    "language": "zh",
+    "text": "考试次数减少后，课堂进度反而更扎实。"
   },
   {
     "id": "F067",
-    "date": "2025-03-10",
-    "store": "S03",
+    "date": "2024-12-12",
+    "school": "P02",
+    "role": "parent",
     "rating": 5,
     "language": "zh",
-    "text": "促销商品也没有断货。"
+    "text": "班里人数不多，孩子发言的机会多了。"
   },
   {
     "id": "F068",
-    "date": "2025-03-10",
-    "store": "S07",
-    "rating": 4,
+    "date": "2024-12-15",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 5,
     "language": "en",
-    "text": "Prices are fair and cheaper than other stores nearby. Plenty of tills open, no waiting."
+    "text": "The new canteen counter has cut the queue in half."
   },
   {
     "id": "F069",
-    "date": "2025-03-11",
-    "store": "S07",
-    "rating": 3,
+    "date": "2024-12-25",
+    "school": "P03",
+    "role": "teacher",
+    "rating": 5,
     "language": "zh",
-    "text": "海鲜很新鲜，当天到货。鸡蛋经常没货。"
+    "text": "教室多媒体设备好用，备课方便多了。"
   },
   {
     "id": "F070",
-    "date": "2025-03-12",
-    "store": "S08",
-    "rating": 2,
+    "date": "2024-12-29",
+    "school": "J02",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "常买的酸奶又缺货了。"
+    "text": "教室没有空调，夏天太热了。"
   },
   {
     "id": "F071",
-    "date": "2025-03-13",
-    "store": "S07",
-    "rating": 3,
+    "date": "2024-12-30",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "离地铁站很近。"
+    "text": "一个班52人，班额太大了。"
   },
   {
     "id": "F072",
-    "date": "2025-03-14",
-    "store": "S01",
-    "rating": 3,
-    "language": "en",
-    "text": "Rarely anything sold out, even on weekends."
+    "date": "2025-01-01",
+    "school": "P02",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "学校公布每周菜单，午餐搭配很均衡。"
   },
   {
     "id": "F073",
-    "date": "2025-03-14",
-    "store": "S03",
-    "rating": 2,
-    "language": "en",
-    "text": "The cashier was on her phone the whole time."
+    "date": "2025-01-06",
+    "school": "P04",
+    "role": "teacher",
+    "rating": 5,
+    "language": "zh",
+    "text": "作业总量控制得好，学生上课状态更好了。"
   },
   {
     "id": "F074",
-    "date": "2025-03-14",
-    "store": "S03",
-    "rating": 4,
+    "date": "2025-01-08",
+    "school": "J03",
+    "role": "parent",
+    "rating": 2,
     "language": "en",
-    "text": "Plenty of tills open, no waiting. Always clean, even late in the evening."
+    "text": "The toilets are old and dirty."
   },
   {
     "id": "F075",
-    "date": "2025-03-15",
-    "store": "S04",
-    "rating": 1,
-    "language": "en",
-    "text": "The queue on Saturday was terrible. Empty shelves in the snack aisle."
+    "date": "2025-01-08",
+    "school": "P04",
+    "role": "teacher",
+    "rating": 3,
+    "language": "zh",
+    "text": "家访以后和家长的沟通更有效了。"
   },
   {
     "id": "F076",
-    "date": "2025-03-15",
-    "store": "S05",
+    "date": "2025-01-08",
+    "school": "P04",
+    "role": "teacher",
     "rating": 1,
     "language": "zh",
-    "text": "货架空了一半，补货太慢。"
+    "text": "统考分数被拿来评比，教学很难放开。"
   },
   {
     "id": "F077",
-    "date": "2025-03-23",
-    "store": "S05",
-    "rating": 4,
-    "language": "zh",
-    "text": "会员价很划算，每周都来。"
+    "date": "2025-01-10",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 1,
+    "language": "en",
+    "text": "Average scores are used to rank teachers, the pressure is heavy."
   },
   {
     "id": "F078",
-    "date": "2025-03-23",
-    "store": "S07",
-    "rating": 5,
+    "date": "2025-01-11",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "会员价很划算，每周都来。"
+    "text": "学校按平均分给班级排名，老师压力很大。家长群里深夜还有人发消息，要求马上回复。"
   },
   {
     "id": "F079",
-    "date": "2025-03-24",
-    "store": "S01",
-    "rating": 3,
+    "date": "2025-01-14",
+    "school": "J02",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "自助收银台很方便。"
+    "text": "新操场铺好了，孩子课间活动多了。今年分班后人数合适，老师能关注到每个学生。"
   },
   {
     "id": "F080",
-    "date": "2025-03-25",
-    "store": "S04",
-    "rating": 2,
-    "language": "en",
-    "text": "Only one checkout open and a long line."
+    "date": "2025-01-14",
+    "school": "P05",
+    "role": "parent",
+    "rating": 1,
+    "language": "zh",
+    "text": "操场坑坑洼洼，下雨后不能用。"
   },
   {
     "id": "F081",
-    "date": "2025-03-28",
-    "store": "S04",
-    "rating": 2,
-    "language": "en",
-    "text": "I had to wait 20 minutes to pay."
+    "date": "2025-01-15",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 3,
+    "language": "zh",
+    "text": "校车站点太少，我们小区附近没有站。"
   },
   {
     "id": "F082",
-    "date": "2025-03-28",
-    "store": "S07",
-    "rating": 5,
-    "language": "en",
-    "text": "Bread is baked fresh every morning."
+    "date": "2025-01-15",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "孩子坐在最后一排，座位离黑板太远。"
   },
   {
     "id": "F083",
-    "date": "2025-03-30",
-    "store": "S02",
-    "rating": 5,
-    "language": "en",
-    "text": "Plenty of tills open, no waiting."
+    "date": "2025-01-16",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 1,
+    "language": "zh",
+    "text": "午餐经常有剩菜，浪费比较严重。"
   },
   {
     "id": "F084",
-    "date": "2025-03-30",
-    "store": "S02",
-    "rating": 4,
+    "date": "2025-01-17",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 5,
     "language": "zh",
-    "text": "高峰期排队也不长。"
+    "text": "教室多媒体设备好用，备课方便多了。"
   },
   {
     "id": "F085",
-    "date": "2025-03-30",
-    "store": "S07",
+    "date": "2025-02-18",
+    "school": "P01",
+    "role": "parent",
     "rating": 5,
     "language": "en",
-    "text": "Prices are fair and cheaper than other stores nearby."
+    "text": "The class size is just right this year."
   },
   {
     "id": "F086",
-    "date": "2025-03-31",
-    "store": "S01",
-    "rating": 4,
-    "language": "en",
-    "text": "Member prices are a real bargain."
+    "date": "2025-02-19",
+    "school": "P05",
+    "role": "teacher",
+    "rating": 5,
+    "language": "zh",
+    "text": "教室多媒体设备好用，备课方便多了。"
   },
   {
     "id": "F087",
-    "date": "2025-04-01",
-    "store": "S03",
+    "date": "2025-02-20",
+    "school": "P03",
+    "role": "parent",
     "rating": 5,
-    "language": "en",
-    "text": "Everything I need is in stock."
+    "language": "zh",
+    "text": "老师布置的作业有分层，孩子做得有兴趣。"
   },
   {
     "id": "F088",
-    "date": "2025-04-01",
-    "store": "S04",
-    "rating": 5,
+    "date": "2025-02-22",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 1,
     "language": "zh",
-    "text": "自助收银台很方便。"
+    "text": "实验室器材老化，很多实验做不了。"
   },
   {
     "id": "F089",
-    "date": "2025-04-02",
-    "store": "S01",
-    "rating": 4,
+    "date": "2025-02-23",
+    "school": "J01",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "收银员服务态度很好。"
+    "text": "希望学校能开通校车。"
   },
   {
     "id": "F090",
-    "date": "2025-04-03",
-    "store": "S05",
-    "rating": 4,
+    "date": "2025-02-24",
+    "school": "J01",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "进口商品种类多，很少缺货。"
+    "text": "希望课后服务能增加体育和艺术类活动。"
   },
   {
     "id": "F091",
-    "date": "2025-04-05",
-    "store": "S04",
-    "rating": 3,
+    "date": "2025-02-25",
+    "school": "P04",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "结账很快，几乎不用排队。"
+    "text": "家长会讲得很具体，知道怎么配合老师了。"
   },
   {
     "id": "F092",
-    "date": "2025-04-06",
-    "store": "S03",
-    "rating": 2,
-    "language": "en",
-    "text": "Unfriendly service at the counter."
+    "date": "2025-02-25",
+    "school": "P05",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "学校公布每周菜单，午餐搭配很均衡。"
   },
   {
     "id": "F093",
-    "date": "2025-04-06",
-    "store": "S04",
-    "rating": 5,
+    "date": "2025-02-27",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "希望能增加线上配送。"
+    "text": "座位排到了讲台边，学生连转身都难。"
   },
   {
     "id": "F094",
-    "date": "2025-04-07",
-    "store": "S05",
+    "date": "2025-03-01",
+    "school": "P03",
+    "role": "parent",
     "rating": 5,
     "language": "zh",
-    "text": "服务周到，体验很好。"
+    "text": "现在的作业量很合理，孩子八点前就能完成。"
   },
   {
     "id": "F095",
-    "date": "2025-04-08",
-    "store": "S02",
-    "rating": 5,
+    "date": "2025-03-03",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "面包每天新鲜出炉。"
+    "text": "陪餐时发现今天的午餐很受学生欢迎。"
   },
   {
     "id": "F096",
-    "date": "2025-04-08",
-    "store": "S06",
+    "date": "2025-03-03",
+    "school": "P01",
+    "role": "parent",
     "rating": 2,
     "language": "zh",
-    "text": "只开了一个收银台，队伍很长。"
+    "text": "校车每天都很准时，司机很负责。"
   },
   {
     "id": "F097",
-    "date": "2025-04-08",
-    "store": "S07",
-    "rating": 4,
+    "date": "2025-03-04",
+    "school": "J01",
+    "role": "parent",
+    "rating": 2,
     "language": "en",
-    "text": "Good range, always in stock. Aisles are tidy and easy to browse."
+    "text": "Scores are posted for everyone to see, my son feels ashamed."
   },
   {
     "id": "F098",
-    "date": "2025-04-10",
-    "store": "S06",
+    "date": "2025-03-04",
+    "school": "P05",
+    "role": "parent",
     "rating": 4,
     "language": "zh",
-    "text": "肉类新鲜，品质稳定。"
+    "text": "校车早上六点半就到站，孩子起得太早了。"
   },
   {
     "id": "F099",
-    "date": "2025-04-12",
-    "store": "S02",
-    "rating": 3,
+    "date": "2025-03-07",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "肉类新鲜，品质稳定。"
+    "text": "操场太小，两个年级不能同时上体育课。"
   },
   {
     "id": "F100",
-    "date": "2025-04-13",
-    "store": "S02",
-    "rating": 5,
+    "date": "2025-03-09",
+    "school": "P02",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "货架总是满的，补货快。"
+    "text": "孩子坐在最后一排，座位离黑板太远。"
   },
   {
     "id": "F101",
-    "date": "2025-04-14",
-    "store": "S02",
-    "rating": 5,
-    "language": "zh",
-    "text": "卫生做得很好。"
+    "date": "2025-03-09",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 2,
+    "language": "en",
+    "text": "Fifty-three students in one class is too many to teach well."
   },
   {
     "id": "F102",
-    "date": "2025-04-14",
-    "store": "S05",
+    "date": "2025-03-11",
+    "school": "P03",
+    "role": "parent",
     "rating": 4,
-    "language": "en",
-    "text": "Checkout is quick, almost no queue."
+    "language": "zh",
+    "text": "校车每天都很准时，司机很负责。"
   },
   {
     "id": "F103",
-    "date": "2025-04-18",
-    "store": "S06",
-    "rating": 5,
-    "language": "en",
-    "text": "An employee walked me to the right shelf."
+    "date": "2025-03-11",
+    "school": "P04",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "期中考试难度适中，孩子很有信心。"
   },
   {
     "id": "F104",
-    "date": "2025-04-20",
-    "store": "S06",
-    "rating": 3,
+    "date": "2025-03-11",
+    "school": "P04",
+    "role": "teacher",
+    "rating": 1,
     "language": "zh",
-    "text": "离地铁站很近。"
+    "text": "实验室器材老化，很多实验做不了。"
   },
   {
     "id": "F105",
-    "date": "2025-04-21",
-    "store": "S05",
-    "rating": 5,
+    "date": "2025-03-13",
+    "school": "P05",
+    "role": "parent",
+    "rating": 1,
     "language": "en",
-    "text": "Shelves are restocked quickly."
+    "text": "No air conditioning in the classroom, it is too hot in June."
   },
   {
     "id": "F106",
-    "date": "2025-04-22",
-    "store": "S08",
-    "rating": 4,
+    "date": "2025-03-13",
+    "school": "P05",
+    "role": "parent",
+    "rating": 3,
     "language": "en",
-    "text": "Everything I need is in stock."
+    "text": "The midterm exam was fair and he felt confident."
   },
   {
     "id": "F107",
-    "date": "2025-04-24",
-    "store": "S03",
-    "rating": 3,
+    "date": "2025-03-16",
+    "school": "P04",
+    "role": "parent",
+    "rating": 2,
     "language": "en",
-    "text": "The store is clean and bright."
+    "text": "The class size is too big for any individual attention."
   },
   {
     "id": "F108",
-    "date": "2025-04-25",
-    "store": "S04",
-    "rating": 2,
+    "date": "2025-03-16",
+    "school": "P05",
+    "role": "teacher",
+    "rating": 3,
     "language": "en",
-    "text": "Only one checkout open and a long line."
+    "text": "The new canteen counter has cut the queue in half."
   },
   {
     "id": "F109",
-    "date": "2025-04-25",
-    "store": "S04",
-    "rating": 2,
+    "date": "2025-03-18",
+    "school": "P03",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "最近价格涨得太厉害了。"
+    "text": "教室没有空调，夏天太热了。"
   },
   {
     "id": "F110",
-    "date": "2025-04-26",
-    "store": "S06",
-    "rating": 1,
-    "language": "en",
-    "text": "Milk on the shelf was close to expired."
+    "date": "2025-03-21",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 2,
+    "language": "zh",
+    "text": "部分家长很少回复学校通知。各科作业叠加起来，学生的负担还是偏重。"
   },
   {
     "id": "F111",
-    "date": "2025-04-27",
-    "store": "S06",
-    "rating": 1,
+    "date": "2025-03-23",
+    "school": "P05",
+    "role": "teacher",
+    "rating": 3,
     "language": "en",
-    "text": "Milk on the shelf was close to expired."
+    "text": "After-school activities are fun, he loves the robotics club."
   },
   {
     "id": "F112",
-    "date": "2025-04-27",
-    "store": "S08",
-    "rating": 3,
-    "language": "en",
-    "text": "Great weekend discounts, I stocked up."
+    "date": "2025-03-26",
+    "school": "J02",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "新操场铺好了，孩子课间活动多了。"
   },
   {
     "id": "F113",
-    "date": "2025-04-28",
-    "store": "S02",
-    "rating": 5,
-    "language": "en",
-    "text": "Fruit and vegetables are always fresh."
+    "date": "2025-03-26",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "大班上课，老师根本顾不过来。"
   },
   {
     "id": "F114",
-    "date": "2025-04-29",
-    "store": "S07",
-    "rating": 3,
-    "language": "en",
-    "text": "The store is clean and bright."
+    "date": "2025-03-26",
+    "school": "P05",
+    "role": "teacher",
+    "rating": 2,
+    "language": "zh",
+    "text": "沟通渠道太多，学校和家长的信息经常对不上。"
   },
   {
     "id": "F115",
-    "date": "2025-04-29",
-    "store": "S07",
+    "date": "2025-03-27",
+    "school": "P03",
+    "role": "teacher",
     "rating": 1,
-    "language": "en",
-    "text": "Half of the strawberries were rotten."
+    "language": "zh",
+    "text": "批改作业占用了太多备课时间。"
   },
   {
     "id": "F116",
-    "date": "2025-04-30",
-    "store": "S08",
-    "rating": 5,
-    "language": "zh",
-    "text": "店里很干净，购物很舒服。"
+    "date": "2025-04-05",
+    "school": "P04",
+    "role": "teacher",
+    "rating": 4,
+    "language": "en",
+    "text": "The new canteen counter has cut the queue in half."
   },
   {
     "id": "F117",
-    "date": "2025-05-01",
-    "store": "S06",
-    "rating": 1,
-    "language": "en",
-    "text": "The bread was stale."
+    "date": "2025-04-10",
+    "school": "J01",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "现在的作业量很合理，孩子八点前就能完成。"
   },
   {
     "id": "F118",
-    "date": "2025-05-02",
-    "store": "S01",
-    "rating": 1,
+    "date": "2025-04-10",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "只开了一个收银台，队伍很长。"
+    "text": "校车站点太少，我们小区附近没有站。"
   },
   {
     "id": "F119",
-    "date": "2025-05-03",
-    "store": "S03",
-    "rating": 3,
+    "date": "2025-04-14",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 5,
     "language": "en",
-    "text": "The store is clean and bright."
+    "text": "Students now finish their lunch, the menu has improved."
   },
   {
     "id": "F120",
-    "date": "2025-05-04",
-    "store": "S01",
-    "rating": 5,
+    "date": "2025-04-15",
+    "school": "P03",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "店里很干净，购物很舒服。"
+    "text": "老师说分数不是唯一标准，孩子压力小了。"
   },
   {
     "id": "F121",
-    "date": "2025-05-06",
-    "store": "S03",
+    "date": "2025-04-17",
+    "school": "J02",
+    "role": "parent",
     "rating": 4,
     "language": "en",
-    "text": "Everything I need is in stock."
+    "text": "The homework load is reasonable now; she finishes before eight."
   },
   {
     "id": "F122",
-    "date": "2025-05-06",
-    "store": "S05",
-    "rating": 2,
-    "language": "en",
-    "text": "The aisles were messy and cluttered."
+    "date": "2025-04-18",
+    "school": "P03",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "新操场铺好了，孩子课间活动多了。"
   },
   {
     "id": "F123",
-    "date": "2025-05-07",
-    "store": "S08",
+    "date": "2025-04-20",
+    "school": "P01",
+    "role": "parent",
     "rating": 2,
-    "language": "zh",
-    "text": "促销商品一早就断货了。"
+    "language": "en",
+    "text": "Endless worksheets every weekend, the kids have no free time."
   },
   {
     "id": "F124",
-    "date": "2025-05-08",
-    "store": "S05",
-    "rating": 1,
+    "date": "2025-04-24",
+    "school": "J03",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "促销商品一早就断货了。青菜都蔫了，不新鲜。"
+    "text": "图书馆每天开放，孩子很喜欢去借书。"
   },
   {
     "id": "F125",
-    "date": "2025-05-10",
-    "store": "S05",
-    "rating": 4,
-    "language": "zh",
-    "text": "水果价格公道，性价比高。开了很多收银台，不用等。"
+    "date": "2025-04-26",
+    "school": "J02",
+    "role": "parent",
+    "rating": 2,
+    "language": "en",
+    "text": "There are 52 students in one class, far too crowded."
   },
   {
     "id": "F126",
-    "date": "2025-05-10",
-    "store": "S07",
-    "rating": 3,
+    "date": "2025-04-26",
+    "school": "P02",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "离地铁站很近。"
+    "text": "班里人数不多，孩子发言的机会多了。"
   },
   {
     "id": "F127",
-    "date": "2025-05-11",
-    "store": "S06",
-    "rating": 2,
-    "language": "en",
-    "text": "Eggs are sold out every evening."
+    "date": "2025-04-28",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "取消月考排名后，学生学习更主动了。陪餐时发现今天的午餐很受学生欢迎。"
   },
   {
     "id": "F128",
-    "date": "2025-05-13",
-    "store": "S03",
-    "rating": 5,
+    "date": "2025-05-01",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 4,
     "language": "zh",
-    "text": "停车很方便。"
+    "text": "食堂新增了一个窗口，打饭快多了。"
   },
   {
     "id": "F129",
-    "date": "2025-05-14",
-    "store": "S04",
-    "rating": 3,
+    "date": "2025-05-02",
+    "school": "P02",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "服务周到，体验很好。"
+    "text": "班额控制在40人以内，老师能照顾到每个孩子。"
   },
   {
     "id": "F130",
-    "date": "2025-05-14",
-    "store": "S07",
-    "rating": 5,
+    "date": "2025-05-02",
+    "school": "P02",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "希望能增加线上配送。"
+    "text": "校车站点太少，我们小区附近没有站。"
   },
   {
     "id": "F131",
-    "date": "2025-05-15",
-    "store": "S03",
-    "rating": 2,
+    "date": "2025-05-03",
+    "school": "P04",
+    "role": "teacher",
+    "rating": 4,
     "language": "zh",
-    "text": "卫生间不太卫生。青菜都蔫了，不新鲜。"
+    "text": "期末考试命题贴近课本，学生发挥稳定。"
   },
   {
     "id": "F132",
-    "date": "2025-05-15",
-    "store": "S07",
-    "rating": 4,
-    "language": "en",
-    "text": "Great weekend discounts, I stocked up."
+    "date": "2025-05-04",
+    "school": "P01",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "教室没有空调，夏天太热了。"
   },
   {
     "id": "F133",
-    "date": "2025-05-18",
-    "store": "S03",
-    "rating": 4,
+    "date": "2025-05-07",
+    "school": "J03",
+    "role": "parent",
+    "rating": 5,
     "language": "en",
-    "text": "Parking is easy."
+    "text": "The school bus is always on time."
   },
   {
     "id": "F134",
-    "date": "2025-05-19",
-    "store": "S03",
-    "rating": 4,
+    "date": "2025-05-09",
+    "school": "P02",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "会员价很划算，每周都来。货架总是满的，补货快。"
+    "text": "今年分班后人数合适，老师能关注到每个学生。"
   },
   {
     "id": "F135",
-    "date": "2025-05-19",
-    "store": "S08",
-    "rating": 1,
+    "date": "2025-05-10",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "常买的酸奶又缺货了。"
+    "text": "给班主任发消息，好几天都没回复。"
   },
   {
     "id": "F136",
-    "date": "2025-05-21",
-    "store": "S07",
-    "rating": 3,
-    "language": "en",
-    "text": "Parking is easy."
+    "date": "2025-05-13",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 1,
+    "language": "zh",
+    "text": "有家长要求多布置作业，和减负要求有冲突。"
   },
   {
     "id": "F137",
-    "date": "2025-05-22",
-    "store": "S05",
-    "rating": 5,
-    "language": "en",
-    "text": "Member prices are a real bargain."
+    "date": "2025-05-13",
+    "school": "P05",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "校车早上六点半就到站，孩子起得太早了。"
   },
   {
     "id": "F138",
-    "date": "2025-05-22",
-    "store": "S06",
-    "rating": 5,
+    "date": "2025-05-14",
+    "school": "P01",
+    "role": "parent",
+    "rating": 2,
     "language": "en",
-    "text": "Bread is baked fresh every morning."
+    "text": "The school bus is always on time."
   },
   {
     "id": "F139",
-    "date": "2025-05-24",
-    "store": "S07",
-    "rating": 1,
+    "date": "2025-05-16",
+    "school": "J01",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "鸡蛋经常没货。"
+    "text": "班额控制在40人以内，老师能照顾到每个孩子。"
   },
   {
     "id": "F140",
-    "date": "2025-05-26",
-    "store": "S06",
-    "rating": 1,
-    "language": "zh",
-    "text": "买到的草莓有一半是烂的。"
+    "date": "2025-05-19",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 3,
+    "language": "en",
+    "text": "The new canteen counter has cut the queue in half."
   },
   {
     "id": "F141",
-    "date": "2025-05-26",
-    "store": "S08",
+    "date": "2025-05-25",
+    "school": "P04",
+    "role": "teacher",
     "rating": 2,
-    "language": "zh",
-    "text": "优惠活动太少，价格偏贵。"
+    "language": "en",
+    "text": "Grade 9 students sit exams almost every week."
   },
   {
     "id": "F142",
-    "date": "2025-05-29",
-    "store": "S07",
+    "date": "2025-05-28",
+    "school": "J03",
+    "role": "parent",
     "rating": 5,
-    "language": "en",
-    "text": "Good range, always in stock."
+    "language": "zh",
+    "text": "校车站点太少，我们小区附近没有站。"
   },
   {
     "id": "F143",
     "date": "2025-05-31",
-    "store": "S02",
-    "rating": 5,
-    "language": "en",
-    "text": "Great weekend discounts, I stocked up. The fish counter is really fresh."
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "孩子坐在最后一排，座位离黑板太远。"
   },
   {
     "id": "F144",
-    "date": "2025-05-31",
-    "store": "S05",
-    "rating": 3,
+    "date": "2025-06-07",
+    "school": "J02",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "货架整洁，东西好找。"
+    "text": "新操场铺好了，孩子课间活动多了。"
   },
   {
     "id": "F145",
-    "date": "2025-05-31",
-    "store": "S07",
-    "rating": 1,
+    "date": "2025-06-07",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "常买的酸奶又缺货了。"
+    "text": "食堂新增了一个窗口，打饭快多了。"
   },
   {
     "id": "F146",
-    "date": "2025-05-31",
-    "store": "S07",
-    "rating": 5,
-    "language": "zh",
-    "text": "卫生做得很好。"
+    "date": "2025-06-08",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 4,
+    "language": "en",
+    "text": "The after-school club runs until 5:30, a great help for working parents."
   },
   {
     "id": "F147",
-    "date": "2025-06-06",
-    "store": "S04",
-    "rating": 3,
+    "date": "2025-06-08",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "离地铁站很近。"
+    "text": "教室的投影仪经常坏。"
   },
   {
     "id": "F148",
-    "date": "2025-06-07",
-    "store": "S05",
-    "rating": 2,
+    "date": "2025-06-08",
+    "school": "P01",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "同样的东西比网上贵不少。"
+    "text": "学校公布每周菜单，午餐搭配很均衡。班额控制在40人以内，老师能照顾到每个孩子。"
   },
   {
     "id": "F149",
-    "date": "2025-06-09",
-    "store": "S01",
-    "rating": 1,
-    "language": "en",
-    "text": "Milk on the shelf was close to expired."
+    "date": "2025-06-14",
+    "school": "P04",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "老师回复很及时，沟通很顺畅。"
   },
   {
     "id": "F150",
-    "date": "2025-06-10",
-    "store": "S07",
-    "rating": 1,
+    "date": "2025-06-15",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "卫生间不太卫生。"
+    "text": "考试次数减少后，课堂进度反而更扎实。"
   },
   {
     "id": "F151",
-    "date": "2025-06-11",
-    "store": "S07",
-    "rating": 1,
+    "date": "2025-06-16",
+    "school": "J02",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "结账太慢了。"
+    "text": "厕所太少，课间要排很久。"
   },
   {
     "id": "F152",
-    "date": "2025-06-15",
-    "store": "S08",
-    "rating": 5,
+    "date": "2025-06-16",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "货架整洁，东西好找。"
+    "text": "九年级考试太密，学生明显疲惫。"
   },
   {
     "id": "F153",
     "date": "2025-06-17",
-    "store": "S06",
-    "rating": 4,
+    "school": "P05",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "蔬菜水果都很新鲜。"
+    "text": "厕所太少，课间要排很久。"
   },
   {
     "id": "F154",
-    "date": "2025-06-19",
-    "store": "S06",
-    "rating": 5,
-    "language": "zh",
-    "text": "肉类新鲜，品质稳定。"
+    "date": "2025-06-18",
+    "school": "J03",
+    "role": "parent",
+    "rating": 2,
+    "language": "en",
+    "text": "Too many messages in the parent group, I can't keep up."
   },
   {
     "id": "F155",
-    "date": "2025-06-22",
-    "store": "S05",
-    "rating": 2,
-    "language": "en",
-    "text": "The queue on Saturday was terrible."
+    "date": "2025-06-19",
+    "school": "J01",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "现在的作业量很合理，孩子八点前就能完成。"
   },
   {
     "id": "F156",
     "date": "2025-06-24",
-    "store": "S06",
-    "rating": 3,
-    "language": "en",
-    "text": "Fruit and vegetables are always fresh."
+    "school": "J03",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "希望课后服务能增加体育和艺术类活动。"
   },
   {
     "id": "F157",
-    "date": "2025-06-25",
-    "store": "S01",
-    "rating": 3,
-    "language": "en",
-    "text": "The cashier was very kind."
+    "date": "2025-06-26",
+    "school": "J01",
+    "role": "parent",
+    "rating": 5,
+    "language": "zh",
+    "text": "图书馆每天开放，孩子很喜欢去借书。"
   },
   {
     "id": "F158",
-    "date": "2025-06-26",
-    "store": "S05",
-    "rating": 5,
+    "date": "2025-09-01",
+    "school": "P02",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "工作人员很耐心地回答问题。"
+    "text": "老师回复很及时，沟通很顺畅。"
   },
   {
     "id": "F159",
-    "date": "2025-06-28",
-    "store": "S06",
-    "rating": 1,
+    "date": "2025-09-01",
+    "school": "P04",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "牛奶快过期了还在卖。"
+    "text": "班里人数不多，孩子发言的机会多了。"
   },
   {
     "id": "F160",
-    "date": "2025-06-30",
-    "store": "S02",
-    "rating": 4,
-    "language": "en",
-    "text": "Very tidy produce section. Member prices are a real bargain."
+    "date": "2025-09-04",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 2,
+    "language": "zh",
+    "text": "学校按平均分给班级排名，老师压力很大。"
   },
   {
     "id": "F161",
-    "date": "2025-07-01",
-    "store": "S02",
-    "rating": 4,
+    "date": "2025-09-06",
+    "school": "P03",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "结账很快，几乎不用排队。会员价很划算，每周都来。"
+    "text": "给班主任发消息，好几天都没回复。按分数排名次，孩子很受打击。"
   },
   {
     "id": "F162",
-    "date": "2025-07-01",
-    "store": "S07",
-    "rating": 5,
+    "date": "2025-09-09",
+    "school": "P04",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "地面一直很干净。"
+    "text": "班额控制在40人以内，老师能照顾到每个孩子。学校公布每周菜单，午餐搭配很均衡。"
   },
   {
     "id": "F163",
-    "date": "2025-07-01",
-    "store": "S08",
+    "date": "2025-09-12",
+    "school": "P03",
+    "role": "parent",
     "rating": 4,
-    "language": "en",
-    "text": "Rarely anything sold out, even on weekends."
+    "language": "zh",
+    "text": "图书馆每天开放，孩子很喜欢去借书。"
   },
   {
     "id": "F164",
-    "date": "2025-07-02",
-    "store": "S06",
-    "rating": 5,
-    "language": "en",
-    "text": "Parking is easy."
+    "date": "2025-09-18",
+    "school": "P05",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "实验室器材更新了，科学课终于能做分组实验。"
   },
   {
     "id": "F165",
-    "date": "2025-07-04",
-    "store": "S07",
-    "rating": 2,
-    "language": "en",
-    "text": "The aisles were messy and cluttered."
+    "date": "2025-09-21",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 1,
+    "language": "zh",
+    "text": "各科作业叠加起来，学生的负担还是偏重。"
   },
   {
     "id": "F166",
-    "date": "2025-07-05",
-    "store": "S08",
-    "rating": 2,
+    "date": "2025-09-22",
+    "school": "P05",
+    "role": "teacher",
+    "rating": 5,
     "language": "zh",
-    "text": "促销商品一早就断货了。青菜都蔫了，不新鲜。"
+    "text": "教室多媒体设备好用，备课方便多了。"
   },
   {
     "id": "F167",
-    "date": "2025-07-06",
-    "store": "S03",
-    "rating": 5,
-    "language": "en",
-    "text": "Bread is baked fresh every morning."
+    "date": "2025-09-23",
+    "school": "P05",
+    "role": "parent",
+    "rating": 1,
+    "language": "zh",
+    "text": "午饭分量太少，孩子下午总是饿。"
   },
   {
     "id": "F168",
-    "date": "2025-07-08",
-    "store": "S02",
-    "rating": 4,
+    "date": "2025-09-24",
+    "school": "J01",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "离地铁站很近。"
+    "text": "考试太频繁，孩子一到周日就焦虑。学校的通知总是很晚才发，沟通不及时。"
   },
   {
     "id": "F169",
-    "date": "2025-07-08",
-    "store": "S06",
+    "date": "2025-09-24",
+    "school": "P01",
+    "role": "parent",
     "rating": 1,
     "language": "zh",
-    "text": "牛奶快过期了还在卖。"
+    "text": "练习册一本接一本，孩子都没时间睡觉。"
   },
   {
     "id": "F170",
-    "date": "2025-07-10",
-    "store": "S03",
-    "rating": 3,
-    "language": "en",
-    "text": "Aisles are tidy and easy to browse."
+    "date": "2025-09-24",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 5,
+    "language": "zh",
+    "text": "家访以后和家长的沟通更有效了。"
   },
   {
     "id": "F171",
-    "date": "2025-07-10",
-    "store": "S04",
-    "rating": 3,
+    "date": "2025-09-26",
+    "school": "P04",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "店里很干净，购物很舒服。"
+    "text": "老师回复很及时，沟通很顺畅。"
   },
   {
     "id": "F172",
-    "date": "2025-07-13",
-    "store": "S08",
-    "rating": 5,
-    "language": "zh",
-    "text": "地面一直很干净。"
+    "date": "2025-09-26",
+    "school": "P04",
+    "role": "teacher",
+    "rating": 4,
+    "language": "en",
+    "text": "Tiered homework has improved the quality of students' work."
   },
   {
     "id": "F173",
-    "date": "2025-07-14",
-    "store": "S07",
-    "rating": 5,
-    "language": "en",
-    "text": "Great weekend discounts, I stocked up."
+    "date": "2025-09-26",
+    "school": "P04",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "班额控制在40人以内，老师能照顾到每个孩子。"
   },
   {
     "id": "F174",
-    "date": "2025-07-18",
-    "store": "S01",
-    "rating": 1,
-    "language": "en",
-    "text": "Milk on the shelf was close to expired."
+    "date": "2025-09-28",
+    "school": "J03",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "今年分班后人数合适，老师能关注到每个学生。"
   },
   {
     "id": "F175",
-    "date": "2025-07-20",
-    "store": "S01",
+    "date": "2025-09-28",
+    "school": "P04",
+    "role": "parent",
     "rating": 4,
     "language": "zh",
-    "text": "促销商品也没有断货。"
+    "text": "班里人数不多，孩子发言的机会多了。"
   },
   {
     "id": "F176",
-    "date": "2025-07-21",
-    "store": "S02",
+    "date": "2025-09-29",
+    "school": "J01",
+    "role": "parent",
     "rating": 1,
-    "language": "en",
-    "text": "The seafood area has a bad smell."
+    "language": "zh",
+    "text": "按分数排名次，孩子很受打击。"
   },
   {
     "id": "F177",
-    "date": "2025-07-21",
-    "store": "S04",
+    "date": "2025-09-30",
+    "school": "J01",
+    "role": "parent",
     "rating": 1,
     "language": "zh",
-    "text": "只开了一个收银台，队伍很长。"
+    "text": "考试太频繁，孩子一到周日就焦虑。"
   },
   {
     "id": "F178",
-    "date": "2025-07-22",
-    "store": "S02",
-    "rating": 1,
-    "language": "en",
-    "text": "No employee around to ask."
+    "date": "2025-09-30",
+    "school": "P01",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "图书馆每天开放，孩子很喜欢去借书。"
   },
   {
     "id": "F179",
-    "date": "2025-07-22",
-    "store": "S02",
-    "rating": 4,
+    "date": "2025-10-01",
+    "school": "P03",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "周末优惠力度很大，买了不少。"
+    "text": "校车早上六点半就到站，孩子起得太早了。"
   },
   {
     "id": "F180",
-    "date": "2025-07-23",
-    "store": "S06",
-    "rating": 1,
+    "date": "2025-10-02",
+    "school": "J01",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "地面很脏，没人打扫。"
+    "text": "新操场铺好了，孩子课间活动多了。班里人数不多，孩子发言的机会多了。"
   },
   {
     "id": "F181",
-    "date": "2025-07-23",
-    "store": "S07",
-    "rating": 5,
+    "date": "2025-10-02",
+    "school": "P03",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "想买的东西都有货，补货很及时。价格很实惠，比附近的超市便宜。"
+    "text": "座位排到了讲台边，学生连转身都难。"
   },
   {
     "id": "F182",
-    "date": "2025-07-24",
-    "store": "S01",
-    "rating": 1,
-    "language": "zh",
-    "text": "工作人员不太专业。"
+    "date": "2025-10-14",
+    "school": "P01",
+    "role": "parent",
+    "rating": 5,
+    "language": "en",
+    "text": "The library is open every day and well stocked."
   },
   {
     "id": "F183",
-    "date": "2025-07-24",
-    "store": "S06",
-    "rating": 4,
+    "date": "2025-10-14",
+    "school": "P02",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "蔬菜水果都很新鲜。"
+    "text": "孩子坐在最后一排，座位离黑板太远。按分数排名次，孩子很受打击。"
   },
   {
     "id": "F184",
-    "date": "2025-07-26",
-    "store": "S02",
-    "rating": 2,
+    "date": "2025-10-18",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "购物车很脏。"
+    "text": "校车早上六点半就到站，孩子起得太早了。"
   },
   {
     "id": "F185",
-    "date": "2025-07-26",
-    "store": "S06",
-    "rating": 1,
-    "language": "zh",
-    "text": "青菜都蔫了，不新鲜。"
+    "date": "2025-10-23",
+    "school": "J01",
+    "role": "parent",
+    "rating": 2,
+    "language": "en",
+    "text": "After-school activities are fun, he loves the robotics club."
   },
   {
     "id": "F186",
-    "date": "2025-07-29",
-    "store": "S01",
+    "date": "2025-10-23",
+    "school": "P03",
+    "role": "teacher",
     "rating": 5,
-    "language": "en",
-    "text": "Meat is fresh and good quality."
+    "language": "zh",
+    "text": "实行作业分层以后，学生完成质量明显提高。"
   },
   {
     "id": "F187",
-    "date": "2025-07-30",
-    "store": "S03",
-    "rating": 5,
+    "date": "2025-10-26",
+    "school": "P04",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "地面一直很干净。"
+    "text": "学校新建了图书馆，阅读课有地方上了。"
   },
   {
     "id": "F188",
-    "date": "2025-07-31",
-    "store": "S02",
-    "rating": 1,
-    "language": "en",
-    "text": "The aisles were messy and cluttered."
+    "date": "2025-11-01",
+    "school": "P05",
+    "role": "parent",
+    "rating": 5,
+    "language": "zh",
+    "text": "课后服务的社团课很丰富，孩子最喜欢机器人社团。"
   },
   {
     "id": "F189",
-    "date": "2025-08-02",
-    "store": "S05",
+    "date": "2025-11-03",
+    "school": "P04",
+    "role": "teacher",
     "rating": 5,
-    "language": "en",
-    "text": "The store is clean and bright."
+    "language": "zh",
+    "text": "年级统一协调作业，各科不再互相加码。"
   },
   {
     "id": "F190",
-    "date": "2025-08-04",
-    "store": "S02",
+    "date": "2025-11-06",
+    "school": "P03",
+    "role": "teacher",
     "rating": 2,
     "language": "zh",
-    "text": "买到的草莓有一半是烂的。"
+    "text": "希望学校能开通校车。"
   },
   {
     "id": "F191",
-    "date": "2025-08-06",
-    "store": "S01",
-    "rating": 4,
-    "language": "en",
-    "text": "Meat is fresh and good quality."
+    "date": "2025-11-08",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 2,
+    "language": "zh",
+    "text": "操场太小，两个年级不能同时上体育课。家长群里深夜还有人发消息，要求马上回复。"
   },
   {
     "id": "F192",
-    "date": "2025-08-06",
-    "store": "S03",
-    "rating": 4,
-    "language": "zh",
-    "text": "自助收银台很方便。"
+    "date": "2025-11-08",
+    "school": "P04",
+    "role": "parent",
+    "rating": 2,
+    "language": "en",
+    "text": "No air conditioning in the classroom, it is too hot in June."
   },
   {
     "id": "F193",
-    "date": "2025-08-07",
-    "store": "S04",
-    "rating": 1,
+    "date": "2025-11-12",
+    "school": "P03",
+    "role": "parent",
+    "rating": 3,
     "language": "en",
-    "text": "The seafood area has a bad smell."
+    "text": "The midterm exam was fair and he felt confident."
   },
   {
     "id": "F194",
-    "date": "2025-08-07",
-    "store": "S07",
-    "rating": 3,
+    "date": "2025-11-13",
+    "school": "J03",
+    "role": "parent",
+    "rating": 5,
     "language": "en",
-    "text": "Parking is easy."
+    "text": "The after-school club runs until 5:30, a great help for working parents."
   },
   {
     "id": "F195",
-    "date": "2025-08-11",
-    "store": "S06",
-    "rating": 5,
+    "date": "2025-11-14",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "海鲜很新鲜，当天到货。"
+    "text": "希望课后服务能增加体育和艺术类活动。"
   },
   {
     "id": "F196",
-    "date": "2025-08-13",
-    "store": "S05",
-    "rating": 4,
-    "language": "en",
-    "text": "Member prices are a real bargain."
+    "date": "2025-11-16",
+    "school": "P04",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "食堂饭菜有营养，孩子说很好吃。家长群消息太多，工作时根本看不过来。"
   },
   {
     "id": "F197",
-    "date": "2025-08-14",
-    "store": "S03",
-    "rating": 1,
-    "language": "zh",
-    "text": "优惠活动太少，价格偏贵。"
+    "date": "2025-11-16",
+    "school": "P04",
+    "role": "teacher",
+    "rating": 4,
+    "language": "en",
+    "text": "The school bus is always on time."
   },
   {
     "id": "F198",
-    "date": "2025-08-14",
-    "store": "S04",
-    "rating": 1,
-    "language": "zh",
-    "text": "结账太慢了。"
+    "date": "2025-11-16",
+    "school": "P05",
+    "role": "parent",
+    "rating": 4,
+    "language": "en",
+    "text": "The library is open every day and well stocked."
   },
   {
     "id": "F199",
-    "date": "2025-08-15",
-    "store": "S06",
-    "rating": 2,
-    "language": "en",
-    "text": "The bread was stale. The staff were rude when I asked for help."
+    "date": "2025-11-20",
+    "school": "P03",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "希望学校能开通校车。"
   },
   {
     "id": "F200",
-    "date": "2025-08-18",
-    "store": "S04",
-    "rating": 1,
-    "language": "en",
-    "text": "The floor was dirty."
+    "date": "2025-11-24",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "家长会后家长很配合，沟通顺畅了很多。"
   },
   {
     "id": "F201",
-    "date": "2025-08-21",
-    "store": "S06",
-    "rating": 4,
+    "date": "2025-11-24",
+    "school": "P01",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "肉类新鲜，品质稳定。"
+    "text": "考试太频繁，孩子一到周日就焦虑。"
   },
   {
     "id": "F202",
-    "date": "2025-08-23",
-    "store": "S01",
-    "rating": 2,
-    "language": "en",
-    "text": "The queue on Saturday was terrible. Empty shelves in the snack aisle."
+    "date": "2025-11-28",
+    "school": "J03",
+    "role": "parent",
+    "rating": 1,
+    "language": "zh",
+    "text": "一个班52人，班额太大了。"
   },
   {
     "id": "F203",
-    "date": "2025-08-24",
-    "store": "S01",
-    "rating": 4,
+    "date": "2025-12-01",
+    "school": "P05",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "自助收银台很方便。"
+    "text": "一个班52人，班额太大了。"
   },
   {
     "id": "F204",
-    "date": "2025-08-24",
-    "store": "S05",
-    "rating": 5,
+    "date": "2025-12-05",
+    "school": "P02",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "肉类新鲜，品质稳定。"
+    "text": "期中考试难度适中，孩子很有信心。"
   },
   {
     "id": "F205",
-    "date": "2025-08-24",
-    "store": "S07",
+    "date": "2025-12-05",
+    "school": "P05",
+    "role": "parent",
     "rating": 4,
-    "language": "en",
-    "text": "Good range, always in stock."
+    "language": "zh",
+    "text": "教室装了新空调，夏天不再闷热。"
   },
   {
     "id": "F206",
-    "date": "2025-08-24",
-    "store": "S08",
-    "rating": 2,
+    "date": "2025-12-07",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "常买的酸奶又缺货了。"
+    "text": "陪餐时发现今天的午餐很受学生欢迎。"
   },
   {
     "id": "F207",
-    "date": "2025-08-25",
-    "store": "S04",
-    "rating": 1,
-    "language": "zh",
-    "text": "周末排队太久了。"
+    "date": "2025-12-09",
+    "school": "J03",
+    "role": "parent",
+    "rating": 5,
+    "language": "en",
+    "text": "The after-school club runs until 5:30, a great help for working parents."
   },
   {
     "id": "F208",
-    "date": "2025-08-25",
-    "store": "S08",
-    "rating": 2,
+    "date": "2025-12-14",
+    "school": "J03",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "常买的酸奶又缺货了。"
+    "text": "校车每天都很准时，司机很负责。"
   },
   {
     "id": "F209",
-    "date": "2025-08-29",
-    "store": "S05",
+    "date": "2025-12-15",
+    "school": "P04",
+    "role": "parent",
     "rating": 3,
     "language": "zh",
-    "text": "蔬菜水果都很新鲜。服务太冷淡了。"
+    "text": "家长会讲得很具体，知道怎么配合老师了。"
   },
   {
     "id": "F210",
-    "date": "2025-08-29",
-    "store": "S05",
-    "rating": 1,
-    "language": "en",
-    "text": "The cashier was on her phone the whole time."
+    "date": "2025-12-18",
+    "school": "P05",
+    "role": "parent",
+    "rating": 5,
+    "language": "zh",
+    "text": "校车早上六点半就到站，孩子起得太早了。"
   },
   {
     "id": "F211",
-    "date": "2025-08-31",
-    "store": "S01",
-    "rating": 5,
-    "language": "en",
-    "text": "Member prices are a real bargain. Good range, always in stock."
+    "date": "2025-12-19",
+    "school": "P03",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "年级统一协调作业，各科不再互相加码。"
   },
   {
     "id": "F212",
-    "date": "2025-09-01",
-    "store": "S08",
-    "rating": 3,
+    "date": "2025-12-23",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 1,
     "language": "zh",
-    "text": "货架总是满的，补货快。"
+    "text": "实验室器材老化，很多实验做不了。"
   },
   {
     "id": "F213",
-    "date": "2025-09-03",
-    "store": "S06",
-    "rating": 1,
+    "date": "2025-12-26",
+    "school": "P03",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "服务太冷淡了。"
+    "text": "现在的作业量很合理，孩子八点前就能完成。"
   },
   {
     "id": "F214",
-    "date": "2025-09-04",
-    "store": "S01",
-    "rating": 5,
+    "date": "2025-12-28",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 4,
     "language": "zh",
-    "text": "自助收银台很方便。"
+    "text": "教室多媒体设备好用，备课方便多了。"
   },
   {
     "id": "F215",
-    "date": "2025-09-06",
-    "store": "S02",
+    "date": "2025-12-29",
+    "school": "J01",
+    "role": "parent",
     "rating": 2,
-    "language": "zh",
-    "text": "购物车很脏。"
+    "language": "en",
+    "text": "The school bus is always on time."
   },
   {
     "id": "F216",
-    "date": "2025-09-08",
-    "store": "S04",
-    "rating": 4,
+    "date": "2025-12-29",
+    "school": "J01",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "收银员服务态度很好。"
+    "text": "教室没有空调，夏天太热了。"
   },
   {
     "id": "F217",
-    "date": "2025-09-09",
-    "store": "S06",
-    "rating": 2,
+    "date": "2025-12-29",
+    "school": "J02",
+    "role": "parent",
+    "rating": 4,
     "language": "en",
-    "text": "The lettuce was wilted. I had to wait 20 minutes to pay."
+    "text": "The class size is just right this year."
   },
   {
     "id": "F218",
-    "date": "2025-09-09",
-    "store": "S07",
-    "rating": 1,
-    "language": "zh",
-    "text": "地面很脏，没人打扫。"
+    "date": "2025-12-30",
+    "school": "P03",
+    "role": "parent",
+    "rating": 4,
+    "language": "en",
+    "text": "The canteen food is healthy and tasty."
   },
   {
     "id": "F219",
-    "date": "2025-09-11",
-    "store": "S07",
-    "rating": 4,
-    "language": "en",
-    "text": "Great weekend discounts, I stocked up. Aisles are tidy and easy to browse."
+    "date": "2025-12-31",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 1,
+    "language": "zh",
+    "text": "饭菜口味单一，学生意见很大。"
   },
   {
     "id": "F220",
-    "date": "2025-09-12",
-    "store": "S06",
+    "date": "2026-01-04",
+    "school": "P04",
+    "role": "parent",
     "rating": 5,
     "language": "en",
-    "text": "The fish counter is really fresh."
+    "text": "The canteen food is healthy and tasty."
   },
   {
     "id": "F221",
-    "date": "2025-09-14",
-    "store": "S01",
-    "rating": 3,
-    "language": "en",
-    "text": "The fish counter is really fresh. The queue on Saturday was terrible."
+    "date": "2026-01-06",
+    "school": "J02",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "新操场铺好了，孩子课间活动多了。现在的作业量很合理，孩子八点前就能完成。"
   },
   {
     "id": "F222",
-    "date": "2025-09-14",
-    "store": "S05",
-    "rating": 4,
+    "date": "2026-01-07",
+    "school": "J01",
+    "role": "parent",
+    "rating": 5,
     "language": "en",
-    "text": "The store is clean and bright."
+    "text": "The library is open every day and well stocked."
   },
   {
     "id": "F223",
-    "date": "2025-09-16",
-    "store": "S01",
-    "rating": 5,
+    "date": "2026-01-07",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "自助收银台很方便。"
+    "text": "部分家长很少回复学校通知。"
   },
   {
     "id": "F224",
-    "date": "2025-09-17",
-    "store": "S03",
+    "date": "2026-01-09",
+    "school": "P01",
+    "role": "teacher",
     "rating": 5,
-    "language": "en",
-    "text": "The staff are friendly and helpful."
+    "language": "zh",
+    "text": "考试次数减少后，课堂进度反而更扎实。人数少了以后，每节课都能做小组讨论。"
   },
   {
     "id": "F225",
-    "date": "2025-09-17",
-    "store": "S05",
-    "rating": 4,
+    "date": "2026-01-12",
+    "school": "P03",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "自助收银台很方便。"
+    "text": "课后服务开到五点半，解决了双职工家庭的接送难题。"
   },
   {
     "id": "F226",
-    "date": "2025-09-19",
-    "store": "S03",
-    "rating": 5,
-    "language": "en",
-    "text": "Fruit and vegetables are always fresh."
+    "date": "2026-01-15",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "陪餐时发现今天的午餐很受学生欢迎。作业总量控制得好，学生上课状态更好了。"
   },
   {
     "id": "F227",
-    "date": "2025-09-22",
-    "store": "S04",
-    "rating": 1,
-    "language": "en",
-    "text": "The queue on Saturday was terrible."
+    "date": "2026-01-18",
+    "school": "P03",
+    "role": "parent",
+    "rating": 5,
+    "language": "zh",
+    "text": "教室装了新空调，夏天不再闷热。"
   },
   {
     "id": "F228",
-    "date": "2025-09-22",
-    "store": "S07",
-    "rating": 3,
+    "date": "2026-01-19",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 5,
     "language": "en",
-    "text": "Everything I need is in stock."
+    "text": "Parents respond well after the parent meeting."
   },
   {
     "id": "F229",
-    "date": "2025-09-26",
-    "store": "S02",
-    "rating": 1,
-    "language": "en",
-    "text": "No employee around to ask."
+    "date": "2026-01-23",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 2,
+    "language": "zh",
+    "text": "饭菜口味单一，学生意见很大。"
   },
   {
     "id": "F230",
-    "date": "2025-09-26",
-    "store": "S07",
-    "rating": 3,
-    "language": "en",
-    "text": "Fruit and vegetables are always fresh."
+    "date": "2026-03-04",
+    "school": "P01",
+    "role": "parent",
+    "rating": 1,
+    "language": "zh",
+    "text": "伙食费涨了，饭菜质量却没变。"
   },
   {
     "id": "F231",
-    "date": "2025-09-28",
-    "store": "S01",
-    "rating": 5,
+    "date": "2026-03-06",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 4,
     "language": "zh",
-    "text": "进口商品种类多，很少缺货。结账很快，几乎不用排队。"
+    "text": "按人数合理分班，各班水平比较均衡。"
   },
   {
     "id": "F232",
-    "date": "2025-09-30",
-    "store": "S01",
+    "date": "2026-03-11",
+    "school": "J01",
+    "role": "teacher",
     "rating": 4,
     "language": "zh",
-    "text": "水果价格公道，性价比高。"
+    "text": "课后服务收费标准不够透明。"
   },
   {
     "id": "F233",
-    "date": "2025-09-30",
-    "store": "S03",
-    "rating": 1,
+    "date": "2026-03-13",
+    "school": "J01",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "店员态度很差，问问题爱答不理。"
+    "text": "校车站点太少，我们小区附近没有站。"
   },
   {
     "id": "F234",
-    "date": "2025-09-30",
-    "store": "S06",
+    "date": "2026-03-17",
+    "school": "J01",
+    "role": "parent",
     "rating": 2,
-    "language": "en",
-    "text": "The bread was stale."
+    "language": "zh",
+    "text": "教室没有空调，夏天太热了。"
   },
   {
     "id": "F235",
-    "date": "2025-09-30",
-    "store": "S08",
-    "rating": 3,
-    "language": "en",
-    "text": "Shelves are restocked quickly."
+    "date": "2026-03-18",
+    "school": "P02",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "老师说分数不是唯一标准，孩子压力小了。"
   },
   {
     "id": "F236",
-    "date": "2025-09-30",
-    "store": "S08",
-    "rating": 5,
-    "language": "en",
-    "text": "Short queues even at rush hour."
+    "date": "2026-03-19",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 2,
+    "language": "zh",
+    "text": "学校按平均分给班级排名，老师压力很大。"
   },
   {
     "id": "F237",
-    "date": "2025-10-01",
-    "store": "S03",
-    "rating": 5,
-    "language": "en",
-    "text": "Very tidy produce section."
+    "date": "2026-03-23",
+    "school": "J01",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "伙食比以前好多了，孩子不再挑食。学校不公布排名，孩子轻松多了。"
   },
   {
     "id": "F238",
-    "date": "2025-10-01",
-    "store": "S05",
-    "rating": 4,
+    "date": "2026-03-23",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "肉类新鲜，品质稳定。"
+    "text": "大班上课，老师根本顾不过来。"
   },
   {
     "id": "F239",
-    "date": "2025-10-02",
-    "store": "S03",
-    "rating": 2,
+    "date": "2026-03-25",
+    "school": "P03",
+    "role": "teacher",
+    "rating": 4,
     "language": "zh",
-    "text": "面包放了好几天，不新鲜。促销商品一早就断货了。"
+    "text": "年级统一协调作业，各科不再互相加码。饭菜温度合适，学生吃得很干净。"
   },
   {
     "id": "F240",
-    "date": "2025-10-03",
-    "store": "S01",
-    "rating": 5,
-    "language": "en",
-    "text": "Very tidy produce section."
+    "date": "2026-03-27",
+    "school": "J02",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "午饭分量太少，孩子下午总是饿。"
   },
   {
     "id": "F241",
-    "date": "2025-10-04",
-    "store": "S01",
-    "rating": 2,
-    "language": "en",
-    "text": "Only one checkout open and a long line."
+    "date": "2026-04-01",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 5,
+    "language": "zh",
+    "text": "学校新建了图书馆，阅读课有地方上了。"
   },
   {
     "id": "F242",
-    "date": "2025-10-04",
-    "store": "S04",
-    "rating": 3,
-    "language": "en",
-    "text": "Plenty of tills open, no waiting."
+    "date": "2026-04-03",
+    "school": "J01",
+    "role": "parent",
+    "rating": 1,
+    "language": "zh",
+    "text": "按分数排名次，孩子很受打击。"
   },
   {
     "id": "F243",
-    "date": "2025-10-04",
-    "store": "S05",
-    "rating": 1,
-    "language": "en",
-    "text": "Shopping carts are dirty."
+    "date": "2026-04-03",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 5,
+    "language": "zh",
+    "text": "实验室器材更新了，科学课终于能做分组实验。"
   },
   {
     "id": "F244",
-    "date": "2025-10-05",
-    "store": "S02",
-    "rating": 5,
-    "language": "en",
-    "text": "Always clean, even late in the evening."
+    "date": "2026-04-09",
+    "school": "P01",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "实验室器材更新了，科学课终于能做分组实验。人数少了以后，每节课都能做小组讨论。"
   },
   {
     "id": "F245",
-    "date": "2025-10-05",
-    "store": "S05",
-    "rating": 3,
+    "date": "2026-04-14",
+    "school": "P02",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "进口商品种类多，很少缺货。"
+    "text": "课后服务开到五点半，解决了双职工家庭的接送难题。"
   },
   {
     "id": "F246",
-    "date": "2025-10-05",
-    "store": "S05",
-    "rating": 3,
+    "date": "2026-04-15",
+    "school": "J02",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "工作人员很耐心地回答问题。"
+    "text": "新操场铺好了，孩子课间活动多了。"
   },
   {
     "id": "F247",
-    "date": "2025-10-05",
-    "store": "S07",
-    "rating": 4,
-    "language": "en",
-    "text": "Bread is baked fresh every morning."
+    "date": "2026-04-16",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 5,
+    "language": "zh",
+    "text": "饭菜温度合适，学生吃得很干净。"
   },
   {
     "id": "F248",
-    "date": "2025-10-07",
-    "store": "S07",
-    "rating": 3,
+    "date": "2026-04-17",
+    "school": "P04",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "货架总是满的，补货快。"
+    "text": "期中考试难度适中，孩子很有信心。"
   },
   {
     "id": "F249",
-    "date": "2025-10-07",
-    "store": "S08",
-    "rating": 3,
+    "date": "2026-04-18",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 4,
     "language": "zh",
-    "text": "服务周到，体验很好。"
+    "text": "家访以后和家长的沟通更有效了。"
   },
   {
     "id": "F250",
-    "date": "2025-10-08",
-    "store": "S02",
-    "rating": 5,
-    "language": "en",
-    "text": "Shelves are restocked quickly. An employee walked me to the right shelf."
+    "date": "2026-04-21",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "孩子坐在最后一排，座位离黑板太远。"
   },
   {
     "id": "F251",
-    "date": "2025-10-09",
-    "store": "S07",
-    "rating": 1,
+    "date": "2026-04-24",
+    "school": "P01",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "服务太冷淡了。"
+    "text": "现在的作业量很合理，孩子八点前就能完成。"
   },
   {
     "id": "F252",
-    "date": "2025-10-10",
-    "store": "S06",
-    "rating": 1,
+    "date": "2026-04-26",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "买到的草莓有一半是烂的。"
+    "text": "教室没有空调，夏天太热了。"
   },
   {
     "id": "F253",
-    "date": "2025-10-10",
-    "store": "S07",
-    "rating": 4,
+    "date": "2026-04-27",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "店里很干净，购物很舒服。"
+    "text": "校车早上六点半就到站，孩子起得太早了。"
   },
   {
     "id": "F254",
-    "date": "2025-10-13",
-    "store": "S01",
-    "rating": 1,
+    "date": "2026-04-28",
+    "school": "P03",
+    "role": "teacher",
+    "rating": 4,
     "language": "zh",
-    "text": "青菜都蔫了，不新鲜。"
+    "text": "希望学校能开通校车。"
   },
   {
     "id": "F255",
-    "date": "2025-10-15",
-    "store": "S04",
-    "rating": 4,
+    "date": "2026-04-30",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 5,
     "language": "zh",
-    "text": "停车很方便。"
+    "text": "实验室器材更新了，科学课终于能做分组实验。"
   },
   {
     "id": "F256",
-    "date": "2025-10-16",
-    "store": "S07",
+    "date": "2026-05-01",
+    "school": "J02",
+    "role": "parent",
     "rating": 5,
-    "language": "en",
-    "text": "An employee walked me to the right shelf."
+    "language": "zh",
+    "text": "家长会讲得很具体，知道怎么配合老师了。"
   },
   {
     "id": "F257",
-    "date": "2025-10-16",
-    "store": "S07",
-    "rating": 3,
+    "date": "2026-05-01",
+    "school": "P03",
+    "role": "teacher",
+    "rating": 4,
     "language": "zh",
-    "text": "希望能增加线上配送。"
+    "text": "校车每天都很准时，司机很负责。"
   },
   {
     "id": "F258",
-    "date": "2025-10-17",
-    "store": "S08",
-    "rating": 2,
+    "date": "2026-05-02",
+    "school": "P01",
+    "role": "parent",
+    "rating": 3,
     "language": "en",
-    "text": "Eggs are sold out every evening."
+    "text": "The midterm exam was fair and he felt confident."
   },
   {
     "id": "F259",
-    "date": "2025-10-19",
-    "store": "S05",
-    "rating": 5,
+    "date": "2026-05-05",
+    "school": "P04",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "自助收银台很方便。"
+    "text": "实验室器材更新了，科学课终于能做分组实验。午餐经常有剩菜，浪费比较严重。"
   },
   {
     "id": "F260",
-    "date": "2025-10-19",
-    "store": "S08",
-    "rating": 5,
+    "date": "2026-05-06",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "店里很干净，购物很舒服。"
+    "text": "大班上课，老师根本顾不过来。"
   },
   {
     "id": "F261",
-    "date": "2025-10-21",
-    "store": "S04",
+    "date": "2026-05-09",
+    "school": "P05",
+    "role": "teacher",
     "rating": 4,
-    "language": "en",
-    "text": "Self-checkout saves a lot of time."
+    "language": "zh",
+    "text": "教室多媒体设备好用，备课方便多了。"
   },
   {
     "id": "F262",
-    "date": "2025-10-21",
-    "store": "S05",
+    "date": "2026-05-12",
+    "school": "J02",
+    "role": "parent",
     "rating": 1,
-    "language": "zh",
-    "text": "蔬菜越来越贵，有点买不起。"
+    "language": "en",
+    "text": "Too many messages in the parent group, I can't keep up."
   },
   {
     "id": "F263",
-    "date": "2025-10-22",
-    "store": "S08",
-    "rating": 1,
+    "date": "2026-05-12",
+    "school": "J03",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "卫生间不太卫生。"
+    "text": "学校公布每周菜单，午餐搭配很均衡。"
   },
   {
     "id": "F264",
-    "date": "2025-10-23",
-    "store": "S03",
-    "rating": 3,
+    "date": "2026-05-12",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
     "language": "en",
-    "text": "Aisles are tidy and easy to browse."
+    "text": "The class size is too big for any individual attention. Nobody replies when I ask about my child's progress."
   },
   {
     "id": "F265",
-    "date": "2025-10-24",
-    "store": "S02",
-    "rating": 4,
+    "date": "2026-05-14",
+    "school": "J03",
+    "role": "parent",
+    "rating": 5,
     "language": "zh",
-    "text": "结账很快，几乎不用排队。店员很热情，主动帮我找东西。"
+    "text": "校车早上六点半就到站，孩子起得太早了。"
   },
   {
     "id": "F266",
-    "date": "2025-10-24",
-    "store": "S03",
+    "date": "2026-05-17",
+    "school": "P01",
+    "role": "teacher",
     "rating": 5,
     "language": "en",
-    "text": "The cashier was very kind."
+    "text": "Fewer tests mean more time for real teaching."
   },
   {
     "id": "F267",
-    "date": "2025-10-26",
-    "store": "S01",
-    "rating": 4,
+    "date": "2026-05-18",
+    "school": "J03",
+    "role": "teacher",
+    "rating": 3,
     "language": "zh",
-    "text": "卫生做得很好。高峰期排队也不长。"
+    "text": "饭菜温度合适，学生吃得很干净。"
   },
   {
     "id": "F268",
-    "date": "2025-10-29",
-    "store": "S05",
-    "rating": 4,
+    "date": "2026-05-20",
+    "school": "P03",
+    "role": "teacher",
+    "rating": 2,
     "language": "zh",
-    "text": "店里很干净，购物很舒服。"
+    "text": "有家长要求多布置作业，和减负要求有冲突。座位排到了讲台边，学生连转身都难。"
   },
   {
     "id": "F269",
-    "date": "2025-10-29",
-    "store": "S08",
-    "rating": 2,
-    "language": "en",
-    "text": "My usual yogurt is out of stock again."
+    "date": "2026-05-21",
+    "school": "J01",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "期末考试命题贴近课本，学生发挥稳定。"
   },
   {
     "id": "F270",
-    "date": "2025-10-30",
-    "store": "S06",
+    "date": "2026-05-21",
+    "school": "J03",
+    "role": "teacher",
     "rating": 1,
     "language": "zh",
-    "text": "青菜都蔫了，不新鲜。鸡蛋经常没货。"
+    "text": "饭菜口味单一，学生意见很大。"
   },
   {
     "id": "F271",
-    "date": "2025-11-02",
-    "store": "S08",
-    "rating": 2,
-    "language": "en",
-    "text": "Empty shelves in the snack aisle."
+    "date": "2026-05-21",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "今年班额降到了42人，课堂管理轻松多了。"
   },
   {
     "id": "F272",
-    "date": "2025-11-03",
-    "store": "S06",
-    "rating": 2,
-    "language": "en",
-    "text": "Milk on the shelf was close to expired."
+    "date": "2026-05-22",
+    "school": "P03",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "学校不公布排名，孩子轻松多了。"
   },
   {
     "id": "F273",
-    "date": "2025-11-04",
-    "store": "S02",
-    "rating": 4,
+    "date": "2026-05-24",
+    "school": "J02",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "会员价很划算，每周都来。"
+    "text": "午饭分量太少，孩子下午总是饿。"
   },
   {
     "id": "F274",
-    "date": "2025-11-04",
-    "store": "S05",
+    "date": "2026-05-24",
+    "school": "P01",
+    "role": "parent",
     "rating": 4,
-    "language": "en",
-    "text": "Member prices are a real bargain."
+    "language": "zh",
+    "text": "班里人数不多，孩子发言的机会多了。"
   },
   {
     "id": "F275",
-    "date": "2025-11-05",
-    "store": "S05",
-    "rating": 5,
-    "language": "en",
-    "text": "Close to the metro station."
+    "date": "2026-05-25",
+    "school": "J01",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "食堂饭菜有营养，孩子说很好吃。"
   },
   {
     "id": "F276",
-    "date": "2025-11-05",
-    "store": "S05",
-    "rating": 5,
-    "language": "en",
-    "text": "Checkout is quick, almost no queue."
+    "date": "2026-05-26",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 4,
+    "language": "zh",
+    "text": "饭菜温度合适，学生吃得很干净。"
   },
   {
     "id": "F277",
-    "date": "2025-11-07",
-    "store": "S07",
+    "date": "2026-05-26",
+    "school": "P05",
+    "role": "parent",
     "rating": 4,
     "language": "zh",
-    "text": "海鲜很新鲜，当天到货。"
+    "text": "学校公布每周菜单，午餐搭配很均衡。"
   },
   {
     "id": "F278",
-    "date": "2025-11-08",
-    "store": "S06",
-    "rating": 4,
+    "date": "2026-05-27",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 3,
     "language": "en",
-    "text": "Bread is baked fresh every morning."
+    "text": "Dropping the class ranking has calmed everyone down. Fifty-three students in one class is too many to teach well."
   },
   {
     "id": "F279",
-    "date": "2025-11-09",
-    "store": "S04",
-    "rating": 2,
-    "language": "en",
-    "text": "Waiting at the checkout takes forever."
+    "date": "2026-05-27",
+    "school": "J03",
+    "role": "parent",
+    "rating": 4,
+    "language": "zh",
+    "text": "班主任经常在家长群里分享孩子的在校情况。"
   },
   {
     "id": "F280",
-    "date": "2025-11-09",
-    "store": "S05",
+    "date": "2026-05-27",
+    "school": "P01",
+    "role": "teacher",
     "rating": 5,
     "language": "zh",
-    "text": "开了很多收银台，不用等。"
+    "text": "食堂新增了一个窗口，打饭快多了。"
   },
   {
     "id": "F281",
-    "date": "2025-11-11",
-    "store": "S03",
-    "rating": 5,
+    "date": "2026-05-28",
+    "school": "P01",
+    "role": "parent",
+    "rating": 4,
     "language": "zh",
-    "text": "自助收银台很方便。"
+    "text": "期中考试难度适中，孩子很有信心。"
   },
   {
     "id": "F282",
-    "date": "2025-11-12",
-    "store": "S02",
+    "date": "2026-05-28",
+    "school": "P03",
+    "role": "parent",
     "rating": 4,
     "language": "zh",
-    "text": "会员价很划算，每周都来。"
+    "text": "老师说分数不是唯一标准，孩子压力小了。家长会讲得很具体，知道怎么配合老师了。"
   },
   {
     "id": "F283",
-    "date": "2025-11-12",
-    "store": "S06",
-    "rating": 2,
+    "date": "2026-05-30",
+    "school": "P03",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "生鲜区有异味。"
+    "text": "现在的作业量很合理，孩子八点前就能完成。食堂的菜太油太咸。"
   },
   {
     "id": "F284",
-    "date": "2025-11-14",
-    "store": "S02",
-    "rating": 2,
-    "language": "en",
-    "text": "Waiting at the checkout takes forever. They never restock the oat milk."
+    "date": "2026-05-31",
+    "school": "P04",
+    "role": "parent",
+    "rating": 5,
+    "language": "zh",
+    "text": "学校不公布排名，孩子轻松多了。"
   },
   {
     "id": "F285",
-    "date": "2025-11-14",
-    "store": "S07",
-    "rating": 5,
-    "language": "zh",
-    "text": "促销商品也没有断货。"
+    "date": "2026-06-02",
+    "school": "J02",
+    "role": "parent",
+    "rating": 4,
+    "language": "en",
+    "text": "The homework load is reasonable now; she finishes before eight."
   },
   {
     "id": "F286",
-    "date": "2025-11-14",
-    "store": "S07",
-    "rating": 4,
-    "language": "zh",
-    "text": "促销商品也没有断货。"
+    "date": "2026-06-04",
+    "school": "P02",
+    "role": "parent",
+    "rating": 3,
+    "language": "en",
+    "text": "Small class sizes mean the teacher knows every child."
   },
   {
     "id": "F287",
-    "date": "2025-11-16",
-    "store": "S01",
-    "rating": 4,
+    "date": "2026-06-05",
+    "school": "P04",
+    "role": "parent",
+    "rating": 1,
     "language": "zh",
-    "text": "收银员服务态度很好。"
+    "text": "操场坑坑洼洼，下雨后不能用。"
   },
   {
     "id": "F288",
-    "date": "2025-11-16",
-    "store": "S04",
-    "rating": 5,
+    "date": "2026-06-06",
+    "school": "J02",
+    "role": "teacher",
+    "rating": 2,
     "language": "en",
-    "text": "Plenty of tills open, no waiting. The cashier was very kind."
+    "text": "The canteen line eats half of the lunch break."
   },
   {
     "id": "F289",
-    "date": "2025-11-18",
-    "store": "S01",
-    "rating": 3,
-    "language": "zh",
-    "text": "工作人员很耐心地回答问题。"
+    "date": "2026-06-08",
+    "school": "P05",
+    "role": "parent",
+    "rating": 4,
+    "language": "en",
+    "text": "No public ranking anymore, she is much calmer."
   },
   {
     "id": "F290",
-    "date": "2025-11-18",
-    "store": "S04",
-    "rating": 5,
-    "language": "en",
-    "text": "Short queues even at rush hour."
+    "date": "2026-06-10",
+    "school": "P02",
+    "role": "parent",
+    "rating": 2,
+    "language": "zh",
+    "text": "考试太频繁，孩子一到周日就焦虑。"
   },
   {
     "id": "F291",
-    "date": "2025-11-19",
-    "store": "S04",
-    "rating": 4,
+    "date": "2026-06-13",
+    "school": "P05",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "货架总是满的，补货快。"
+    "text": "伙食费涨了，饭菜质量却没变。"
   },
   {
     "id": "F292",
-    "date": "2025-11-20",
-    "store": "S04",
-    "rating": 1,
+    "date": "2026-06-14",
+    "school": "P03",
+    "role": "parent",
+    "rating": 2,
     "language": "zh",
-    "text": "买到的草莓有一半是烂的。"
+    "text": "练习册一本接一本，孩子都没时间睡觉。"
   },
   {
     "id": "F293",
-    "date": "2025-11-22",
-    "store": "S08",
+    "date": "2026-06-15",
+    "school": "J02",
+    "role": "parent",
     "rating": 3,
-    "language": "en",
-    "text": "Always clean, even late in the evening."
+    "language": "zh",
+    "text": "老师回复很及时，沟通很顺畅。"
   },
   {
     "id": "F294",
-    "date": "2025-11-23",
-    "store": "S02",
-    "rating": 3,
-    "language": "en",
-    "text": "Parking is easy."
+    "date": "2026-06-20",
+    "school": "J03",
+    "role": "parent",
+    "rating": 5,
+    "language": "zh",
+    "text": "课后服务收费标准不够透明。"
   },
   {
     "id": "F295",
-    "date": "2025-11-24",
-    "store": "S07",
-    "rating": 5,
-    "language": "en",
-    "text": "Very tidy produce section."
+    "date": "2026-06-21",
+    "school": "P02",
+    "role": "teacher",
+    "rating": 2,
+    "language": "zh",
+    "text": "操场太小，两个年级不能同时上体育课。部分家长很少回复学校通知。"
   },
   {
     "id": "F296",
-    "date": "2025-11-25",
-    "store": "S03",
-    "rating": 2,
+    "date": "2026-06-21",
+    "school": "P03",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "青菜都蔫了，不新鲜。"
+    "text": "教室装了新空调，夏天不再闷热。"
   },
   {
     "id": "F297",
-    "date": "2025-11-27",
-    "store": "S03",
-    "rating": 1,
-    "language": "en",
-    "text": "Shopping carts are dirty."
+    "date": "2026-06-26",
+    "school": "P05",
+    "role": "parent",
+    "rating": 3,
+    "language": "zh",
+    "text": "家长会讲得很具体，知道怎么配合老师了。"
   },
   {
     "id": "F298",
-    "date": "2025-11-29",
-    "store": "S05",
-    "rating": 4,
+    "date": "2026-06-29",
+    "school": "P01",
+    "role": "parent",
+    "rating": 3,
     "language": "zh",
-    "text": "进口商品种类多，很少缺货。"
+    "text": "班额控制在40人以内，老师能照顾到每个孩子。"
   },
   {
     "id": "F299",
-    "date": "2025-11-29",
-    "store": "S07",
+    "date": "2026-07-01",
+    "school": "P05",
+    "role": "teacher",
     "rating": 4,
     "language": "zh",
-    "text": "周末优惠力度很大，买了不少。"
+    "text": "家长会后家长很配合，沟通顺畅了很多。"
   },
   {
     "id": "F300",
-    "date": "2025-12-01",
-    "store": "S01",
+    "date": "2026-07-03",
+    "school": "P05",
+    "role": "parent",
     "rating": 3,
-    "language": "en",
-    "text": "Short queues even at rush hour."
-  },
-  {
-    "id": "F301",
-    "date": "2025-12-01",
-    "store": "S01",
-    "rating": 4,
     "language": "zh",
-    "text": "周末优惠力度很大，买了不少。"
-  },
-  {
-    "id": "F302",
-    "date": "2025-12-03",
-    "store": "S02",
-    "rating": 2,
-    "language": "zh",
-    "text": "地面很脏，没人打扫。"
-  },
-  {
-    "id": "F303",
-    "date": "2025-12-03",
-    "store": "S06",
-    "rating": 1,
-    "language": "zh",
-    "text": "最近价格涨得太厉害了。"
-  },
-  {
-    "id": "F304",
-    "date": "2025-12-05",
-    "store": "S07",
-    "rating": 1,
-    "language": "zh",
-    "text": "卫生间不太卫生。"
-  },
-  {
-    "id": "F305",
-    "date": "2025-12-06",
-    "store": "S04",
-    "rating": 5,
-    "language": "en",
-    "text": "Short queues even at rush hour."
-  },
-  {
-    "id": "F306",
-    "date": "2025-12-09",
-    "store": "S08",
-    "rating": 2,
-    "language": "en",
-    "text": "They never restock the oat milk."
-  },
-  {
-    "id": "F307",
-    "date": "2025-12-09",
-    "store": "S08",
-    "rating": 4,
-    "language": "en",
-    "text": "Everything I need is in stock."
-  },
-  {
-    "id": "F308",
-    "date": "2025-12-11",
-    "store": "S03",
-    "rating": 4,
-    "language": "zh",
-    "text": "货架整洁，东西好找。"
-  },
-  {
-    "id": "F309",
-    "date": "2025-12-12",
-    "store": "S04",
-    "rating": 2,
-    "language": "zh",
-    "text": "结账太慢了。"
-  },
-  {
-    "id": "F310",
-    "date": "2025-12-15",
-    "store": "S01",
-    "rating": 4,
-    "language": "zh",
-    "text": "卫生做得很好。"
-  },
-  {
-    "id": "F311",
-    "date": "2025-12-15",
-    "store": "S05",
-    "rating": 1,
-    "language": "zh",
-    "text": "鸡蛋经常没货。"
-  },
-  {
-    "id": "F312",
-    "date": "2025-12-17",
-    "store": "S08",
-    "rating": 1,
-    "language": "zh",
-    "text": "鸡蛋经常没货。"
-  },
-  {
-    "id": "F313",
-    "date": "2025-12-19",
-    "store": "S01",
-    "rating": 4,
-    "language": "zh",
-    "text": "肉类新鲜，品质稳定。"
-  },
-  {
-    "id": "F314",
-    "date": "2025-12-20",
-    "store": "S02",
-    "rating": 2,
-    "language": "en",
-    "text": "Half of the strawberries were rotten."
-  },
-  {
-    "id": "F315",
-    "date": "2025-12-21",
-    "store": "S07",
-    "rating": 1,
-    "language": "zh",
-    "text": "地面很脏，没人打扫。"
-  },
-  {
-    "id": "F316",
-    "date": "2025-12-27",
-    "store": "S02",
-    "rating": 2,
-    "language": "zh",
-    "text": "货架空了一半，补货太慢。"
-  },
-  {
-    "id": "F317",
-    "date": "2025-12-27",
-    "store": "S06",
-    "rating": 2,
-    "language": "zh",
-    "text": "同样的东西比网上贵不少。"
-  },
-  {
-    "id": "F318",
-    "date": "2025-12-27",
-    "store": "S07",
-    "rating": 5,
-    "language": "zh",
-    "text": "进口商品种类多，很少缺货。"
-  },
-  {
-    "id": "F319",
-    "date": "2025-12-28",
-    "store": "S08",
-    "rating": 2,
-    "language": "en",
-    "text": "The floor was dirty."
-  },
-  {
-    "id": "F320",
-    "date": "2025-12-28",
-    "store": "S08",
-    "rating": 2,
-    "language": "en",
-    "text": "Eggs are sold out every evening."
+    "text": "图书馆每天开放，孩子很喜欢去借书。"
   }
 ]

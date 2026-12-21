@@ -1,0 +1,30 @@
+[
+  {
+    "code": "chinese",
+    "name": {
+      "zh": "语文",
+      "en": "Chinese"
+    }
+  },
+  {
+    "code": "math",
+    "name": {
+      "zh": "数学",
+      "en": "Mathematics"
+    }
+  },
+  {
+    "code": "english",
+    "name": {
+      "zh": "英语",
+      "en": "English"
+    }
+  },
+  {
+    "code": "science",
+    "name": {
+      "zh": "科学",
+      "en": "Science"
+    }
+  }
+]

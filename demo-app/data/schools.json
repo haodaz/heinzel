@@ -1,0 +1,66 @@
+[
+  {
+    "code": "P01",
+    "name": {
+      "zh": "云溪实验小学",
+      "en": "Yunxi Experimental Primary"
+    },
+    "level": "primary"
+  },
+  {
+    "code": "P02",
+    "name": {
+      "zh": "云溪第一小学",
+      "en": "Yunxi No. 1 Primary"
+    },
+    "level": "primary"
+  },
+  {
+    "code": "P03",
+    "name": {
+      "zh": "云溪桂花路小学",
+      "en": "Guihua Road Primary"
+    },
+    "level": "primary"
+  },
+  {
+    "code": "P04",
+    "name": {
+      "zh": "云溪湖畔小学",
+      "en": "Lakeside Primary"
+    },
+    "level": "primary"
+  },
+  {
+    "code": "P05",
+    "name": {
+      "zh": "云溪青山小学",
+      "en": "Qingshan Primary"
+    },
+    "level": "primary"
+  },
+  {
+    "code": "J01",
+    "name": {
+      "zh": "云溪第二中学",
+      "en": "Yunxi No. 2 Middle School"
+    },
+    "level": "junior"
+  },
+  {
+    "code": "J02",
+    "name": {
+      "zh": "云溪实验中学",
+      "en": "Yunxi Experimental Middle"
+    },
+    "level": "junior"
+  },
+  {
+    "code": "J03",
+    "name": {
+      "zh": "云溪南湖初级中学",
+      "en": "Nanhu Junior High"
+    },
+    "level": "junior"
+  }
+]

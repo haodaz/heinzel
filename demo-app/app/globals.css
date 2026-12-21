@@ -1,4 +1,5 @@
 /* Self-contained styles: system fonts only, no web fonts or CDNs (the app must load in China). */
+/* Charts: line series colours are set per .series-N group below. */
 
 :root {
   --ink: #1f2933;
@@ -309,6 +310,42 @@ tfoot td {
 
 .chart .dot {
   fill: var(--brand);
+}
+
+.series-0 .line,
+.series-1 .line,
+.series-2 .line,
+.series-3 .line {
+  stroke: var(--series);
+}
+
+.series-0 .dot,
+.series-1 .dot,
+.series-2 .dot,
+.series-3 .dot,
+.legend [class^="legend-series-"]::before {
+  fill: var(--series);
+  background: var(--series);
+}
+
+.series-0,
+.legend-series-0 {
+  --series: #2f6f4f;
+}
+
+.series-1,
+.legend-series-1 {
+  --series: #2b6cb0;
+}
+
+.series-2,
+.legend-series-2 {
+  --series: #c8553d;
+}
+
+.series-3,
+.legend-series-3 {
+  --series: #b7791f;
 }
 
 .chart .tick,

@@ -1,6 +1,6 @@
-// The sales query: filters from the URL, matching rows, one page of them and totals.
+// The score query: filters from the URL, matching exam results, one page of them and their summary.
 
-import type { Dataset, DateRange, SaleRow } from "./data";
+import { summarizeScores, type Dataset, type DateRange, type ScoreRow, type ScoreSummary } from "./data";
 
 export const PAGE_SIZE = 50;
 
@@ -11,26 +11,26 @@ export type SearchParams = Record<string, string | string[] | undefined>;
 export interface QueryFilters {
   from: string;
   to: string;
-  /** Position of the store in the store list, or "" for all stores. */
-  store: string;
-  /** Category code, or "" for all categories. */
-  category: string;
+  /** Position of the school in the school list, or "" for all schools. */
+  school: string;
+  /** Grade number such as "7", or "" for all grades. */
+  grade: string;
+  /** Subject code, or "" for all subjects. */
+  subject: string;
+  /** Term code chosen in the form, or "" for none; the dates do the filtering. */
+  term: string;
   page: number;
   /** True when the dates came in the wrong order and were swapped. */
   swapped: boolean;
 }
 
-export interface Totals {
-  units: number;
-  revenueCents: number;
-}
-
 export interface QueryResult {
-  rows: SaleRow[];
+  rows: ScoreRow[];
   matchCount: number;
   page: number;
   pageCount: number;
-  totals: Totals;
+  /** Students tested, average score and pass rate of all matching results. */
+  summary: ScoreSummary;
 }
 
 function firstValue(value: string | string[] | undefined): string {
@@ -49,60 +49,61 @@ function clampDate(value: string, range: DateRange, fallback: string): string {
 
 export function parseFilters(params: SearchParams, dataset: Dataset): QueryFilters {
   const { range } = dataset;
-  const from = clampDate(firstValue(params.from), range, range.start);
-  const to = clampDate(firstValue(params.to), range, range.end);
-  const category = firstValue(params.category);
+  const term = dataset.terms.find((item) => item.code === firstValue(params.term));
+  const from = clampDate(firstValue(params.from), range, term?.start ?? range.start);
+  const to = clampDate(firstValue(params.to), range, term?.end ?? range.end);
+  const grade = firstValue(params.grade);
+  const subject = firstValue(params.subject);
   const page = parseInt(firstValue(params.page), 10);
   return {
     from: from <= to ? from : to,
     to: from <= to ? to : from,
-    store: firstValue(params.store),
-    category: dataset.categories.some((item) => item.code === category) ? category : "",
+    school: firstValue(params.school),
+    grade: dataset.grades.some((item) => String(item.grade) === grade) ? grade : "",
+    subject: dataset.subjects.some((item) => item.code === subject) ? subject : "",
+    term: term?.code ?? "",
     page: Number.isInteger(page) && page > 0 ? page : 1,
     swapped: from > to,
   };
 }
 
-function sumRows(rows: readonly SaleRow[]): Totals {
-  return rows.reduce(
-    (totals, row) => ({ units: totals.units + row.units, revenueCents: totals.revenueCents + row.revenueCents }),
-    { units: 0, revenueCents: 0 },
-  );
-}
-
 export function runQuery(dataset: Dataset, filters: QueryFilters): QueryResult {
-  const storeIndex = Number(filters.store);
-  const store = storeIndex ? dataset.stores[storeIndex] : undefined;
-  const categoryOrder = new Map(dataset.categories.map((category, index) => [category.code, index]));
+  const schoolIndex = Number(filters.school);
+  const school = schoolIndex ? dataset.schools[schoolIndex] : undefined;
+  const grade = filters.grade === "" ? undefined : Number(filters.grade);
+  const schoolOrder = new Map(dataset.schools.map((item, index) => [item.code, index]));
+  const subjectOrder = new Map(dataset.subjects.map((item, index) => [item.code, index]));
 
-  const matching = dataset.sales.filter(
+  const matching = dataset.scores.filter(
     (row) =>
       row.date >= filters.from &&
       row.date <= filters.to &&
-      (store === undefined || row.store === store.code) &&
-      (filters.category === "" || row.category === filters.category),
+      (school === undefined || row.school === school.code) &&
+      (grade === undefined || row.grade === grade) &&
+      (filters.subject === "" || row.subject === filters.subject),
   );
   matching.sort(
     (a, b) =>
       b.date.localeCompare(a.date) ||
-      a.store.localeCompare(b.store) ||
-      (categoryOrder.get(a.category) ?? 0) - (categoryOrder.get(b.category) ?? 0),
+      (schoolOrder.get(a.school) ?? 0) - (schoolOrder.get(b.school) ?? 0) ||
+      a.grade - b.grade ||
+      a.class - b.class ||
+      (subjectOrder.get(a.subject) ?? 0) - (subjectOrder.get(b.subject) ?? 0),
   );
 
   const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
   const page = Math.min(filters.page, pageCount);
   const rows = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  return { rows, matchCount: matching.length, page, pageCount, totals: sumRows(rows) };
+  return { rows, matchCount: matching.length, page, pageCount, summary: summarizeScores(rows) };
 }
 
 /** Link to the same query on another page. */
 export function queryHref(filters: QueryFilters, page: number): string {
   const params = new URLSearchParams({ from: filters.from, to: filters.to });
-  if (filters.store !== "") {
-    params.set("store", filters.store);
-  }
-  if (filters.category !== "") {
-    params.set("category", filters.category);
+  for (const name of ["school", "grade", "subject", "term"] as const) {
+    if (filters[name] !== "") {
+      params.set(name, filters[name]);
+    }
   }
   if (page > 1) {
     params.set("page", String(page));

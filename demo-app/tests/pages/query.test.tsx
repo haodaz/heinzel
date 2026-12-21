@@ -10,51 +10,59 @@ async function renderQuery(params: Record<string, string>) {
 }
 
 describe("query page", () => {
-  it("shows one store's day in a category, in English", async () => {
+  it("shows one class's result in one subject, in English", async () => {
     useLocale("en");
-    await renderQuery({ from: "2025-03-01", to: "2025-03-01", store: "4", category: "dairy" });
+    await renderQuery({ from: "2025-04-24", to: "2025-04-24", school: "2", grade: "4", subject: "english" });
 
     const table = screen.getByRole("table");
     const bodyRows = within(table).getAllByRole("row").slice(1, -1);
-    expect(bodyRows).toHaveLength(1);
-    expect(within(bodyRows[0]).getByText("Hangzhou West Lake")).toBeTruthy();
-    expect(within(bodyRows[0]).getByText("Dairy")).toBeTruthy();
-    expect(within(table).getByText("Total of all 1 matching rows")).toBeTruthy();
+    expect(bodyRows).toHaveLength(3);
+    const second = bodyRows.find((row) => within(row).queryByText("Grade 4, Class 2"));
+    expect(second).toBeTruthy();
+    expect(within(second!).getByText("Guihua Road Primary")).toBeTruthy();
+    expect(within(second!).getByText("Midterm exam")).toBeTruthy();
+    expect(within(second!).getByText("83.0")).toBeTruthy();
+    expect(within(second!).getByText("100%")).toBeTruthy();
+    expect(within(table).getByText("All 3 matching results")).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Result pages" })).toBeNull();
   });
 
   it("keeps the chosen filters in the form", async () => {
     useLocale("en");
-    await renderQuery({ from: "2025-03-01", to: "2025-03-05", store: "4", category: "dairy" });
+    await renderQuery({ from: "2025-09-01", to: "2026-01-23", school: "5", grade: "7", subject: "math", term: "2025-2026-1" });
 
-    expect(screen.getByLabelText("Store")).toHaveProperty("value", "4");
-    expect(screen.getByLabelText("Category")).toHaveProperty("value", "dairy");
-    expect(screen.getByLabelText("From")).toHaveProperty("value", "2025-03-01");
+    expect(screen.getByLabelText("School")).toHaveProperty("value", "5");
+    expect(screen.getByLabelText("Grade")).toHaveProperty("value", "7");
+    expect(screen.getByLabelText("Subject")).toHaveProperty("value", "math");
+    expect(screen.getByLabelText("Term")).toHaveProperty("value", "2025-2026-1");
+    expect(screen.getByLabelText("From")).toHaveProperty("value", "2025-09-01");
     const to = screen.getByLabelText("To");
-    expect(to).toHaveProperty("value", "2025-03-05");
-    fireEvent.change(to, { target: { value: "2025-03-09" } });
-    expect(to).toHaveProperty("value", "2025-03-09");
+    expect(to).toHaveProperty("value", "2026-01-23");
+
+    fireEvent.change(to, { target: { value: "2025-12-31" } });
+    expect(to).toHaveProperty("value", "2025-12-31");
+    expect(screen.getByLabelText("Term")).toHaveProperty("value", "");
   });
 
   it("pages through a long result in Chinese", async () => {
     useLocale("zh");
-    await renderQuery({ from: "2025-05-01", to: "2025-05-31", page: "2" });
+    await renderQuery({ from: "2025-11-13", to: "2025-11-13", page: "2" });
 
     const pager = screen.getByRole("navigation", { name: "结果分页" });
-    expect(within(pager).getByText("第 2 页，共 30 页")).toBeTruthy();
-    expect(within(pager).getByRole("link", { name: "← 上一页" }).getAttribute("href")).toBe(
-      "/query?from=2025-05-01&to=2025-05-31",
-    );
+    expect(within(pager).getByText("第 2 页，共 8 页")).toBeTruthy();
+    expect(within(pager).getByRole("link", { name: "← 上一页" }).getAttribute("href")).toBe("/query?from=2025-11-13&to=2025-11-13");
     expect(within(pager).getByRole("link", { name: "下一页 →" }).getAttribute("href")).toBe(
-      "/query?from=2025-05-01&to=2025-05-31&page=3",
+      "/query?from=2025-11-13&to=2025-11-13&page=3",
     );
-    expect(screen.getByRole("columnheader", { name: "销售额" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "平均分" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "及格率" })).toBeTruthy();
+    expect(screen.getAllByText("期中考试").length).toBeGreaterThan(0);
   });
 
-  it("explains swapped dates and ignores an unknown category", async () => {
+  it("explains swapped dates and an empty result", async () => {
     useLocale("en");
-    await renderQuery({ from: "2025-02-02", to: "2025-02-01", category: "toys" });
+    await renderQuery({ from: "2025-02-02", to: "2025-02-01", grade: "1" });
     expect(screen.getByRole("status").textContent).toBe("The start date was after the end date, so the two were swapped.");
-    expect(screen.getByText("Total of all 96 matching rows")).toBeTruthy();
+    expect(screen.getByText("No exam results match these filters. Grades 1 and 2 sit no written exams.")).toBeTruthy();
   });
 });

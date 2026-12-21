@@ -1,4 +1,4 @@
-// Feedback themes: which topics customers write about, found with keyword rules (no AI at runtime).
+// Feedback themes: which topics teachers and parents write about, found with keyword rules (no AI at runtime).
 
 import type { Feedback } from "../data";
 import type { MessageKey } from "../i18n/dictionary";
@@ -12,34 +12,34 @@ interface ThemeRule {
 
 export const THEMES = [
   {
-    key: "price",
-    labelKey: "themePrice",
-    keywords: ["价格", "贵", "便宜", "实惠", "优惠", "划算", "性价比", "price", "cheap", "expensive", "pricey", "discount", "bargain", "value for money"],
+    key: "homework",
+    labelKey: "themeHomework",
+    keywords: ["作业", "练习册", "减负", "homework", "worksheet"],
   },
   {
-    key: "freshness",
-    labelKey: "themeFreshness",
-    keywords: ["新鲜", "烂", "过期", "蔻", "fresh", "stale", "rotten", "expired", "wilted", "mouldy"],
+    key: "classSize",
+    labelKey: "themeClassSize",
+    keywords: ["班额", "人数", "分班", "座位", "大班", "class size", "crowded", "students in one class"],
   },
   {
-    key: "staff",
-    labelKey: "themeStaff",
-    keywords: ["店员", "服务", "态度", "收银员", "工作人员", "staff", "cashier", "employee", "friendly", "rude", "helpful"],
+    key: "canteen",
+    labelKey: "themeCanteen",
+    keywords: ["食堂", "午餐", "午饭", "饭菜", "伙食", "菜单", "canteen", "lunch", "meal"],
   },
   {
-    key: "queue",
-    labelKey: "themeQueue",
-    keywords: ["排队", "结账", "等了", "收银台", "queue", "wait", "checkout", "long line"],
+    key: "examPressure",
+    labelKey: "themeExamPressure",
+    keywords: ["考试", "测验", "月考", "统考", "排名", "分数", "压力", "exam", "test", "ranking", "pressure", "scores"],
   },
   {
-    key: "stock",
-    labelKey: "themeStock",
-    keywords: ["缺货", "没货", "断货", "补货", "out of stock", "sold out", "empty shelves", "restock", "in stock"],
+    key: "facilities",
+    labelKey: "themeFacilities",
+    keywords: ["操场", "空调", "图书馆", "厕所", "实验室", "教室", "投影仪", "多媒体", "设施", "playground", "library", "toilet", "air conditioning", "lab", "projector"],
   },
   {
-    key: "cleanliness",
-    labelKey: "themeCleanliness",
-    keywords: ["干净", "脏", "整洁", "卫生", "异味", "clean", "dirty", "messy", "smell", "tidy"],
+    key: "communication",
+    labelKey: "themeCommunication",
+    keywords: ["家长群", "家长会", "班主任", "沟通", "回复", "通知", "家访", "parent group", "parent meeting", "reply", "replies", "communication", "informed", "update"],
   },
 ] as const satisfies readonly ThemeRule[];
 

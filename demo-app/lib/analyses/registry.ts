@@ -10,8 +10,8 @@ export interface AnalysisEntry {
 }
 
 export const ANALYSES: readonly AnalysisEntry[] = [
-  { slug: "sales-trend", titleKey: "trendTitle", summaryKey: "trendSummary" },
-  { slug: "store-ranking", titleKey: "rankingTitle", summaryKey: "rankingSummary" },
+  { slug: "score-trend", titleKey: "trendTitle", summaryKey: "trendSummary" },
+  { slug: "school-comparison", titleKey: "comparisonTitle", summaryKey: "comparisonSummary" },
   { slug: "feedback-themes", titleKey: "themesTitle", summaryKey: "themesSummary" },
 ];
 

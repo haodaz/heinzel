@@ -4,12 +4,13 @@ import { loadDataset } from "@/lib/data";
 import { formatNumber } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { languageTag } from "@/lib/i18n/locale";
+import { ROLE_LABELS } from "@/lib/labels";
 
 export default async function FeedbackThemesPage() {
   const { locale, tag, t } = await getI18n();
   const dataset = loadDataset();
   const { themes, unmatched, total } = feedbackThemes(dataset.feedback);
-  const storesByCode = new Map(dataset.stores.map((store) => [store.code, store]));
+  const schoolNames = new Map(dataset.schools.map((school) => [school.code, school.name[locale]]));
 
   return (
     <>
@@ -43,18 +44,15 @@ export default async function FeedbackThemesPage() {
               <p>{t("themesNoComplaints")}</p>
             ) : (
               <ul>
-                {theme.complaints.map((comment) => {
-                  const store = storesByCode.get(comment.store);
-                  const storeName = store?.name[locale];
-                  return (
-                    <li key={comment.id}>
-                      <q lang={languageTag(comment.language)}>{comment.text}</q>
-                      <span className="comment-meta">
-                        {storeName ?? comment.store} · {comment.date} · {t("themesRating", { rating: comment.rating })}
-                      </span>
-                    </li>
-                  );
-                })}
+                {theme.complaints.map((comment) => (
+                  <li key={comment.id}>
+                    <q lang={languageTag(comment.language)}>{comment.text}</q>
+                    <span className="comment-meta">
+                      {schoolNames.get(comment.school) ?? comment.school} · {t(ROLE_LABELS[comment.role])} · {comment.date} ·{" "}
+                      {t("themesRating", { rating: comment.rating })}
+                    </span>
+                  </li>
+                ))}
               </ul>
             )}
           </section>

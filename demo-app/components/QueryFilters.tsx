@@ -9,32 +9,35 @@ export interface FilterOption {
   label: string;
 }
 
+export interface TermOption extends FilterOption {
+  /** First and last school day, YYYY-MM-DD. */
+  start: string;
+  end: string;
+}
+
 export type FilterLabel =
-  | "store"
-  | "allStores"
-  | "category"
-  | "allCategories"
+  | "school"
+  | "allSchools"
+  | "grade"
+  | "allGrades"
+  | "subject"
+  | "allSubjects"
+  | "term"
+  | "allTerms"
   | "from"
   | "to"
-  | "quickRanges"
-  | "rangeYear"
-  | "rangeQ4"
-  | "rangeDecember"
-  | "rangeLast30"
   | "apply"
   | "reset";
 
 interface QueryFiltersProps {
-  initial: { from: string; to: string; store: string; category: string };
+  initial: { from: string; to: string; school: string; grade: string; subject: string; term: string };
   range: DateRange;
-  stores: FilterOption[];
-  categories: FilterOption[];
+  schools: FilterOption[];
+  grades: FilterOption[];
+  subjects: FilterOption[];
+  terms: TermOption[];
   labels: Record<FilterLabel, string>;
 }
-
-type QuickRange = "rangeYear" | "rangeQ4" | "rangeDecember" | "rangeLast30";
-
-const QUICK_RANGES: QuickRange[] = ["rangeYear", "rangeQ4", "rangeDecember", "rangeLast30"];
 
 function parseDay(iso: string): Date {
   const [year, month, day] = iso.split("-").map(Number);
@@ -45,54 +48,65 @@ function toIsoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-function quickRange(kind: QuickRange, range: DateRange): { from: string; to: string } {
-  const end = parseDay(range.end);
-  const year = end.getFullYear();
-  const starts: Record<QuickRange, Date> = {
-    rangeYear: parseDay(range.start),
-    rangeQ4: new Date(year, 9, 1),
-    rangeDecember: new Date(year, 11, 1),
-    rangeLast30: new Date(year, end.getMonth(), end.getDate() - 29),
-  };
-  return { from: toIsoDay(starts[kind]), to: toIsoDay(end) };
+/** The days of a term; a term that is still running ends today. */
+function termDays(term: TermOption, today: Date): { from: string; to: string } {
+  const start = parseDay(term.start);
+  const end = parseDay(term.end);
+  return { from: toIsoDay(start), to: toIsoDay(end < today ? end : today) };
+}
+
+function Select({ name, label, allLabel, options, value, onChange }: Readonly<{
+  name: string;
+  label: string;
+  allLabel: string;
+  options: FilterOption[];
+  value?: string;
+  onChange?: (value: string) => void;
+}>) {
+  const control = onChange ? { value, onChange: (event: { target: { value: string } }) => onChange(event.target.value) } : { defaultValue: value };
+  return (
+    <label>
+      {label}
+      <select name={name} {...control}>
+        <option value="">{allLabel}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
 /** A plain GET form: the query runs on the server and the URL can be shared. */
-export function QueryFilters({ initial, range, stores, categories, labels }: Readonly<QueryFiltersProps>) {
+export function QueryFilters({ initial, range, schools, grades, subjects, terms, labels }: Readonly<QueryFiltersProps>) {
+  const [term, setTerm] = useState(initial.term);
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
 
-  function applyQuickRange(kind: QuickRange) {
-    const next = quickRange(kind, range);
+  function chooseTerm(code: string) {
+    setTerm(code);
+    const chosen = terms.find((option) => option.value === code);
+    const next = chosen ? termDays(chosen, new Date()) : { from: range.start, to: range.end };
     setFrom(next.from);
     setTo(next.to);
+  }
+
+  function chooseDate(set: (value: string) => void, value: string) {
+    set(value);
+    setTerm("");
   }
 
   return (
     <form className="filters card" method="get" action="/query">
       <div className="filter-row">
-        <label>
-          {labels.store}
-          <select name="store" defaultValue={initial.store}>
-            <option value="">{labels.allStores}</option>
-            {stores.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {labels.category}
-          <select name="category" defaultValue={initial.category}>
-            <option value="">{labels.allCategories}</option>
-            {categories.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select name="school" label={labels.school} allLabel={labels.allSchools} options={schools} value={initial.school} />
+        <Select name="grade" label={labels.grade} allLabel={labels.allGrades} options={grades} value={initial.grade} />
+        <Select name="subject" label={labels.subject} allLabel={labels.allSubjects} options={subjects} value={initial.subject} />
+      </div>
+      <div className="filter-row">
+        <Select name="term" label={labels.term} allLabel={labels.allTerms} options={terms} value={term} onChange={chooseTerm} />
         <label>
           {labels.from}
           <input
@@ -101,7 +115,7 @@ export function QueryFilters({ initial, range, stores, categories, labels }: Rea
             min={range.start}
             max={range.end}
             value={from}
-            onChange={(event) => setFrom(event.target.value)}
+            onChange={(event) => chooseDate(setFrom, event.target.value)}
           />
         </label>
         <label>
@@ -112,17 +126,9 @@ export function QueryFilters({ initial, range, stores, categories, labels }: Rea
             min={range.start}
             max={range.end}
             value={to}
-            onChange={(event) => setTo(event.target.value)}
+            onChange={(event) => chooseDate(setTo, event.target.value)}
           />
         </label>
-      </div>
-      <div className="filter-row">
-        <span className="filter-caption">{labels.quickRanges}</span>
-        {QUICK_RANGES.map((kind) => (
-          <button key={kind} type="button" onClick={() => applyQuickRange(kind)}>
-            {labels[kind]}
-          </button>
-        ))}
         <span className="filter-actions">
           <Link href="/query" className="button">
             {labels.reset}

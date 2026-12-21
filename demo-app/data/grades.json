@@ -1,0 +1,65 @@
+[
+  {
+    "grade": 1,
+    "name": {
+      "zh": "一年级",
+      "en": "Grade 1"
+    }
+  },
+  {
+    "grade": 2,
+    "name": {
+      "zh": "二年级",
+      "en": "Grade 2"
+    }
+  },
+  {
+    "grade": 3,
+    "name": {
+      "zh": "三年级",
+      "en": "Grade 3"
+    }
+  },
+  {
+    "grade": 4,
+    "name": {
+      "zh": "四年级",
+      "en": "Grade 4"
+    }
+  },
+  {
+    "grade": 5,
+    "name": {
+      "zh": "五年级",
+      "en": "Grade 5"
+    }
+  },
+  {
+    "grade": 6,
+    "name": {
+      "zh": "六年级",
+      "en": "Grade 6"
+    }
+  },
+  {
+    "grade": 7,
+    "name": {
+      "zh": "七年级",
+      "en": "Grade 7"
+    }
+  },
+  {
+    "grade": 8,
+    "name": {
+      "zh": "八年级",
+      "en": "Grade 8"
+    }
+  },
+  {
+    "grade": 9,
+    "name": {
+      "zh": "九年级",
+      "en": "Grade 9"
+    }
+  }
+]
