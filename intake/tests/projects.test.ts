@@ -96,6 +96,18 @@ describe("the receptionist's product guess", () => {
     expect(guess.reason).toBe("keywords");
   });
 
+  it.each([
+    ["学情雷达打不开", "edu-dashboard"],
+    ["教育数据看板打不开", "edu-dashboard"],
+    ["The Learning Radar is slow", "edu-dashboard"],
+    ["家校信使发不出去", "notice"],
+    ["Parent Messenger is down", "notice"],
+    ["课后伙伴的页面很慢", "afterschool"],
+    ["The After-school Buddy page is slow", "afterschool"],
+  ] as const)("knows the renamed products by old and new names: %j → %s", (text, project) => {
+    expect(guessProject(text).project).toBe(project);
+  });
+
   it("asks when the text points at more than one product", () => {
     const guess = guessProject("课后服务报名的通知家长没收到");
     expect(guess).toMatchObject({ project: null, confident: false, reason: "ambiguous" });

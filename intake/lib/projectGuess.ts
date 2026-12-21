@@ -7,7 +7,7 @@ import { PRODUCTS, projectById, projectForUrl, type ProjectId } from "./projects
 export interface ProjectGuess {
   /** The guessed product, or null when she should simply ask. */
   project: ProjectId | null;
-  /** Confident guesses are said aloud ("听起来是家校通知的问题，对吗？"). */
+  /** Confident guesses are said aloud ("听起来是家校信使的问题，对吗？"). */
   confident: boolean;
   reason: "page" | "keywords" | "ambiguous" | "none";
   /** Every product the text points at, most matches first. */

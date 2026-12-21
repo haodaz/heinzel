@@ -50,6 +50,22 @@ export function readSession(token: string | undefined, secret: string, now: numb
   return sameBytes(Buffer.from(match[3]), Buffer.from(sign(expiresAt, secret, userId))) ? { userId } : null;
 }
 
+/** A session older than this is re-issued for another full SESSION_TTL_SECONDS on the next visit (stay signed in). */
+export const SESSION_REFRESH_AFTER_SECONDS = 60 * 60 * 24;
+
+/**
+ * Sliding sign-in: a fresh token for the same session (same account, if any) once the token is more than a day old,
+ * so anyone who comes back within 30 days stays signed in. Null when the token is invalid or still fresh.
+ */
+export function refreshSessionToken(token: string | undefined, secret: string, now: number = Date.now()): string | null {
+  const session = readSession(token, secret, now);
+  const match = TOKEN_PATTERN.exec(token ?? "");
+  if (!session || !match) return null;
+  const age = SESSION_TTL_SECONDS * 1000 - (Number(match[1]) - now);
+  if (age < SESSION_REFRESH_AFTER_SECONDS * 1000) return null;
+  return createSessionToken(secret, now, SESSION_TTL_SECONDS, session.userId);
+}
+
 export function verifySessionToken(token: string | undefined, secret: string, now: number = Date.now()): boolean {
   return readSession(token, secret, now) !== null;
 }

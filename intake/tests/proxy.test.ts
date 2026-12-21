@@ -2,7 +2,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { proxy } from "@/proxy";
-import { SESSION_COOKIE, createSessionToken } from "@/lib/session";
+import { SESSION_COOKIE, SESSION_TTL_SECONDS, createSessionToken, readSession } from "@/lib/session";
 
 const SECRET = "proxy-test-secret-that-is-long-enough";
 
@@ -45,6 +45,24 @@ describe("proxy", () => {
     const token = createSessionToken(SECRET);
     expect(passesThrough(proxy(request("/inbox", token)))).toBe(true);
     expect(passesThrough(proxy(request("/api/requests", token)))).toBe(true);
+  });
+
+  it("renews a session older than a day for another 30 days, keeping the account, and leaves a fresh one alone", () => {
+    const userId = "0b6c5c1e-2f43-4b7e-9f3c-3e1e4c6a7d10";
+    const old = createSessionToken(SECRET, Date.now() - 2 * 24 * 3600 * 1000, undefined, userId);
+    const renewed = proxy(request("/inbox", old));
+    expect(passesThrough(renewed)).toBe(true);
+    const cookie = renewed.cookies.get(SESSION_COOKIE);
+    expect(cookie?.value).toBeTruthy();
+    expect(cookie?.maxAge).toBe(SESSION_TTL_SECONDS);
+    expect(readSession(cookie?.value, SECRET)).toEqual({ userId });
+    expect(proxy(request("/inbox", createSessionToken(SECRET))).cookies.get(SESSION_COOKIE)).toBeUndefined();
+  });
+
+  it("guards the new pages", () => {
+    for (const path of ["/profile", "/board", "/insights", "/reports", "/checks", "/feedback"]) {
+      expect(proxy(request(path)).headers.get("location")).toBe("http://localhost/");
+    }
   });
 
   it("sends a valid session from the gate to the inbox", () => {

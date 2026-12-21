@@ -23,7 +23,7 @@ export interface DialogueContext {
   /** Cards at each station, top of the stack first (cardsByStation). */
   stacks: Readonly<Record<StationId, readonly IntakeRequest[]>>;
   creatorAwake: boolean;
-  /** With the visitor's language, crew lines name the product too ("家校通知 · HZ-0009"). */
+  /** With the visitor's language, crew lines name the product too ("家校信使 · HZ-0009"). */
   locale?: Locale;
 }
 

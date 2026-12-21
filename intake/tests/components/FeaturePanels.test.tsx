@@ -71,7 +71,7 @@ describe("the project board, full size", () => {
     expect(within(screen.getByRole("region", { name: "Checking" })).getByText("1")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Messages" })).getByRole("button", { name: "HZ-0003" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Notices" }));
+    fireEvent.click(screen.getByRole("button", { name: "Messenger" }));
     expect(screen.queryByRole("button", { name: "HZ-0002" })).toBeNull();
     expect(screen.getByRole("button", { name: "HZ-0001" })).toBeTruthy();
 

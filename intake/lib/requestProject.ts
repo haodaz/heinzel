@@ -51,7 +51,7 @@ export function textWithoutNotes(text: string): string {
   return rest.endsWith(MESSAGE_NOTE) ? rest.slice(0, -MESSAGE_NOTE.length).trimEnd() : rest;
 }
 
-/** "家校通知 · HZ-0009" for crew lines; just the number when the product is unknown or "other". */
+/** "家校信使 · HZ-0009" for crew lines; just the number when the product is unknown or "other". */
 export function cardLabel(request: Pick<IntakeRequest, "projectId" | "text" | "requestNumber">, locale: Locale): string {
   const number = formatRequestNumber(request.requestNumber);
   const project = projectOf(request);

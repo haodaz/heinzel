@@ -82,9 +82,9 @@ describe("buildReceiptContent", () => {
 describe("the product on the receipt", () => {
   it("names the request's product, and hides the product note from the text", () => {
     const zh = contentIn("zh", { ...request, projectId: "notice" });
-    expect(zh.fields[0]).toEqual({ label: "产品", value: "云溪家校通知" });
+    expect(zh.fields[0]).toEqual({ label: "产品", value: "云溪家校信使" });
     const noted = contentIn("en", { ...request, text: "Fix it\n\n—— 产品 / Product: afterschool (picked)" });
-    expect(noted.fields[0].value).toBe("Yunxi After-school Sign-up");
+    expect(noted.fields[0].value).toBe("Yunxi After-school Buddy");
     expect(noted.fields.find((field) => field.label === "Request")?.value).toBe("Fix it");
   });
 });

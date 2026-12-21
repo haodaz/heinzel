@@ -36,7 +36,8 @@ describe("rulesTurn: one question at a time until actionable", () => {
       asked.push(turn.reply);
       if (turn.ticket === null) expect(questionCount(turn.reply)).toBeLessThanOrEqual(1);
     }
-    expect(asked[0]).toContain("家校通知");
+    // the old name still points at the renamed product
+    expect(asked[0]).toContain("家校信使");
     expect(askedIn(asked[0])).toBe("productConfirm");
     expect(askedIn(asked[1])).toBe("where");
     expect(askedIn(asked[2])).toBe("steps");

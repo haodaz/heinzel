@@ -55,7 +55,7 @@ describe("POST /api/desk", () => {
     );
     const body = (await response.json()) as { reply: string; intent: string; ticket: unknown; provider: string };
     expect(body).toMatchObject({ intent: "request", ticket: null, provider: "rules" });
-    expect(body.reply).toContain("家校通知");
+    expect(body.reply).toContain("家校信使");
     expect(quota.take).toHaveBeenCalledWith(expect.objectContaining({ user: USER_ID, ip: "9.9.9.9", cap: 1000 }));
   });
 

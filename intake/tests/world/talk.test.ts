@@ -163,12 +163,12 @@ describe("NPC conversations", () => {
     expect(bed.heading).toBe("产品主创的卧室");
   });
 
-  it("names the product in crew lines (修理精灵：正在修 家校通知 · HZ-0009)", () => {
+  it("names the product in crew lines (修理精灵：正在修 家校信使 · HZ-0009)", () => {
     const withProject = [{ ...request(9, "in_progress"), projectId: "notice" }];
     const talk = buildTalk({ npc: "fixer", node: "root" }, ctx("zh", { stacks: cardsByStation(withProject) }));
-    expect(talk.lines[1]).toContain("家校通知 · HZ-0009");
+    expect(talk.lines[1]).toContain("家校信使 · HZ-0009");
     const en = buildTalk({ npc: "fixer", node: "working" }, ctx("en", { stacks: cardsByStation(withProject) }));
-    expect(en.lines[0]).toContain("Notices · HZ-0009");
+    expect(en.lines[0]).toContain("Messenger · HZ-0009");
   });
 
   it("falls back to the opening for an unknown topic", () => {

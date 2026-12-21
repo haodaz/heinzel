@@ -3,20 +3,25 @@
     {
       "id": "edu-dashboard",
       "name": {
-        "zh": "云溪区教育数据看板",
-        "en": "Yunxi Education Dashboard"
+        "zh": "云溪学情雷达",
+        "en": "Yunxi Learning Radar"
       },
       "short": {
-        "zh": "教育看板",
-        "en": "Dashboard"
+        "zh": "学情雷达",
+        "en": "Learning Radar"
       },
       "description": {
-        "zh": "云溪区教育局的数据看板：成绩查询、成绩趋势、学校对比和反馈主题。",
-        "en": "The Yunxi district education bureau's dashboard: scores, score trends, school comparison and feedback themes."
+        "zh": "云溪区教育局的学情雷达：成绩查询、成绩趋势、学校对比和反馈主题。",
+        "en": "The Yunxi district education bureau's learning radar: scores, score trends, school comparison and feedback themes."
       },
       "url": "https://demo.aiyeban.com",
       "folder": "demo-app/",
       "keywords": [
+        "云溪区教育数据看板",
+        "教育数据看板",
+        "教育看板",
+        "学情雷达",
+        "雷达",
         "看板",
         "成绩",
         "平均分",
@@ -25,6 +30,9 @@
         "学校对比",
         "成绩趋势",
         "反馈主题",
+        "education dashboard",
+        "learning radar",
+        "radar",
         "dashboard",
         "scores",
         "grades",
@@ -36,25 +44,32 @@
     {
       "id": "notice",
       "name": {
-        "zh": "云溪家校通知",
-        "en": "Yunxi School Notices"
+        "zh": "云溪家校信使",
+        "en": "Yunxi Parent Messenger"
       },
       "short": {
-        "zh": "家校通知",
-        "en": "Notices"
+        "zh": "家校信使",
+        "en": "Messenger"
       },
       "description": {
-        "zh": "学校给家长发通知、家长确认已读的小程序。",
+        "zh": "学校给家长发通知、家长确认已读的家校信使。",
         "en": "Schools send notices to parents, and parents confirm they have read them."
       },
       "url": "https://notice.aiyeban.com",
       "folder": "demo-notice/",
       "keywords": [
+        "云溪家校通知",
+        "家校通知",
+        "家校信使",
+        "信使",
         "通知",
         "家校",
         "公告",
         "已读",
         "推送",
+        "school notices",
+        "parent messenger",
+        "messenger",
         "notice",
         "notices",
         "announcement",
@@ -65,25 +80,31 @@
     {
       "id": "afterschool",
       "name": {
-        "zh": "云溪课后服务报名",
-        "en": "Yunxi After-school Sign-up"
+        "zh": "云溪课后伙伴",
+        "en": "Yunxi After-school Buddy"
       },
       "short": {
-        "zh": "课后服务",
-        "en": "After-school"
+        "zh": "课后伙伴",
+        "en": "After-school Buddy"
       },
       "description": {
-        "zh": "家长为孩子报名课后服务和兴趣班。",
+        "zh": "家长为孩子报名课后服务和兴趣班的课后伙伴。",
         "en": "Parents sign their children up for after-school care and clubs."
       },
       "url": "https://afterschool.aiyeban.com",
       "folder": "demo-afterschool/",
       "keywords": [
+        "云溪课后服务报名",
+        "课后服务报名",
+        "课后伙伴",
         "课后服务",
         "课后",
         "报名",
         "兴趣班",
         "托管",
+        "after-school sign-up",
+        "after-school buddy",
+        "buddy",
         "after-school",
         "afterschool",
         "sign-up",

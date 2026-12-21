@@ -29,7 +29,7 @@ describe("the archive shelf", () => {
     expect(searchArchive(all, "导出").map((r) => r.requestNumber)).toEqual([1]);
     expect(searchArchive(all, "grace").map((r) => r.requestNumber)).toEqual([3]);
     expect(searchArchive(all, "HZ-0003").map((r) => r.requestNumber)).toEqual([3]);
-    expect(searchArchive(all, "家校通知 never").map((r) => r.requestNumber)).toEqual([3]);
+    expect(searchArchive(all, "家校信使 never").map((r) => r.requestNumber)).toEqual([3]);
     expect(searchArchive(all, "nothing-like-this")).toEqual([]);
   });
 });

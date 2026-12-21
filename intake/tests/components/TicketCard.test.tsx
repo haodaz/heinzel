@@ -50,7 +50,7 @@ describe("the ticket card", () => {
     const card = within(screen.getByRole("article", { name: "Read button does nothing" }));
     for (const text of [
       "Bug",
-      "Yunxi School Notices",
+      "Yunxi Parent Messenger",
       "The read button on a notice does nothing",
       "Parents see it as read",
       "Page: notice detail",
