@@ -5,14 +5,14 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import "./globals.css";
 
 export const metadata = {
-  title: "Heinzel",
+  title: "Heinzel 夜班工坊 · Night Workshop",
   description: "白天放进来，夜里做完 · Drop it in by day, done by morning",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#e6eefb",
+  themeColor: "#f1dcb6",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
