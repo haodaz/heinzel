@@ -1029,8 +1029,18 @@ export function house(w: number, d: number, h: number, seed: number) {
     }
     for (let z = 3; z < D - 2; z += 6) g.fillBox(W, wy, z, W + 1, wy + 3, z + 2, N.window);
   }
-  // a door on the front
-  g.fillBox(Math.round(W / 2) - 1, 0, D, Math.round(W / 2) + 1, 5, D + 1, N.timber);
+  // one or two houses keep a dim candle in a window
+  if (seed % 4 === 3 && H > 8) g.fillBox(3, 2, D, 5, 5, D + 1, 0xd9934a, true);
+  // flower boxes under the ground-floor windows, a little snow on the flowers
+  for (let x = 3; x < W - 2; x += 6) {
+    if (Math.abs(x + 1 - Math.round(W / 2)) < 3) continue;
+    g.fillBox(x, 1, D + 1, x + 2, 1, D + 2, 0x6b4430);
+    g.fillBox(x, 2, D + 2, x + 2, 2, D + 2, [0xb84a5a, 0x8a6ab8, 0xd9a43a][(x + seed) % 3]);
+  }
+  // a wooden door with a lit step, on the front
+  g.fillBox(Math.round(W / 2) - 1, 0, D, Math.round(W / 2) + 1, 5, D + 1, 0x5a3a28);
+  g.set(Math.round(W / 2) + 1, 3, D + 2, C.brass);
+  g.fillBox(Math.round(W / 2) - 1, 0, D + 2, Math.round(W / 2) + 1, 0, D + 2, N.stone);
   // the gable roof, ridge along x, snow on top
   for (let k = 0; k <= roofH; k++) {
     const z0 = k;
@@ -1050,6 +1060,29 @@ export function house(w: number, d: number, h: number, seed: number) {
   const cx = Math.round(W * (0.25 + rand() * 0.5));
   g.fillBox(cx, H + Math.round(roofH / 2), Math.round(D / 2) + 1, cx + 1, H + roofH + 3, Math.round(D / 2) + 2, N.stone);
   g.fillBox(cx, H + roofH + 4, Math.round(D / 2) + 1, cx + 1, H + roofH + 4, Math.round(D / 2) + 2, N.snow);
+  return g;
+}
+
+/** A little humpbacked stone bridge across the canal, snow on its parapets. 16 voxels per unit (scale 2). */
+export function stoneBridge() {
+  const w = 48;
+  const d = 80;
+  const g = new VoxelBuilder(w, 20, d);
+  for (let z = 0; z < d; z++) {
+    const t = (z - d / 2) / (d / 2);
+    const top = Math.round(10 * (1 - t * t)) + 3;
+    for (let x = 4; x < w - 4; x++) g.fillBox(x, 0, z, x, top, z, ((x + z) >> 2) % 2 ? N.stone : N.stoneLight);
+    g.fillBox(0, 0, z, 3, top + 3, z, N.stone);
+    g.fillBox(w - 4, 0, z, w - 1, top + 3, z, N.stone);
+    g.fillBox(0, top + 4, z, 3, top + 4, z, N.snow);
+    g.fillBox(w - 4, top + 4, z, w - 1, top + 4, z, N.snow);
+  }
+  // the arch underneath
+  for (let z = 22; z < d - 22; z++) {
+    const t = (z - d / 2) / (d / 2 - 22);
+    const h = Math.round(7 * Math.sqrt(Math.max(0, 1 - t * t)));
+    g.clearBox(0, 0, z, w - 1, h, z);
+  }
   return g;
 }
 

@@ -12,27 +12,33 @@ export const STREET_VIEW = { x0: -21, z0: -17, x1: 28, z1: 13 };
 
 export const FOUNTAIN_AT = { x: -17, z: 5 };
 
-/** Dark houses: behind the building (seen above its back wall), down the left side and back right. */
+/**
+ * Sleeping houses, small next to the workshop: behind the building (seen above its back wall), down the left side
+ * and back right. Seeds 3 and 7 keep one dim candle in a window.
+ */
 export const HOUSES: readonly { x: number; z: number; w: number; d: number; h: number; seed: number }[] = [
-  { x: -28, z: -17, w: 6, d: 4, h: 3.6, seed: 1 },
-  { x: -20.5, z: -16.5, w: 5, d: 4, h: 4.4, seed: 2 },
-  { x: -13.5, z: -17, w: 6.5, d: 4.5, h: 3.4, seed: 3 },
-  { x: -5.5, z: -16.5, w: 5, d: 4, h: 4.8, seed: 4 },
-  { x: 2, z: -17, w: 6, d: 4.5, h: 3.8, seed: 5 },
-  { x: 9.5, z: -16.5, w: 5, d: 4, h: 4.2, seed: 6 },
-  { x: 17, z: -17, w: 6.5, d: 4.5, h: 3.6, seed: 7 },
-  { x: 25, z: -16.5, w: 5.5, d: 4, h: 4.6, seed: 8 },
-  { x: 32.5, z: -17, w: 6, d: 4.5, h: 3.4, seed: 9 },
-  { x: -28.5, z: -8, w: 5, d: 5, h: 4, seed: 10 },
-  { x: -28.5, z: 0, w: 5, d: 5.5, h: 3.4, seed: 11 },
-  { x: -28.5, z: 8.5, w: 5, d: 5, h: 4.4, seed: 12 },
-  { x: 30, z: -8, w: 6, d: 5, h: 3.8, seed: 13 },
+  { x: -27, z: -15, w: 4, d: 3, h: 2.4, seed: 1 },
+  { x: -21, z: -14.5, w: 3.5, d: 3, h: 2.8, seed: 2 },
+  { x: -15, z: -15, w: 4.5, d: 3, h: 2.3, seed: 3 },
+  { x: -8.5, z: -14.5, w: 3.5, d: 3, h: 3, seed: 4 },
+  { x: -2.5, z: -15, w: 4, d: 3, h: 2.5, seed: 5 },
+  { x: 3.5, z: -14.5, w: 3.5, d: 3, h: 2.8, seed: 6 },
+  { x: 9.5, z: -15, w: 4.5, d: 3, h: 2.4, seed: 7 },
+  { x: 16, z: -14.5, w: 4, d: 3, h: 2.9, seed: 8 },
+  { x: 22.5, z: -15, w: 4, d: 3, h: 2.3, seed: 9 },
+  { x: -27, z: -7, w: 3.5, d: 3.5, h: 2.6, seed: 10 },
+  { x: -27, z: 0.5, w: 3.5, d: 4, h: 2.3, seed: 11 },
+  { x: 29, z: -7, w: 4, d: 3.5, h: 2.5, seed: 13 },
 ];
+
+/** A frozen canal along the front, crossed by a little stone bridge, fills the lower-left edge. */
+export const CANAL = { x0: -34, z0: 13, x1: 4, z1: 17 };
+export const BRIDGE_AT = { x: -14, z: 15 };
 
 /** Cats asleep on two of the roofs (house index, offset along the ridge). */
 export const CATS: readonly { house: number; along: number }[] = [
-  { house: 3, along: 1.2 },
-  { house: 10, along: -0.8 },
+  { house: 3, along: 0.8 },
+  { house: 10, along: -0.5 },
 ];
 
 /** Street lanterns along the front street and around the square. */
@@ -42,6 +48,8 @@ export const LANTERNS: readonly { x: number; z: number }[] = [
   { x: -21, z: 10 },
   { x: -3, z: 10.5 },
   { x: 9, z: 10.5 },
+  { x: -16.4, z: 12.6 },
+  { x: -11.6, z: 12.6 },
   { x: 20, z: 3 },
   { x: 26, z: -3 },
 ];
@@ -136,26 +144,31 @@ export function groundMesh(): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandard
   canvas.height = 256;
   const c = canvas.getContext("2d");
   if (c) {
-    c.fillStyle = "#2b2d3d";
+    // warm, smooth cobbles (low contrast so the street stays quiet) with a few soft drifts of snow
+    c.fillStyle = "#3a2f2a";
     c.fillRect(0, 0, 256, 256);
     const rand = seeded(5);
     for (let row = 0; row < 8; row++) {
       for (let col = 0; col < 8; col++) {
-        const x = col * 32 + (row % 2) * 16 + rand() * 4;
-        const y = row * 32 + rand() * 4;
-        const shade = 70 + Math.round(rand() * 22);
-        c.fillStyle = `rgb(${shade - 6}, ${shade - 2}, ${shade + 14})`;
+        const x = col * 32 + (row % 2) * 16 + rand() * 2;
+        const y = row * 32 + rand() * 2;
+        const shade = 82 + Math.round(rand() * 8);
+        c.fillStyle = `rgb(${shade + 8}, ${shade - 4}, ${shade - 14})`;
         c.beginPath();
-        c.roundRect(x - 13, y + 3, 27, 26, 7);
+        c.roundRect(x - 14, y + 2, 29, 28, 9);
         c.fill();
-        // snow caught on the stones
-        if (rand() < 0.55) {
-          c.fillStyle = `rgba(226, 233, 245, ${0.45 + rand() * 0.4})`;
-          c.beginPath();
-          c.roundRect(x - 9 + rand() * 6, y + 6, 12 + rand() * 8, 8 + rand() * 8, 5);
-          c.fill();
-        }
       }
+    }
+    for (let k = 0; k < 6; k++) {
+      const gradient = c.createRadialGradient(0, 0, 0, 0, 0, 40);
+      gradient.addColorStop(0, "rgba(232, 236, 246, 0.75)");
+      gradient.addColorStop(1, "rgba(232, 236, 246, 0)");
+      c.save();
+      c.translate(rand() * 256, rand() * 256);
+      c.scale(1.6, 0.8);
+      c.fillStyle = gradient;
+      c.fillRect(-40, -40, 80, 80);
+      c.restore();
     }
   }
   const texture = new THREE.CanvasTexture(canvas);
@@ -170,6 +183,43 @@ export function groundMesh(): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandard
     new THREE.MeshStandardMaterial({ map: texture, roughness: 0.95 }),
   );
   mesh.position.set((TOWN.x0 + TOWN.x1) / 2, -0.3, (TOWN.z0 + TOWN.z1) / 2);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** The frozen canal: pale blue ice with drifts at its banks, a stone edge. */
+export function canalMesh(): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 64;
+  const c = canvas.getContext("2d");
+  if (c) {
+    const ice = c.createLinearGradient(0, 0, 0, 64);
+    ice.addColorStop(0, "#e6eef8");
+    ice.addColorStop(0.2, "#8fb2d0");
+    ice.addColorStop(0.8, "#7aa0c4");
+    ice.addColorStop(1, "#e6eef8");
+    c.fillStyle = ice;
+    c.fillRect(0, 0, 256, 64);
+    c.strokeStyle = "rgba(255, 255, 255, 0.5)";
+    const rand = seeded(12);
+    for (let k = 0; k < 14; k++) {
+      c.beginPath();
+      const x = rand() * 256;
+      c.moveTo(x, 14 + rand() * 36);
+      c.lineTo(x + 10 + rand() * 30, 14 + rand() * 36);
+      c.stroke();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const w = CANAL.x1 - CANAL.x0;
+  const d = CANAL.z1 - CANAL.z0;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ map: texture, roughness: 0.3, metalness: 0.1 }),
+  );
+  mesh.position.set((CANAL.x0 + CANAL.x1) / 2, -0.28, (CANAL.z0 + CANAL.z1) / 2);
   mesh.receiveShadow = true;
   return mesh;
 }

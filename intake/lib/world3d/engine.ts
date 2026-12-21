@@ -49,7 +49,19 @@ import * as Q from "./props2";
 import type { Placement } from "../world/building";
 import { layoutPlacements, type LayoutItem } from "../world/furniture";
 import { labelOpacity, labelScreen, labelText } from "../world/labels";
-import { CATS, FOUNTAIN_AT, HOUSES, LANTERNS, STREET_VIEW, TOWN, groundMesh, makeSign, skyTexture } from "./street";
+import {
+  BRIDGE_AT,
+  CATS,
+  FOUNTAIN_AT,
+  HOUSES,
+  LANTERNS,
+  STREET_VIEW,
+  TOWN,
+  canalMesh,
+  groundMesh,
+  makeSign,
+  skyTexture,
+} from "./street";
 
 export interface WorkshopEvents {
   /** The thing the visitor could talk to now changed (null: nothing close enough). */
@@ -204,6 +216,7 @@ export class Workshop {
   private readonly furniture = new Map<string, VoxelHandle[]>();
   private sky: THREE.Texture | null = null;
   private ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
+  private canal: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
   private stationCounts: Partial<Record<StationId, number>> = {};
   private readonly keys = new Set<string>();
   private view: CameraView = {
@@ -516,6 +529,9 @@ export class Workshop {
     }
     for (const at of LANTERNS) this.place(P.streetLantern(), at.x, -PLINTH, at.z, 0, 2, 2);
     this.place(P.fountain(), FOUNTAIN_AT.x, -PLINTH, FOUNTAIN_AT.z, 0, 1, 2);
+    this.canal = canalMesh();
+    this.root.add(this.canal);
+    this.place(P.stoneBridge(), BRIDGE_AT.x, -PLINTH, BRIDGE_AT.z, 0, 1, 2);
     // a stone step up to the front door
     this.place(P.plinth(0.8, 1.4, PLINTH / 2), ROOM.main.x0 - 0.45, -PLINTH, ROOM.door.z, 0, 1, 4);
     if (!this.options.mobile) {
@@ -1356,10 +1372,11 @@ export class Workshop {
     this.labelLayer?.remove();
     this.setEditSelection(null);
     this.sky?.dispose();
-    if (this.ground) {
-      this.ground.geometry.dispose();
-      this.ground.material.map?.dispose();
-      this.ground.material.dispose();
+    for (const plane of [this.ground, this.canal]) {
+      if (!plane) continue;
+      plane.geometry.dispose();
+      plane.material.map?.dispose();
+      plane.material.dispose();
     }
     this.composer?.dispose();
     this.renderer.dispose();
