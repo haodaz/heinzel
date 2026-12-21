@@ -6,19 +6,40 @@ Omega's `omega_handoff` tool, under one Omega hard spend budget for the night.
 
 | Agent | Model | Does |
 |---|---|---|
-| triage | Meta `muse-ember-1.0` | classifies each new request (bug / iteration / taste / vague / question / message), confirms the product, writes a reason, asks vague requests where / what / how we know it is done (`request_messages`, `asked_by 'triage'`), sends taste to 好大壮 asking for references, sets the status; hands bugs and small iterations to the dispatcher |
-| dispatcher | Meta | writes the task brief, prepares a git worktree on `heinzel/<HZ-number>-<slug>` from `origin/main` (with the main checkout's `node_modules` cloned copy-on-write) |
+| triage | Claude → Qwen → Meta → rules | classifies each new request (bug / iteration / taste / vague / question / message; something the product clearly should already have that is missing or broken, like a weekday missing from a filter, is a **bug**), confirms the product, writes a reason, asks vague requests where / what / how we know it is done (`request_messages`, `asked_by 'triage'`), sends taste to 好大壮 asking for references, sets the status; hands bugs and small iterations to the dispatcher |
+| dispatcher | Claude → Qwen → Meta → rules | writes the task brief (title, what is wrong, where, expected behaviour, acceptance test, what not to touch, done when; the product by its current name and the request quoted), prepares a git worktree on `heinzel/<HZ-number>-<slug>` from `origin/main` (with the main checkout's `node_modules` cloned copy-on-write) |
 | fixer | Claude Code (headless, owner's subscription) | `claude -p … --permission-mode acceptEdits --permission-prompts none`, run in the project folder, with an allowlist (read/edit, the project's npm checks, git diff/status; no commit, push, install or web). The crew then commits only that folder and pushes the branch |
-| checker | Meta + Tirion + SonarQube | runs the project's `lint`, `typecheck`, `test`; asks Tirion headless (`tirion -C <worktree> --access auto --mode ask --prompt …`) to review the diff against the brief and end with `VERDICT: PASS/FAIL`; records SonarQube's quality gate. A failed command or review can never be passed by the model. Pass → `done`; fail → back to the fixer (2 tries) → `needs_you` |
-| analyst | Claude `claude-sonnet-5-5` (Claude API; Meta as fallback) | reads **all** requests so far and the previous brief: requests grouped by underlying need with counts, who asked and verbatim quotes, what is new since last night, conflicts, 3–5 insights, 3–5 ranked recommendations for 好大壮 with evidence, effort and risk |
-| reporter | Claude `claude-sonnet-5-5` (Claude API; Meta as fallback) | the top of the bilingual morning report: headline and "for you this morning"; the report then has the insight brief, the work summary (released live / waiting for 好大壮 / failed and why / cost) and one detail per request with links |
+| checker | Claude → Qwen → Meta → rules, + Tirion + SonarQube | runs the project's `lint`, `typecheck`, `test`; asks Tirion headless (`tirion -C <worktree> --access auto --mode ask --prompt …`) to review the diff against the brief and end with `VERDICT: PASS/FAIL`; records SonarQube's quality gate. A failed command or review can never be passed by the model. Pass → `done`; fail → back to the fixer (2 tries) → `needs_you` |
+| analyst | Claude → Qwen → Meta → rules | reads **all** requests so far and the previous brief: requests grouped by underlying need with counts, who asked and verbatim quotes, what is new since last night, conflicts, 3–5 insights, 3–5 ranked recommendations for 好大壮 with evidence, effort and risk |
+| reporter | Claude → Qwen → Meta → rules | the top of the bilingual morning report: headline and "for you this morning"; the report then has the insight brief, the work summary (released live / waiting for 好大壮 / failed and why / cost) and one detail per request with links |
 
-The analyst and the reporter call Claude through the official `@anthropic-ai/sdk`, wrapped as an Omega model provider
-inside the same hard spend budget (`src/claude.ts`). If a Claude call fails (API error, timeout, budget refusal) or
-answers without usable JSON, the same agent runs again on Meta; the log and the report say which model wrote what
-and why. The analyst's needs are checked against the data: unknown request numbers are dropped, every request is
-counted once, and counts, senders and quotes come from the requests themselves. A failed Claude call keeps its
-reserved maximum in the budget (the ledger cannot know whether it was billed), so the budget is never overspent.
+Every agent runs down the same chain (`src/agents.ts`): **Claude** (`claude-sonnet-5-5` by default, one model per agent:
+`CREW_TRIAGE_MODEL`, `CREW_DISPATCHER_MODEL`, `CREW_CHECKER_MODEL`, `CREW_ANALYST_MODEL`, `CREW_REPORTER_MODEL`), through the
+official `@anthropic-ai/sdk` wrapped as an Omega model provider (`src/claude.ts`) → **Alibaba Qwen** (DashScope's
+OpenAI-compatible endpoint, `qwen-plus` by default) → **Meta** `muse-ember-1.0` → the crew's **rules**. A hop whose key
+is missing is left out. A hop whose call fails (API error, timeout, budget refusal) or whose answer is unusable hands
+the same task to the next one; each step's log line says which model answered and why the earlier ones did not
+(`by Qwen qwen-plus (fallback: Claude claude-sonnet-5-5 failed: …)`), and the night starts with one `models:` line per
+agent. Every provider is inside the one hard spend budget; the report shows Meta, Claude and Qwen costs apart. A failed
+call keeps its reserved maximum in the budget (the ledger cannot know whether it was billed), so the budget is never
+overspent.
+
+The triage and the dispatcher answer strictly (`src/validate.ts`): exactly one JSON object (a ```json fence is
+tolerated, prose around it is not), checked against a schema (triage: `kind`, `projectId` from the registry, `small`,
+`copy`, `reason`, `question` required for vague and taste; dispatcher: a title that is more than "Fix HZ-…", `problem`,
+`where`, `expected`, `acceptanceTest`, `doNotTouch`, `doneWhen`). An invalid answer goes back to the same model once,
+with the validation errors and the start of its answer (`retried once with the validation errors: …` in the log),
+before the next model. A triage that calls a missing option an iteration ("星期筛选里没有周五") is challenged once on that
+retry; a model that keeps "iteration" with its reason is believed. With no valid answer at all, the rules decide (they
+count a missing option as a bug too) and the rules write the brief from the request, with the same parts.
+
+Products are named as they call themselves now: 云溪学情雷达 / Yunxi Learning Radar (`edu-dashboard`), 云溪家校信使 / Yunxi
+Parent Messenger (`notice`), 云溪课后伙伴 / Yunxi After-school Buddy (`afterschool`) (`CURRENT_NAMES` in `src/projects.ts`,
+over the older names still in `projects.json`, which stay keywords for routing), in the triage and dispatcher data,
+briefs, status notes and the report.
+
+The analyst's needs are checked against the data: unknown request numbers are dropped, every request is counted once,
+and counts, senders and quotes come from the requests themselves.
 
 SonarQube: branch and PR analysis is not on the free plan, so the checker records the branch's gate when it exists
 and otherwise main's gate. **Sonar on main after merge is the final gate**, and the log says so.
@@ -92,10 +113,13 @@ For the real thing, leave out `--dry-run` (and `--fresh`) once the Meta key is s
 `crew/.env.local` (git-ignored; names in `.env.example`): `META_API_KEY`, optional `META_BASE_URL`, `META_MODEL`,
 prices for the budget (`META_PRICE_INPUT_PER_M`, `META_PRICE_OUTPUT_PER_M`: assumed values, set Meta's real ones),
 `CREW_BUDGET_USD` (default 3), `CREW_HOURS`, `CREW_POLL_MINUTES`, timeouts, `CREW_PREVIEW_PATTERN`.
-Claude: `ANTHROPIC_API_KEY` (from `CREW_INTAKE_ENV` or `crew/.env.local`), `CREW_ANALYST_MODEL`, `CREW_REPORTER_MODEL`
-(default `claude-sonnet-5-5`), `CREW_CLAUDE_PRICE_INPUT_PER_M` / `CREW_CLAUDE_PRICE_OUTPUT_PER_M` (assumed defaults 3 / 15:
+Claude: `ANTHROPIC_API_KEY` (from `CREW_INTAKE_ENV` or `crew/.env.local`), `CREW_TRIAGE_MODEL`, `CREW_DISPATCHER_MODEL`,
+`CREW_CHECKER_MODEL`, `CREW_ANALYST_MODEL`, `CREW_REPORTER_MODEL` (each default `claude-sonnet-5-5`), `CREW_CLAUDE_PRICE_INPUT_PER_M` / `CREW_CLAUDE_PRICE_OUTPUT_PER_M` (assumed defaults 3 / 15:
 check the Anthropic console; until both prices are set, the report says its cost is at assumed prices),
 `CREW_CLAUDE_TIMEOUT_SEC`. Dry runs and `--fake-model` never call Claude.
+Qwen: `DASHSCOPE_API_KEY` and `DASHSCOPE_BASE_URL` (default `https://dashscope.aliyuncs.com/compatible-mode/v1`), from
+`CREW_INTAKE_ENV` or `crew/.env.local`; `QWEN_MODEL` (default `qwen-plus`); `CREW_QWEN_PRICE_INPUT_PER_M` /
+`CREW_QWEN_PRICE_OUTPUT_PER_M` (assumed defaults 0.4 / 1.2: check the DashScope console). Dry runs never call Qwen.
 Supabase: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are read (not copied) from `CREW_INTAKE_ENV`
 (default `/Users/aisandbox/Documents/heinzel/intake/.env.local`). Secrets are never logged.
 

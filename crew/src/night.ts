@@ -15,8 +15,8 @@ import { Crew, type ReporterNote } from "./agents.ts";
 import type { Config } from "./config.ts";
 import { fakeAnswer } from "./fakeBrain.ts";
 import { hz, type RunLog } from "./log.ts";
-import type { CrewModel } from "./model.ts";
-import { isKnownProject, loadProjects, projectFolder, projectName, routeProject } from "./projects.ts";
+import { MODEL_ROLES, type CrewModel } from "./model.ts";
+import { isKnownProject, loadProjects, productRef, projectFolder, projectName, routeProject } from "./projects.ts";
 import { analystData, buildReport, reporterData, reportMarkdown, RULES_USE, type MorningReport } from "./report.ts";
 import type { RequestSource, StateStore } from "./store.ts";
 import { branchName, compareUrl, previewUrl, type Tools } from "./tools.ts";
@@ -55,6 +55,13 @@ export class SimulatedKill extends Error {
 }
 
 export type Checkpoint = "before" | "after-work" | "done";
+
+/** " · by <model>" for a step summary (the run log line), with why an earlier hop of the chain was passed over. */
+export function answeredBy(use: ModelUse | undefined): string {
+  if (!use) return "";
+  const retried = use.retried?.length ? ` (retried once with the validation errors: ${use.retried.join(" | ")})` : "";
+  return ` · by ${use.model}${use.note ? ` (fallback: ${use.note})` : ""}${retried}`;
+}
 
 export interface NightDeps {
   config: Config;
@@ -153,6 +160,8 @@ export class Night {
   private model: CrewModel | null = null;
   private crew: Crew | null = null;
   private steps: StepRow[] = [];
+  /** The runs of tonight's night (a resumed one, or another --once): they share the budget. */
+  private nightRuns = new Set<string>();
   private readonly policy: ReleasePolicy;
   budgetStopped = false;
 
@@ -194,6 +203,7 @@ export class Night {
     // The budget is per night: every run of the same night (a resumed one, or another --once) shares it.
     const sameNight = new Set((await this.d.state.listRuns()).filter((r) => r.night === this.run?.night).map((r) => r.id));
     sameNight.add(this.run.id);
+    this.nightRuns = sameNight;
     const spentSoFar = this.steps.filter((s) => sameNight.has(s.runId)).reduce((sum, s) => sum + (s.costUsd || 0), 0);
     this.model = this.d.makeModel(spentSoFar);
     this.crew = new Crew(this.model, this.d.tools);
@@ -204,10 +214,12 @@ export class Night {
     } else {
       this.say("crew", "-", `night run ${this.run.id} starts (${this.d.mode}); until ${this.run.endsAt}; budget $${this.run.budgetUsd}`);
     }
-    for (const role of ["analyst", "reporter"] as const) {
-      const c = this.model.claude[role];
-      if (c.provider) this.say(role, "-", `writes with Claude ${c.model} (Claude API, inside the budget); Meta is the fallback`);
-      else if (c.off) this.say(role, "-", `⚠ Claude is off (${c.off}): writes with ${this.model.metaLabel}`);
+    const qwen = this.model.qwen;
+    if (qwen.off) this.say("crew", "-", `⚠ Qwen is off (${qwen.off}): the chains skip it`);
+    const claudeOff = MODEL_ROLES.map((r) => this.model?.claude[r].off).find((o) => o);
+    if (claudeOff) this.say("crew", "-", `⚠ Claude is off (${claudeOff}): every agent starts at the next model`);
+    for (const role of MODEL_ROLES) {
+      this.say(role, "-", `models: ${[...(this.crew as Crew).hops(role).map((h) => h.label), "rules"].join(" → ")} (all inside the budget)`);
     }
     return this.run;
   }
@@ -343,7 +355,8 @@ export class Night {
         await this.step(request, next, async () => {
           const projects = loadProjects().map((p) => p.id);
           const suggestedProject = routeProject(null, request.projectId, request.text);
-          const call = await crew.triage({ hz: tag, request: reqData, text: request.text, suggestedProject, projects });
+          const products = projects.map((id) => productRef(id));
+          const call = await crew.triage({ hz: tag, request: reqData, text: request.text, suggestedProject, projects, products });
           const t = { ...call.value, projectId: routeProject(call.value.projectId, request.projectId, request.text) };
           const known = isKnownProject(t.projectId) && projectFolder(t.projectId) !== null;
           const fixable = known && (t.kind === "bug" || (t.kind === "iteration" && t.small));
@@ -393,8 +406,8 @@ export class Night {
           else if (status === "needs_you") notified = await this.notify(request, "needs_owner", { key: `needs_owner:triage:${next.attempt}`, detail: note });
           const handoffNote = call.handoff ? `handoff → ${call.handoff.toAgentId}` : fixable ? "routed to dispatcher by policy (no handoff call)" : "no handoff";
           return {
-            summary: `${t.kind}${t.kind === "iteration" ? (t.small ? " (small)" : " (large)") : ""}${t.copy ? " (copy)" : ""} · ${t.projectId} · ${t.reason}${t.question ? ` · asked: ${t.question}${posted === "noted" ? " (in status note; threads need migration 0003)" : ""}` : ""} · ${handoffNote} · status ${request.status}${notified ? ` · ${notified}` : ""}${call.fallback ? " · (model answer unusable, rules used)" : ""}`,
-            output: { route, triage: t, handoff: call.handoff, fallback: call.fallback },
+            summary: `${t.kind}${t.kind === "iteration" ? (t.small ? " (small)" : " (large)") : ""}${t.copy ? " (copy)" : ""} · ${t.projectId} · ${t.reason}${t.question ? ` · asked: ${t.question}${posted === "noted" ? " (in status note; threads need migration 0003)" : ""}` : ""} · ${handoffNote} · status ${request.status}${notified ? ` · ${notified}` : ""}${call.fallback ? " · (model answer unusable, rules used)" : ""}${answeredBy(call.use)}`,
+            output: { route, triage: t, handoff: call.handoff, fallback: call.fallback, use: call.use },
             costUsd: call.costUsd,
           };
         });
@@ -404,13 +417,15 @@ export class Night {
         await this.step(request, next, async () => {
           const t = this.triageOf(request);
           const draft = branchName(request.requestNumber, "", t.kind);
-          const call = await crew.dispatch({ hz: tag, kind: t.kind, projectId: t.projectId, folder: projectFolder(t.projectId) as string, request: reqData, branch: draft });
+          const folder = projectFolder(t.projectId) as string;
+          const product = { ...productRef(t.projectId), folder };
+          const call = await crew.dispatch({ hz: tag, kind: t.kind, projectId: t.projectId, folder, request: reqData, branch: draft, product });
           const branch = branchName(request.requestNumber, call.value.title, t.kind);
           const brief = { ...call.value, branch };
           await this.setStatus(request, "in_progress", request.language === "zh" ? `任务说明已写好：${brief.title}（分支 ${branch}）` : `Brief written: ${brief.title} (branch ${branch})`);
           return {
-            summary: `brief "${brief.title}" for ${projectFolder(t.projectId)}/ on ${branch}${call.handoff ? ` · handoff → ${call.handoff.toAgentId}` : ""}${call.fallback ? " · (fallback brief)" : ""}`,
-            output: { brief, handoff: call.handoff },
+            summary: `brief "${brief.title}" for ${projectFolder(t.projectId)}/ on ${branch}${call.handoff ? ` · handoff → ${call.handoff.toAgentId}` : ""}${call.fallback ? " · (fallback brief)" : ""}${answeredBy(call.use)}`,
+            output: { brief, handoff: call.handoff, use: call.use },
             costUsd: call.costUsd,
           };
         });
@@ -485,6 +500,7 @@ export class Night {
           let summaryLine = "";
           let cost = 0;
           let confident = false;
+          let use: ModelUse | undefined;
           if (push.sha) {
             commands = await this.d.tools.runChecks({ worktree, folder, attempt: next.attempt });
             review = await this.d.tools.review({ worktree, folder, brief: brief.brief });
@@ -495,6 +511,7 @@ export class Night {
             summaryLine = call.value.summary;
             cost = call.costUsd;
             confident = call.value.confident;
+            use = call.use;
           }
           let notified = "";
           if (pass) {
@@ -507,8 +524,8 @@ export class Night {
           }
           const cmdLine = commands.map((c) => `${c.name} ${c.ok ? "ok" : "FAILED"}`).join(", ") || "no commands run";
           return {
-            summary: `${pass ? "PASS → release decision next" : next.attempt < MAX_TRIES ? "FAIL → back to fixer" : "FAIL twice → needs you"} · ${cmdLine} · Tirion ${review.verdict} · ${sonar.slice(0, 120)}${reasons.length && !pass ? ` · reasons: ${reasons.join("; ").slice(0, 300)}` : ""}${summaryLine ? ` · ${summaryLine.slice(0, 160)}` : ""}${notified ? ` · ${notified}` : ""}`,
-            output: { pass, confident, reasons, commands, review, sonar },
+            summary: `${pass ? "PASS → release decision next" : next.attempt < MAX_TRIES ? "FAIL → back to fixer" : "FAIL twice → needs you"} · ${cmdLine} · Tirion ${review.verdict} · ${sonar.slice(0, 120)}${reasons.length && !pass ? ` · reasons: ${reasons.join("; ").slice(0, 300)}` : ""}${summaryLine ? ` · ${summaryLine.slice(0, 160)}` : ""}${notified ? ` · ${notified}` : ""}${answeredBy(use)}`,
+            output: { pass, confident, reasons, commands, review, sonar, use },
             costUsd: cost,
           };
         });
@@ -716,7 +733,7 @@ export class Night {
     ): Promise<{ value: T; costUsd: number; fallback: boolean; use?: ModelUse }> => {
       if (this.budgetStopped) return { value: fallback(), costUsd: 0, fallback: true };
       try {
-        // `fallback` here means "no model at all"; a Claude -> Meta fallback is in the call's own `use`.
+        // `fallback` here means "no model at all"; a Claude -> Qwen -> Meta fallback is in the call's own `use`.
         return { ...(await call()), fallback: false };
       } catch (error) {
         if (!(error instanceof OmegaSpendBudgetExceededError)) throw error;
@@ -728,7 +745,7 @@ export class Night {
     // Which model wrote it: Claude, Meta as its fallback (with why), or the rules when the budget is gone.
     const describe = (r: { fallback: boolean; use?: ModelUse }, budget: boolean): ModelUse =>
       budget ? { ...RULES_USE, note: "budget reached: written without a model" } : (r.use ?? RULES_USE);
-    const useNote = (use: ModelUse) => `by ${use.model}${use.note ? ` (fallback: ${use.note})` : ""}`;
+    const useNote = (use: ModelUse) => answeredBy(use).slice(3);
     let analystRow = runStep("analyst");
     if (!analystRow) {
       analystRow = await this.step(null, { step: "analyst", agent: "analyst", attempt: 1 }, async () => {
@@ -765,9 +782,15 @@ export class Night {
           analyst,
           since: analystOut.since ?? null,
           budgetStopped: this.budgetStopped,
-          pricesAssumed: c.metaPricesAssumed || c.claudePricesAssumed,
+          pricesAssumed: c.metaPricesAssumed || c.claudePricesAssumed || (this.model?.qwen.provider ? c.qwenPricesAssumed : false),
         };
-        const draft = buildReport({ ...base, headline: null, costUsd: this.spent, claudeCostUsd: analystUse.claudeCostUsd, models: { analyst: analystUse, reporter: RULES_USE } });
+        // Claude's and Qwen's parts of the night: every finished step of tonight's runs that their hops answered or tried
+        // (triage, brief, check and the analyst so far; Meta is the rest of the spend).
+        const useOf = (s: StepRow) => (s.output as { use?: ModelUse } | null)?.use;
+        const tonight = this.steps.filter((s) => this.nightRuns.has(s.runId));
+        const claudeSoFar = tonight.reduce((sum, s) => sum + (useOf(s)?.claudeCostUsd ?? 0), 0);
+        const qwenSoFar = tonight.reduce((sum, s) => sum + (useOf(s)?.qwenCostUsd ?? 0), 0);
+        const draft = buildReport({ ...base, headline: null, costUsd: this.spent, claudeCostUsd: claudeSoFar, qwenCostUsd: qwenSoFar, models: { analyst: analystUse, reporter: RULES_USE } });
         const wasStopped = this.budgetStopped;
         const h = await safeCall<ReporterNote | null>(() => (this.crew as Crew).report(reporterData(draft)), () => null);
         const reporterUse = describe(h, h.fallback && (wasStopped || this.budgetStopped));
@@ -778,7 +801,8 @@ export class Night {
           headline: h.value?.headline ?? null,
           forYou: h.value?.forYou ?? [],
           costUsd: this.spent,
-          claudeCostUsd: analystUse.claudeCostUsd + reporterUse.claudeCostUsd,
+          claudeCostUsd: claudeSoFar + reporterUse.claudeCostUsd,
+          qwenCostUsd: qwenSoFar + (reporterUse.qwenCostUsd ?? 0),
           models: { analyst: analystUse, reporter: reporterUse },
         });
         const markdown = reportMarkdown(report);

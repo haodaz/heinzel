@@ -1,6 +1,8 @@
 // The fake model's answers: simple, deterministic rules in place of the LLM, so the whole night can run and be
 // tested without a key. The live model gets the same data and the same JSON shapes to answer in.
 
+import { ruleBriefFields } from "./brief.ts";
+import type { ProductRef } from "./projects.ts";
 import type { Kind } from "./types.ts";
 
 const BUG = /报错|错误|出错|不对|不正确|算错|bug|broken|crash|error|wrong|fails?\b|失败|(?<!能)不能|无法|不更新|打不开|崩|坏了|空白|显示不了|没反应|不显示|doesn'?t work|not working|404|500/i;
@@ -11,6 +13,15 @@ const ENDS_WITH_QUESTION_MARK = /[?？]\s*$/;
 const MESSAGE = /好大壮|谢谢|辛苦|晚安|早上好|致产品|thank|thanks|good night|hi boss|to the owner|dear product creator/i;
 const COPY = /翻译|译文|文案|错别字|错字|措辞|用词|拼写|typo|translation|mistranslat|wording|spelling|misspell|copy text/i;
 const BIG = /重做|重构|全部|整个|新页面|新模块|大改|redesign|rewrite|whole|entire|new page|new module|overhaul/i;
+// Something the product should already have is missing ("星期筛选里没有周五", "the weekday filter has no Friday"): a bug.
+const MISSING = /[里中上内]面?(?:没有|缺少|缺了|少了)|缺少|少了|漏了|不见了|消失了|没有了|is missing|are missing|missing from|has no |doesn'?t (?:have|show|list)|disappeared|is gone/i;
+// ...unless the text asks for something new to be added.
+const ADD_REQUEST = /加一个|加个|增加|添加|新增|希望|能不能|可不可以|可以.*吗|please add|could you add|can you add|would be nice|it would help/i;
+
+/** The text reports that something the product should already have is missing (and does not ask to add something new). */
+export function reportsMissing(text: string): boolean {
+  return MISSING.test(text) && !ADD_REQUEST.test(text);
+}
 
 /** Is this a copy or translation fix (wording, typo, translation)? */
 export function isCopyFix(text: string): boolean {
@@ -21,11 +32,12 @@ export function isCopyFix(text: string): boolean {
 export function classifyText(text: string): { kind: Kind; small: boolean } {
   const t = text.replace(/—— 产品 \/ Product: .*$/m, "").replace(/(页面|Page)\s*[:：]\s*https?:\/\/\S+/g, "").trim();
   const small = !BIG.test(t);
+  const broken = BUG.test(t) || reportsMissing(t);
   if (COPY.test(t) && small) return { kind: "bug", small };
-  if (MESSAGE.test(t) && !BUG.test(t) && !ITERATION.test(t)) return { kind: "message", small };
-  if (ASKS.test(t) && !BUG.test(t)) return { kind: "question", small };
-  if (t.length < 12 && !BUG.test(t)) return { kind: "vague", small };
-  if (BUG.test(t)) return { kind: "bug", small };
+  if (MESSAGE.test(t) && !broken && !ITERATION.test(t)) return { kind: "message", small };
+  if (ASKS.test(t) && !broken) return { kind: "question", small };
+  if (t.length < 12 && !broken) return { kind: "vague", small };
+  if (broken) return { kind: "bug", small };
   if (TASTE.test(t)) return { kind: "taste", small };
   if (ASKS.test(t)) return { kind: "question", small };
   if (ITERATION.test(t)) return { kind: "iteration", small };
@@ -67,16 +79,17 @@ function triage(data: Data): FakeAnswer {
 
 function dispatcher(data: Data): FakeAnswer {
   const request = obj(data.request);
-  const text = String(request.text ?? "").slice(0, 600);
-  const first = (text.split(/\n/).find((line) => line.trim() && !/^(页面|Page)\s*[:：]/.test(line)) ?? "").slice(0, 70);
-  return {
-    json: {
-      title: first || "Fix the reported problem",
-      brief: `Request ${data.hz} (${data.kind}) for ${data.projectId}, from ${request.sender}:\n${text}\n\nMake one focused change that resolves it. Add or update a test that shows it is fixed.`,
-      doneWhen: ["The described problem no longer happens", "A test covers the change", "lint, typecheck and tests pass"],
-    },
-    handoff: { agent: "fixer", reason: `brief ready for ${data.hz}` },
+  const projectId = String(data.projectId ?? "other");
+  const given = obj(data.product);
+  const product: ProductRef = {
+    id: projectId,
+    zh: String(given.zh ?? projectId),
+    en: String(given.en ?? projectId),
+    url: typeof given.url === "string" ? given.url : null,
+    folder: typeof given.folder === "string" ? given.folder : typeof data.folder === "string" ? data.folder : null,
   };
+  const fields = ruleBriefFields({ hz: String(data.hz ?? ""), kind: String(data.kind ?? "bug"), product, sender: String(request.sender ?? "?"), text: String(request.text ?? "") });
+  return { json: { ...fields }, handoff: { agent: "fixer", reason: `brief ready for ${data.hz}` } };
 }
 
 function checker(data: Data): FakeAnswer {
@@ -124,8 +137,8 @@ function reporter(data: Data): FakeAnswer {
 }
 
 export function fakeAnswer(agentId: string, data: Data): FakeAnswer {
-  // "analyst-meta" and "reporter-meta" are the Meta fallbacks of the Claude agents: same answers.
-  switch (agentId.replace(/-meta$/, "")) {
+  // "<role>-meta" and "<role>-qwen" are the fallback hops of an agent: same answers.
+  switch (agentId.replace(/-(meta|qwen)$/, "")) {
     case "triage":
       return triage(data);
     case "dispatcher":

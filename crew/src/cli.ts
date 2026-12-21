@@ -76,7 +76,7 @@ async function night(flags: Flags): Promise<void> {
   if (flags.budget !== null) config.budgetUsd = flags.budget;
   const hours = flags.hours ?? config.hours;
   const { requests, state, note } = await stores(config, flags);
-  const mode = [flags.dryRun ? "dry run (fake model, pretend tools)" : flags.fakeModel ? "fake model, real tools" : `Meta ${config.metaModel}; analyst ${config.analystModel}, reporter ${config.reporterModel}${config.anthropicApiKey ? "" : " (no ANTHROPIC_API_KEY: Meta)"}`, note].join("; ");
+  const mode = [flags.dryRun ? "dry run (fake model, pretend tools)" : flags.fakeModel ? "fake model, real tools" : `Claude (triage ${config.triageModel}, dispatcher ${config.dispatcherModel}, checker ${config.checkerModel}, analyst ${config.analystModel}, reporter ${config.reporterModel})${config.anthropicApiKey ? "" : " off: no ANTHROPIC_API_KEY"} → Qwen ${config.qwenModel}${config.qwenApiKey ? "" : " off: no DASHSCOPE_API_KEY"} → Meta ${config.metaModel} → rules`, note].join("; ");
   const open = await state.openRun();
   const nightDate = (open?.night ?? new Date().toISOString().slice(0, 10)) + (flags.dryRun ? "-dry" : "");
   const log = fileLog(config.logsDir, nightDate);

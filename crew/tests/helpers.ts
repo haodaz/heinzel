@@ -1,3 +1,4 @@
+import type { ModelProvider } from "@future-agi/omega-core";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,7 +30,16 @@ export function openNight(
     onCheckpoint,
     seed = SAMPLE_REQUESTS,
     claudeCreate,
-  }: { tools?: FakeTools; onCheckpoint?: (point: Checkpoint, step: StepRow) => void; seed?: CrewRequest[]; claudeCreate?: ClaudeCreate } = {},
+    metaProvider,
+    qwenFetch,
+  }: {
+    tools?: FakeTools;
+    onCheckpoint?: (point: Checkpoint, step: StepRow) => void;
+    seed?: CrewRequest[];
+    claudeCreate?: ClaudeCreate;
+    metaProvider?: ModelProvider;
+    qwenFetch?: typeof fetch;
+  } = {},
 ) {
   const requests = new FileRequestSource(join(config.stateDir, "requests.json"), seed);
   const state = new FileStateStore(join(config.stateDir, "crew-state.json"));
@@ -41,7 +51,14 @@ export function openNight(
     tools,
     log,
     mode: "test",
-    makeModel: (spent) => createCrewModel(config, { fake: true, spentSoFarUsd: spent, ...(claudeCreate ? { claudeCreate } : {}) }),
+    makeModel: (spent) =>
+      createCrewModel(config, {
+        fake: true,
+        spentSoFarUsd: spent,
+        ...(claudeCreate ? { claudeCreate } : {}),
+        ...(metaProvider ? { metaProvider } : {}),
+        ...(qwenFetch ? { qwenFetch } : {}),
+      }),
     ...(onCheckpoint ? { onCheckpoint } : {}),
   });
   return { night, requests, state, log, tools };
