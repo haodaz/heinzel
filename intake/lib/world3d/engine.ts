@@ -11,7 +11,17 @@ import type { IntakeRequest } from "../types";
 import { meshVoxelGrid } from "../voxel/VoxelMesher";
 import { createVoxelHandle, type VoxelHandle } from "../voxel/VoxelMaterial";
 import type { VoxelBuilder } from "../voxel/VoxelBuilder";
-import { clampZoom, frameRoom, type Frame, type ViewBounds } from "../world/camera";
+import {
+  clampZoom,
+  fitZoom,
+  frameWorld,
+  maxZoom,
+  pixelsPerUnitFor,
+  type CameraView,
+  type Frame,
+  type ViewBounds,
+} from "../world/camera";
+import { scatterSnow } from "../world/snow";
 import type { TalkTarget } from "../world/dialogue";
 import { buildGrid, findPath, slide, type WalkGrid } from "../world/grid";
 import {
@@ -60,7 +70,9 @@ const CREW_SPEED = 2.8;
 const FLOOR = 1 / 16;
 const PROMPT_HEIGHT = 1.25;
 /** Characters are small next to the room: about 0.9 units, roughly one desk high. */
-const CHAR_SCALE = 0.5;
+const CHAR_SCALE = 0.56;
+/** The visible height of a standing character (the figure fills about three quarters of its 104 px frame). */
+const CHARACTER_HEIGHT = (104 / 55) * CHAR_SCALE * 0.75;
 /** The plinth the building stands on, above the street. */
 const PLINTH = 0.3;
 /** How far back the fixed camera stands (an orthographic view: only the clipping planes depend on it). */
@@ -175,7 +187,13 @@ export class Workshop {
   private ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
   private stationCounts: Partial<Record<StationId, number>> = {};
   private readonly keys = new Set<string>();
-  private roomView: ViewBounds = { minX: -1, maxX: 1, minY: -1, maxY: 1 };
+  private view: CameraView = {
+    world: { minX: -1, maxX: 1, minY: -1, maxY: 1 },
+    hall: { minX: -1, maxX: 1, minY: -1, maxY: 1 },
+    size: { w: 1, h: 1 },
+    pixelsPerUnit: 40,
+  };
+  private buildingView: ViewBounds = { minX: -1, maxX: 1, minY: -1, maxY: 1 };
   private frame: Frame = { cx: 0, cy: 0, hw: 1, hh: 1 };
   private readonly size = { w: 1, h: 1 };
   private visitor!: Actor;
@@ -438,21 +456,25 @@ export class Workshop {
     const count = this.options.mobile ? 150 : 500;
     const points = this.particleCloud(count, 0xffffff, 2.2, 0.75);
     const rand = P.seeded(31);
-    const base = new Float32Array(count * 3);
-    const speed = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      base[i * 3] = TOWN.x0 + 10 + rand() * (TOWN.x1 - TOWN.x0 - 20);
-      base[i * 3 + 1] = rand() * 9;
-      base[i * 3 + 2] = TOWN.z0 + 8 + rand() * (TOWN.z1 - TOWN.z0 - 12);
-      speed[i] = 0.4 + rand() * 0.5;
-    }
+    // only outside the building, and never drawn over it (the fall is checked along the view direction)
+    const footprints = BUILDING_ROOMS.filter((room) => room.open).map((room) => room.footprint);
+    const slant = { toward: { x: Math.sin(YAW), z: Math.cos(YAW) }, slope: Math.tan(PITCH) };
+    const area = { x0: TOWN.x0 + 10, z0: TOWN.z0 + 8, x1: TOWN.x1 - 10, z1: TOWN.z1 - 4 };
+    const flakes = scatterSnow(count, area, footprints, 0.6, slant, rand);
+    const speed = flakes.map(() => 0.4 + rand() * 0.5);
+    const phase = flakes.map(() => rand());
     this.particles.push({
       points,
       step: (positions, _dt, t) => {
         for (let i = 0; i < count; i++) {
-          positions[i * 3] = base[i * 3] + Math.sin(t * 0.6 + i) * 0.4;
-          positions[i * 3 + 1] = 9 - ((9 - base[i * 3 + 1] + t * speed[i]) % 9.3);
-          positions[i * 3 + 2] = base[i * 3 + 2] + Math.cos(t * 0.4 + i * 0.7) * 0.3;
+          const flake = flakes[i];
+          if (!flake) {
+            positions[i * 3 + 1] = -50; // unused points hide under the ground
+            continue;
+          }
+          positions[i * 3] = flake.x + Math.sin(t * 0.6 + i) * 0.15;
+          positions[i * 3 + 1] = flake.top * (1 - ((phase[i] + (t * speed[i]) / flake.top) % 1));
+          positions[i * 3 + 2] = flake.z + Math.cos(t * 0.4 + i * 0.7) * 0.1;
         }
       },
     });
@@ -546,7 +568,7 @@ export class Workshop {
 
   /** Gold sparkle motes drifting slowly through the whole room. */
   private motes(): void {
-    const count = this.options.mobile ? 30 : 60;
+    const count = this.options.mobile ? 20 : 40;
     const points = this.particleCloud(count, 0xffe7a0, 2.5, 0.85);
     const base = new Float32Array(count * 3);
     const rand = P.seeded(17);
@@ -897,7 +919,7 @@ export class Workshop {
 
   /** Zooms the camera by a factor (below 1 closer, above 1 wider). */
   zoomBy(factor: number): void {
-    this.zoom = clampZoom(this.zoom * factor);
+    this.zoom = clampZoom(this.zoom * factor, maxZoom(this.view));
   }
 
   /** Back to the default zoom, centred on the visitor. */
@@ -1023,24 +1045,55 @@ export class Workshop {
     this.camera.position.copy(target).addScaledVector(this.cameraOffset(), CAMERA_DISTANCE);
     this.camera.lookAt(target);
     this.camera.updateMatrixWorld();
-    const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
-    for (const [x, y, z] of WORLD_OUTLINE) {
-      const q = new THREE.Vector3(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
-      bounds.minX = Math.min(bounds.minX, q.x);
-      bounds.maxX = Math.max(bounds.maxX, q.x);
-      bounds.minY = Math.min(bounds.minY, q.y);
-      bounds.maxY = Math.max(bounds.maxY, q.y);
-    }
-    this.roomView = bounds;
+    const project = (points: readonly (readonly [number, number, number])[]): ViewBounds => {
+      const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+      for (const [x, y, z] of points) {
+        const q = new THREE.Vector3(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
+        bounds.minX = Math.min(bounds.minX, q.x);
+        bounds.maxX = Math.max(bounds.maxX, q.x);
+        bounds.minY = Math.min(bounds.minY, q.y);
+        bounds.maxY = Math.max(bounds.maxY, q.y);
+      }
+      return bounds;
+    };
+    const box = (b: { x0: number; z0: number; x1: number; z1: number }): [number, number, number][] => [
+      [b.x0, 0, b.z0],
+      [b.x1, 0, b.z0],
+      [b.x0, 0, b.z1],
+      [b.x1, 0, b.z1],
+      [b.x0, ROOM.wallHeight, b.z0],
+      [b.x1, ROOM.wallHeight, b.z0],
+    ];
+    this.view = {
+      world: project(WORLD_OUTLINE),
+      hall: project(box(ROOM.main)),
+      size: { w, h },
+      pixelsPerUnit: pixelsPerUnitFor(w, CHARACTER_HEIGHT * Math.cos(PITCH)),
+    };
+    this.buildingView = project(box(ROOM.bounds));
+    this.zoom = clampZoom(this.zoom, maxZoom(this.view));
     this.aim(true);
   };
 
-  /** Frames the whole room; on narrow canvases follows the visitor gently, never past the room's edges. */
+  /**
+   * At the default zoom a character is about 44 px tall (34 on phones) and the camera follows the visitor gently,
+   * leaning toward the hall's middle; zooming out shows the street. The dashboard preview fits the whole building.
+   */
   private aim(snap: boolean): void {
-    const focus = new THREE.Vector3(this.visitorPos.x, 0.9, this.visitorPos.z).applyMatrix4(
-      this.camera.matrixWorldInverse,
-    );
-    const want = frameRoom(this.roomView, this.size.w / this.size.h, focus, this.preview ? 1 : this.zoom);
+    let want: Frame;
+    if (this.preview) {
+      const b = this.buildingView;
+      const centre = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+      want = frameWorld({ ...this.view, hall: b }, centre, fitZoom(this.view, b));
+    } else {
+      const visitor = new THREE.Vector3(this.visitorPos.x, 0.5, this.visitorPos.z).applyMatrix4(
+        this.camera.matrixWorldInverse,
+      );
+      const hall = this.view.hall;
+      const mid = { x: (hall.minX + hall.maxX) / 2, y: (hall.minY + hall.maxY) / 2 };
+      const focus = { x: mid.x + (visitor.x - mid.x) * 0.7, y: mid.y + (visitor.y - mid.y) * 0.7 };
+      want = frameWorld(this.view, focus, this.zoom);
+    }
     if (snap || this.options.reducedMotion) {
       this.frame = want;
     } else {

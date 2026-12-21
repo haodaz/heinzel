@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bannerLine, crewSummary, feedItems, myRequests } from "@/lib/dashboard";
+import { bannerLine, crewSummary, feedItems, myRequests, parseView, viewHref } from "@/lib/dashboard";
 import { dictionary, type MessageKey } from "@/lib/i18n/dictionary";
 import type { IntakeRequest, RequestStatus } from "@/lib/types";
 
@@ -24,6 +24,24 @@ function request(
     ...extra,
   };
 }
+
+describe("view in the address", () => {
+  it("opens the dashboard only for view=dashboard", () => {
+    expect(parseView("dashboard")).toBe("dashboard");
+    expect(parseView(["dashboard", "world"])).toBe("dashboard");
+    expect(parseView("world")).toBe("world");
+    expect(parseView("nonsense")).toBe("world");
+    expect(parseView(undefined)).toBe("world");
+  });
+
+  it("writes the view into the address and keeps the other parameters", () => {
+    expect(viewHref("/inbox?from=https%3A%2F%2Fdemo.aiyeban.com%2F", "dashboard")).toBe(
+      "/inbox?from=https%3A%2F%2Fdemo.aiyeban.com%2F&view=dashboard",
+    );
+    expect(viewHref("/inbox?view=dashboard&edit=1", "world")).toBe("/inbox?edit=1");
+    expect(viewHref("https://www.aiyeban.com/inbox", "world")).toBe("/inbox");
+  });
+});
 
 describe("banner line over the world", () => {
   it("puts requests waiting for the Product Creator first, with the list as the action", () => {

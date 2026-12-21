@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { useLanguage } from "./LanguageProvider";
 import { useCreatorAwake } from "./useCreatorAwake";
@@ -12,10 +12,15 @@ interface AppHeaderProps {
   chips?: ReactNode;
 }
 
-/** The thin dark top bar: logo, view tabs, the Product Creator's status, chips and the language switch. */
+/**
+ * The thin dark top bar: logo, view tabs, the Product Creator's status, chips and the language switch. On phones it
+ * stays one row: the status, chips and language fold into a "⋯" menu (the same elements, shown as a drop-down).
+ */
 export function AppHeader({ nav, chips }: Readonly<AppHeaderProps>) {
   const { t } = useLanguage();
   const awake = useCreatorAwake();
+  const menuId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <header className="topbar">
@@ -29,7 +34,23 @@ export function AppHeader({ nav, chips }: Readonly<AppHeaderProps>) {
         </div>
       </div>
       {nav}
-      <div className="topbar-right">
+      <button
+        type="button"
+        className="chip chip-button topbar-menu"
+        aria-label={t("menuLabel")}
+        aria-expanded={menuOpen}
+        aria-controls={menuId}
+        onClick={() => setMenuOpen((open) => !open)}
+      >
+        <span aria-hidden="true">⋯</span>
+      </button>
+      <div
+        id={menuId}
+        className={`topbar-right${menuOpen ? " is-open" : ""}`}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setMenuOpen(false);
+        }}
+      >
         <p className={`chip creator-status${awake ? " is-awake" : ""}`}>
           {t(awake ? "creatorStatusAwake" : "creatorStatusAsleep")}
         </p>

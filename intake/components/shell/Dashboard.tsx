@@ -8,10 +8,11 @@ import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
 import { STATUS_MESSAGES } from "@/lib/status";
 import type { IntakeRequest } from "@/lib/types";
 import { CREATOR_AWAKE_HOURS } from "@/lib/world/awake";
+import { portraitUrl } from "@/lib/world/manifest";
 import { useLanguage } from "../LanguageProvider";
 import { StatusBadge } from "../StatusBadge";
 import { useCreatorAwake } from "../useCreatorAwake";
-import { SpriteThumb } from "../world/SpriteThumb";
+
 
 const ELF_NAMES: Record<ElfRole, MessageKey> = {
   triage: "elfTriageName",
@@ -114,13 +115,16 @@ export function Dashboard({ requests, name, onSend, onViewReceipt }: Readonly<Da
 
       <div className="dash-col dash-right">
         <section className="panel dash-crew" aria-labelledby="dash-crew-title">
+          {/* eslint-disable-next-line @next/next/no-img-element -- painted header art, shown as is */}
+          <img className="panel-art crew-art" src="/world/art-cast.png" alt="" />
           <h2 id="dash-crew-title" className="caps">
             {t("dashCrewTitle")}
           </h2>
           <ul className="crew-list">
             {crew.map((elf) => (
               <li key={elf.role} className="crew-item">
-                <SpriteThumb id={elf.role} width={48} className="crew-sprite" />
+                {/* eslint-disable-next-line @next/next/no-img-element -- a cut-out portrait from the art manifest */}
+                <img className="crew-portrait" src={portraitUrl(elf.role)} alt="" />
                 <span className="crew-text">
                   <strong>{t(ELF_NAMES[elf.role])}</strong>
                   <span className="hint">

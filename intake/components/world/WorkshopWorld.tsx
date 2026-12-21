@@ -215,7 +215,8 @@ export function WorkshopWorld({
             </button>
           </div>
           {!touch && <p className="world-hint">{t("worldHint")}</p>}
-          {touch && ready && talking === null && <Joystick onMove={move} />}
+          {/* shown on touch screens and narrow windows (CSS hides it on wide screens with a mouse) */}
+          {ready && talking === null && <Joystick onMove={move} />}
         </>
       )}
       {preview && (

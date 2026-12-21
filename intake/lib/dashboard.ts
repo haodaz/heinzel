@@ -14,6 +14,20 @@ type Translate = (key: MessageKey) => string;
 export const VIEWS = ["world", "dashboard"] as const;
 export type View = (typeof VIEWS)[number];
 
+/** The view named in the address (`?view=dashboard`); anything else opens the world. */
+export function parseView(value: string | string[] | undefined | null): View {
+  const first = Array.isArray(value) ? value[0] : value;
+  return first === "dashboard" ? "dashboard" : "world";
+}
+
+/** The address for a view, keeping every other parameter (the world is the default and needs none). */
+export function viewHref(href: string, view: View): string {
+  const url = new URL(href, "http://localhost");
+  if (view === "world") url.searchParams.delete("view");
+  else url.searchParams.set("view", view);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 /** The tabs of the panel docked beside the world. */
 export const SIDE_TABS = ["requests", "send"] as const;
 export type SideTab = (typeof SIDE_TABS)[number];

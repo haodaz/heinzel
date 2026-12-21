@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
-import { bannerLine, type SideTab, type View } from "@/lib/dashboard";
+import { bannerLine, viewHref, type SideTab, type View } from "@/lib/dashboard";
 import { fill } from "@/lib/office/bubbles";
 import type { IntakeRequest } from "@/lib/types";
 import type { VisitorLook } from "@/lib/world/manifest";
@@ -47,9 +47,13 @@ function subscribeNever(): () => void {
 interface InboxViewProps {
   /** The demo page the request is about (already checked), if the visitor came from one. */
   source?: string | null;
+  /** The view named in the address (`?view=dashboard`). */
+  initialView?: View;
+  /** The owner's place mode for furniture (`?edit=1`). */
+  editMode?: boolean;
 }
 
-export function InboxView({ source = null }: Readonly<InboxViewProps>) {
+export function InboxView({ source = null, initialView = "world", editMode = false }: Readonly<InboxViewProps>) {
   const { t } = useLanguage();
   const { state, refreshing, reload } = useRequests();
   const { name } = useSenderName();
@@ -57,7 +61,14 @@ export function InboxView({ source = null }: Readonly<InboxViewProps>) {
   const detected = useSyncExternalStore(subscribeNever, getClientSupport, getServerSupport);
   const [failed, setFailed] = useState(false);
   const [pickingLook, setPickingLook] = useState(false);
-  const [view, setView] = useState<View>("world");
+  const [view, setViewState] = useState<View>(initialView);
+  /** Switches the view and keeps the address in step (`?view=dashboard`), without a navigation. */
+  const setView = useCallback((next: View) => {
+    setViewState(next);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(window.history.state, "", viewHref(window.location.href, next));
+    }
+  }, []);
   const [sideTab, setSideTab] = useState<SideTab>("requests");
   const [collapsed, setCollapsed] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -80,10 +91,10 @@ export function InboxView({ source = null }: Readonly<InboxViewProps>) {
     setSideTab(tab);
     setCollapsed(false);
     setSheetOpen(true);
-  }, []);
+  }, [setView]);
   const openForm = useCallback(() => openSide("send"), [openSide]);
-  const showWorld = useCallback(() => setView("world"), []);
-  const showDashboard = useCallback(() => setView("dashboard"), []);
+  const showWorld = useCallback(() => setView("world"), [setView]);
+  const showDashboard = useCallback(() => setView("dashboard"), [setView]);
   const fail = useCallback(() => setFailed(true), []);
   const changeLook = useCallback(() => setPickingLook(true), []);
   const pickLook = useCallback(

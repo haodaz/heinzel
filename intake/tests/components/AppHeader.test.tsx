@@ -39,6 +39,20 @@ describe("AppHeader", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Heinzel 夜班工坊" })).toBeTruthy();
   });
 
+  it("folds the status, name and language into one \u22ef menu for phones", () => {
+    renderHeader();
+    const menu = screen.getByRole("button", { name: "More: status, name and language" });
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    const panel = document.getElementById(menu.getAttribute("aria-controls") ?? "");
+    expect(panel?.contains(screen.getByRole("button", { name: "中文" }))).toBe(true);
+    expect(panel?.contains(screen.getByText("Product Creator (eyes closed)"))).toBe(true);
+    fireEvent.click(menu);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+    expect(panel?.classList.contains("is-open")).toBe(true);
+    fireEvent.keyDown(screen.getByRole("button", { name: "中文" }), { key: "Escape" });
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("shows her on duty during her awake hours, in both languages", () => {
     // 10:00 in New York.
     vi.setSystemTime(new Date("2026-12-21T15:00:00Z"));

@@ -165,6 +165,21 @@ describe("InboxView: dashboard view", () => {
     expect(screen.getByRole("group", { name: "Camera" })).toBeTruthy();
   });
 
+  it("opens on the dashboard from ?view=dashboard and writes the view into the address", async () => {
+    render(
+      <LanguageProvider>
+        <InboxView initialView="dashboard" />
+      </LanguageProvider>,
+    );
+    await act(async () => undefined);
+    expect(views().getByRole("button", { name: "Dashboard" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(views().getByRole("button", { name: "World" }));
+    expect(window.location.search).toBe("");
+    fireEvent.click(views().getByRole("button", { name: "Dashboard" }));
+    expect(window.location.search).toBe("?view=dashboard");
+    fireEvent.click(views().getByRole("button", { name: "World" }));
+  });
+
   it("goes back to the dashboard from the chip over the world", async () => {
     await renderInbox();
     fireEvent.click(screen.getByText("Dashboard", { selector: ".world-back" }));
