@@ -16,7 +16,7 @@ export function hintSeen(stored: string | null): boolean {
 export function helpVerbs(locale: Locale): Record<string, string> {
   return {
     verb: VERBS.talk[locale],
-    drop: VERBS.drop[locale],
+    drop: VERBS.feedback[locale],
     view: VERBS.view[locale],
     report: VERBS.readReport[locale],
     past: VERBS.past[locale],

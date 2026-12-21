@@ -35,6 +35,23 @@ export function portraitUrl(role: PortraitRole): string {
   return `${PORTRAIT_DIR}/${role}.png`;
 }
 
+/** 好大壮's portrait for her state: asleep, or working at her laptop. */
+export function creatorPortraitUrl(awake: boolean): string {
+  return `${PORTRAIT_DIR}/creator-${awake ? "working" : "asleep"}.png`;
+}
+
+/** Her own world sheets: seated at her desk typing (Idle_Work / Run_Work) and asleep under the quilt (Idle_Sleep / Run_Sleep). */
+export const CREATOR_SHEETS = { work: `${SPRITE_DIR}/creator_work`, sleep: `${SPRITE_DIR}/creator_sleep` } as const;
+
+/** The pixel creatures (Life RPG sheets with Idle_Loop / Run_Loop), see public/world/creatures/manifest.json. */
+export const CREATURE_DIR = "/world/creatures";
+export const CREATURE_SHEETS = { dragon: "dragon", fox: "fox-idle", owl: "owl", rabbit: "rabbit" } as const;
+export type CreatureSheetId = keyof typeof CREATURE_SHEETS;
+
+export function creatureSheetBase(id: CreatureSheetId): string {
+  return `${CREATURE_DIR}/${CREATURE_SHEETS[id]}`;
+}
+
 export function isVisitorLook(value: unknown): value is VisitorLook {
   return typeof value === "string" && (VISITOR_LOOKS as readonly string[]).includes(value);
 }

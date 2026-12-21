@@ -18,7 +18,7 @@ describe("the prompt's verbs", () => {
     expect(of("ARCHIVE_SHELF")).toBe("看往期");
     expect(of("PRINTING_PRESS")).toBe("看晨报");
     expect(of("INSPECTION")).toBe("看检查记录");
-    expect(of("INBOX")).toBe("投递 → 前台");
+    expect(of("INBOX")).toBe("提意见");
     expect(verbFor({ kind: "spot", id: "PRESS_DOOR" }, { creatorAwake: false })).toEqual(VERBS.knock);
     expect(verbFor({ kind: "spot", id: "BOARD" }, { creatorAwake: false, editMode: true })).toEqual(VERBS.place);
   });
@@ -43,9 +43,9 @@ describe("the help card and the first-visit hint", () => {
   });
 
   it("uses the same verbs as the prompt", () => {
-    expect(helpVerbs("zh")).toMatchObject({ drop: "投递 → 前台", view: "查看", past: "看往期", knock: "敲门" });
+    expect(helpVerbs("zh")).toMatchObject({ drop: "提意见", view: "查看", past: "看往期", knock: "敲门" });
     expect(helpVerbs("zh")).not.toHaveProperty("ring");
-    expect(helpLine("{verb}: {drop} / {report}", "en")).toBe("Talk: Drop → reception / Read the report");
+    expect(helpLine("{verb}: {drop} / {report}", "en")).toBe("Talk: Give feedback / Read the report");
   });
 });
 

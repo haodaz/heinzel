@@ -183,10 +183,10 @@ describe("InboxView: one way in, the reception elf", () => {
     expect(navigation.to).toHaveBeenCalledTimes(2);
   });
 
-  it("lets the mail slot be only a shortcut to the desk", async () => {
+  it("gives the mail slot its own job: the feedback page about Heinzel itself", async () => {
     await renderInbox();
     await act(async () => engineCalls.events?.onInteract({ kind: "spot", id: "INBOX" }));
-    expect(navigation.to).toHaveBeenCalledWith("/desk");
+    expect(navigation.to).toHaveBeenCalledWith("/feedback");
   });
 
   it("has the other elves point to the reception elf, and 好大壮's bed lead to the desk for a message", async () => {
@@ -218,7 +218,7 @@ describe("InboxView: controls help, verbs, hover cards and panels", () => {
     const card = within(screen.getByRole("region", { name: "How to get around" }));
     expect(card.getByText(/^Move: WASD/)).toBeTruthy();
     expect(card.getByText(/^Talk: walk up to someone/)).toBeTruthy();
-    expect(card.getByText(/Anything new goes to the reception elf \(mail slot: Drop → reception\)/)).toBeTruthy();
+    expect(card.getByText(/Anything about the products goes to the reception elf; mail slot, feedback on Heinzel: Give feedback/)).toBeTruthy();
     expect(card.getByText(/archive shelf: See past issues; check rack: See the check log/)).toBeTruthy();
     expect(card.getByText(/^Zoom: mouse wheel, pinch/)).toBeTruthy();
     expect(card.getByText(/^Switch views/)).toBeTruthy();
@@ -237,7 +237,7 @@ describe("InboxView: controls help, verbs, hover cards and panels", () => {
     const near = async (target: unknown) => act(async () => engineCalls.events?.onNear(target));
     await near({ kind: "spot", id: "INBOX" });
     expect(prompt().hidden).toBe(false);
-    expect(prompt().textContent).toBe("Drop → receptionE");
+    expect(prompt().textContent).toBe("Give feedbackE");
     await near({ kind: "spot", id: "CORKBOARD" });
     expect(prompt().textContent).toBe("ViewE");
     await near({ kind: "spot", id: "PRINTING_PRESS" });
@@ -252,23 +252,22 @@ describe("InboxView: controls help, verbs, hover cards and panels", () => {
     expect(prompt().textContent).toBe("KnockE");
   });
 
-  it("opens each prop's one panel when the visitor uses it (the analysis wall included)", async () => {
+  it("opens each prop's own full page when the visitor uses it, never a modal", async () => {
     serve([request(1, "new")]);
     await renderInbox();
-    const titles: Record<string, string> = {
-      BOARD: "Project board",
-      PRINTING_PRESS: "Printing press: the morning report",
-      ARCHIVE_SHELF: "Archive shelf",
-      CORKBOARD: "Analysis wall: the old analyst's themes",
-      INSPECTION: "Inspection log",
+    const pages: Record<string, string> = {
+      INBOX: "/feedback",
+      BOARD: "/board",
+      PRINTING_PRESS: "/reports?run=latest",
+      ARCHIVE_SHELF: "/reports",
+      CORKBOARD: "/insights",
+      INSPECTION: "/checks",
     };
-    for (const feature of FEATURES.filter((f) => f.panel !== "desk")) {
+    for (const feature of FEATURES) {
       await act(async () => engineCalls.events?.onInteract({ kind: "spot", id: feature.spot }));
-      const panel = screen.getByRole("dialog", { name: titles[feature.spot] });
-      fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
-      expect(screen.queryByRole("dialog", { name: titles[feature.spot] })).toBeNull();
+      expect(navigation.to).toHaveBeenLastCalledWith(pages[feature.spot]);
+      expect(screen.queryByRole("dialog")).toBeNull();
     }
-    expect(navigation.to).not.toHaveBeenCalled();
   });
 
   it("shows a card over an NPC with portrait, name, job and what they are doing now", async () => {

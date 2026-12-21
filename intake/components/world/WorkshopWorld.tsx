@@ -7,7 +7,8 @@ import { cardsByStation } from "@/lib/office/stations";
 import type { IntakeRequest } from "@/lib/types";
 import type { LookColors } from "@/lib/world/appearance";
 import type { TalkTarget } from "@/lib/world/dialogue";
-import { featureForSpot, type FeaturePanel } from "@/lib/world/features";
+import { FEATURE_PAGES, featureForSpot } from "@/lib/world/features";
+import { navigateTo } from "@/lib/navigate";
 import { HINT_SEEN_KEY, helpLine, hintSeen } from "@/lib/world/help";
 import type { VisitorLook } from "@/lib/world/manifest";
 import { buildTalk, talkFor, type TalkChoice, type TalkContext } from "@/lib/world/talk";
@@ -18,7 +19,6 @@ import type { Workshop } from "@/lib/world3d/engine";
 import { useLanguage } from "../LanguageProvider";
 import { useCreatorAwake } from "../useCreatorAwake";
 import { Joystick } from "./Joystick";
-import { FeaturePanels } from "./FeaturePanels";
 import { HoverCard } from "./HoverCard";
 import { PlacePanel } from "./PlacePanel";
 import { TalkView } from "./TalkView";
@@ -89,8 +89,7 @@ export function WorkshopWorld({
     latest.current = { requests, awake, onFailure, onOpenDesk, preview, look, locale };
   }, [requests, awake, onFailure, onOpenDesk, preview, look, locale]);
 
-  /** The panel a prop opened (board, press, archive, analysis wall, check rack), and the hover hint. */
-  const [panel, setPanel] = useState<Exclude<FeaturePanel, "desk"> | null>(null);
+  /** The hover hint over a person or a thing. */
   const [hover, setHover] = useState<{ target: TalkTarget; x: number; y: number } | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   // the controls hint shows once, on the first visit; afterwards the ⓘ button opens the help card
@@ -101,12 +100,11 @@ export function WorkshopWorld({
   );
 
   const arrive = useCallback((target: TalkTarget) => {
-    // the mail slot and the reception elf both lead to the desk; every other prop opens its one panel
+    // every prop opens its one full page (the mail slot: feedback on Heinzel); the reception elf opens the desk
     const feature = target.kind === "spot" ? featureForSpot(target.id) : null;
     if (feature) {
       setHover(null);
-      if (feature.panel === "desk") latest.current.onOpenDesk();
-      else setPanel(feature.panel);
+      navigateTo(FEATURE_PAGES[feature.panel]);
       return;
     }
     const next = talkFor(target);
@@ -190,8 +188,8 @@ export function WorkshopWorld({
   }, [preview, ready]);
 
   useEffect(() => {
-    engine.current?.setPaused(paused || preview || talk !== null || panel !== null);
-  }, [paused, preview, talk, panel, ready]);
+    engine.current?.setPaused(paused || preview || talk !== null);
+  }, [paused, preview, talk, ready]);
 
   const stacks = useMemo(() => cardsByStation(requests), [requests]);
   const context: TalkContext = useMemo(
@@ -224,9 +222,9 @@ export function WorkshopWorld({
         onOpenMine();
         break;
       case "panel":
-        // "看分析墙", "看晨报", …: the conversation hands over to the panel
+        // "看分析墙", "看晨报", …: the conversation hands over to the page
         close();
-        setPanel(action.panel);
+        navigateTo(FEATURE_PAGES[action.panel]);
         break;
       default:
         close();
@@ -326,19 +324,7 @@ export function WorkshopWorld({
         </>
       )}
       {hud && editMode && <PlacePanel engine={engine} ready={ready} />}
-      {hud && hover && talk === null && panel === null && <HoverCard hover={hover} context={context} />}
-      {hud && panel && (
-        <FeaturePanels
-          panel={panel}
-          requests={requests}
-          onClose={() => setPanel(null)}
-          onViewReceipt={onViewReceipt}
-          onOpenDesk={() => {
-            setPanel(null);
-            onOpenDesk();
-          }}
-        />
-      )}
+      {hud && hover && talk === null && <HoverCard hover={hover} context={context} />}
       {hud && node && talk && (
         <TalkView key={`${talk.npc}:${node.node}`} talk={node} inputOpen={false} nextLabel={t("talkNext")} onChoose={choose} onClose={close} />
       )}

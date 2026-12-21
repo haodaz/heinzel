@@ -35,8 +35,8 @@ const S = {
       en: "The checker goes over every change with SonarQube and Tirion. The old analyst at the analysis wall turns feedback into insights. The reporter writes the night's progress into the morning report.",
     },
     {
-      zh: "工坊里每件家具只做一件事：项目看板看每件需求走到哪一步，分析墙看反馈主题，印刷机看晨报，档案架看往期，检查架看检查记录。前门的信槽是来我这里的捷径。",
-      en: "Each thing in the workshop does one job: the project board shows how far every request has got, the analysis wall the feedback themes, the printing press the morning report, the archive shelf past issues, the check rack the check log. The mail slot by the door is a shortcut to me.",
+      zh: "工坊里每件家具只做一件事：项目看板看每件需求走到哪一步，分析墙看反馈主题，印刷机看晨报，档案架看往期，检查架看检查记录。前门的意见箱只收对 Heinzel 本身的意见；产品的事和给好大壮的留言，跟我说就好。",
+      en: "Each thing in the workshop does one job: the project board shows how far every request has got, the analysis wall the feedback themes, the printing press the morning report, the archive shelf past issues, the check rack the check log. The feedback box by the door takes feedback on Heinzel itself; anything about the products, or a message for Hao Dazhuang, tell me.",
     },
   ],
 };

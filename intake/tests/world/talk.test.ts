@@ -82,7 +82,7 @@ describe("NPC conversations", () => {
     // the furniture tour names each prop's one job; the bell is gone and the mail slot is a shortcut to her
     const tour = buildTalk({ npc: "reception", node: "what" }, ctx("zh")).lines.join("");
     expect(tour).not.toContain("铃");
-    expect(tour).toContain("信槽是来我这里的捷径");
+    expect(tour).toContain("意见箱只收对 Heinzel 本身的意见");
   });
 
   it("has every other elf say its job and what it is doing now, and point to the reception elf for new things", () => {

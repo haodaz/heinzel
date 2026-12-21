@@ -1,19 +1,28 @@
-// The things in the workshop that do something: walking up and pressing E, or clicking them, opens what they are
-// for. One clear way in: anything new (a request, a message for 好大壮, a progress question) goes to the reception
-// elf, who opens the request desk (/desk); the mail slot is only a labelled shortcut to her. Every other prop does
-// exactly one distinct thing, says it in its hover hint and uses the verb that fits (查看, 看晨报, 看往期, 看检查记录).
-// Their spots (where they stand, where the visitor stands, their click box) are hotspots of the hall
-// (lib/world/rooms/hall.ts).
+// The things in the workshop that do something: walking up and pressing E, or clicking them, opens their full page.
+// One clear way in for anything about the products: the reception elf, who opens the request desk (/desk). The mail
+// slot has its own distinct job: feedback on Heinzel itself (/feedback). Every other prop does exactly one thing,
+// says it in its hover hint and uses the verb that fits (查看, 看晨报, 看往期, 看检查记录). Their spots (where they
+// stand, where the visitor stands, their click box) are hotspots of the hall (lib/world/rooms/hall.ts).
 
 import type { HotspotId } from "./layout";
 import { MAIL_SLOT } from "./rooms/hall";
 
-/** What a feature opens: the request desk (a page), or a panel over the room. */
-export const FEATURE_PANELS = ["desk", "board", "report", "archive", "themes", "checks"] as const;
+/** What a feature opens: one full page each. */
+export const FEATURE_PANELS = ["feedback", "board", "report", "archive", "themes", "checks"] as const;
 export type FeaturePanel = (typeof FEATURE_PANELS)[number];
 
+/** The page each feature opens. */
+export const FEATURE_PAGES: Readonly<Record<FeaturePanel, string>> = {
+  feedback: "/feedback",
+  board: "/board",
+  report: "/reports?run=latest",
+  archive: "/reports",
+  themes: "/insights",
+  checks: "/checks",
+};
+
 /** The verbs a feature can show (lib/world/verbs.ts has the words). */
-export type FeatureVerb = "drop" | "view" | "readReport" | "past" | "checkLog";
+export type FeatureVerb = "feedback" | "view" | "readReport" | "past" | "checkLog";
 
 export interface Feature {
   spot: HotspotId;
@@ -29,14 +38,14 @@ export interface Feature {
 export const FEATURES: readonly Feature[] = [
   {
     spot: "INBOX",
-    panel: "desk",
+    panel: "feedback",
     icon: "✉",
-    label: { zh: "投递 → 前台", en: "Drop → reception" },
+    label: { zh: "意见箱 · 给 Heinzel 提意见", en: "Feedback on Heinzel" },
     hint: {
-      zh: "投递 → 前台：去前台精灵那里的捷径。需求、给好大壮的留言、问进度，都在前台说。",
-      en: "Drop → reception: a shortcut to the reception elf. Requests, messages for Hao Dazhuang and progress questions all go to her.",
+      zh: "提意见：对 Heinzel 这个工坊本身有什么想法，投进意见箱。产品的需求和给好大壮的留言，请找前台精灵。",
+      en: "Give feedback: anything about Heinzel itself, this workshop, goes in the box. Requests about the products and messages for Hao Dazhuang go to the reception elf.",
     },
-    verb: "drop",
+    verb: "feedback",
     labelAt: { x: MAIL_SLOT.x, y: MAIL_SLOT.y + 0.55, z: 8.2 },
   },
   {

@@ -13,7 +13,7 @@ export interface Verb {
 export const VERBS = {
   talk: { zh: "交谈", en: "Talk" },
   view: { zh: "查看", en: "View" },
-  drop: { zh: "投递 → 前台", en: "Drop → reception" },
+  feedback: { zh: "提意见", en: "Give feedback" },
   readReport: { zh: "看晨报", en: "Read the report" },
   past: { zh: "看往期", en: "See past issues" },
   checkLog: { zh: "看检查记录", en: "See the check log" },

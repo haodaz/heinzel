@@ -7,15 +7,17 @@ import { cardsByStation, type ElfRole } from "@/lib/office/stations";
 import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
 import { STATUS_MESSAGES } from "@/lib/status";
 import type { IntakeRequest } from "@/lib/types";
+import { statusTone } from "@/lib/ui/statusTone";
 import { CREATOR_AWAKE_HOURS } from "@/lib/world/awake";
-import { portraitUrl } from "@/lib/world/manifest";
+import { boardColumns } from "@/lib/world/board";
+import { creatorPortraitUrl, portraitUrl } from "@/lib/world/manifest";
 import { cardLabel, textWithoutNotes } from "@/lib/requestProject";
 import { EmptyState } from "../EmptyState";
 import { useLanguage } from "../LanguageProvider";
+import { useReports } from "../pages/ReportsView";
 import { ProjectTag } from "../ProjectTag";
-import { StatusBadge } from "../StatusBadge";
+import { CtaButton, Panel, SceneCard, SceneStrip, StatusDot } from "../ui/kit";
 import { useCreatorAwake } from "../useCreatorAwake";
-
 
 const ELF_NAMES: Record<ElfRole, MessageKey> = {
   triage: "elfTriageName",
@@ -42,14 +44,52 @@ interface DashboardProps {
   onExpand: () => void;
 }
 
+/** The board preview: a count per column, the newest cards, and the way to the full board page. */
+function BoardPreview({ requests }: Readonly<{ requests: readonly IntakeRequest[] }>) {
+  const { t, locale } = useLanguage();
+  const columns = boardColumns(requests, null).filter(({ column }) => column.id !== "messages");
+  const newest = [...requests].sort((a, b) => b.requestNumber - a.requestNumber).slice(0, 3);
+  return (
+    <Panel icon="board" title={t("dashBoardTitle")} collapsible actions={<a href="/board">{t("boardOpen")} ›</a>}>
+      <ul className="board-preview-counts">
+        {columns.map(({ column, cards }) => (
+          <li key={column.id} className={cards.length > 0 ? "is-busy" : undefined}>
+            <strong>{cards.length}</strong>
+            <span>{column.label[locale]}</span>
+          </li>
+        ))}
+      </ul>
+      {newest.length > 0 && (
+        <ul className="mp-list">
+          {newest.map((request) => (
+            <li key={request.id}>
+              <a className="mp-card board-preview-card" href={`/board?card=${formatRequestNumber(request.requestNumber)}`}>
+                <span className="mp-chip mp-chip-gold">{formatRequestNumber(request.requestNumber)}</span>
+                <span className="mp-card-title">{textWithoutNotes(request.text).split("\n")[0]}</span>
+                <StatusDot tone={statusTone(request.status)} label={t(STATUS_MESSAGES[request.status])} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <CtaButton href="/board" small wide>
+        {t("boardOpen")}
+      </CtaButton>
+    </Panel>
+  );
+}
+
 /**
- * The dashboard view, after Merry Shipmas: the world stays full-bleed at the world view's zoom and the panels dock
- * over its edges. Left: the next step, the Product Creator and the morning report. Right: the night crew and the
- * visitor's own requests. Bottom: the workshop feed. "进入工坊" (or a click on the world) hides them.
+ * The dashboard view, after Merry Shipmas: the world stays full-bleed and framed panels dock over its edges. Left: the
+ * hero with the big orange button, 好大壮 (her asleep / working portrait), the morning report and scene cards to the
+ * full pages. Bottom: the workshop feed. Right: the board preview, the night crew and the visitor's own requests.
+ * "进入工坊" (or a click on the world) hides them.
  */
 export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt, onExpand }: Readonly<DashboardProps>) {
   const { t, locale } = useLanguage();
   const awake = useCreatorAwake();
+  const reports = useReports();
+  const latest = reports?.[0] ?? null;
   const waiting = cardsByStation(requests).creator;
   const mine = myRequests(requests, name, userId);
   const feed = feedItems(requests);
@@ -64,49 +104,57 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
   return (
     <div className="dash-overlay">
       <div className="dash-col dash-left">
-        <section className="panel dash-hero" aria-labelledby="dash-hero-title">
-          <p className="caps">{t("dashHeroLabel")}</p>
-          <h2 id="dash-hero-title" className="dash-hero-title">
-            {t("dashHeroTitle")}
-          </h2>
-          <p className="dash-hero-text">{t("dashHeroText")}</p>
-          <button type="button" className="button button-cta button-wide" onClick={onSend}>
-            {t("dashHeroCta")}
-          </button>
+        <section className="mp-panel dash-hero" aria-labelledby="dash-hero-title">
+          <SceneStrip scene="workshop" className="dash-hero-strip">
+            <p className="caps">{t("dashHeroLabel")}</p>
+            <h2 id="dash-hero-title" className="dash-hero-title">
+              {t("dashHeroTitle")}
+            </h2>
+            <p className="dash-hero-text">{t("dashHeroText")}</p>
+            <CtaButton wide onClick={onSend}>
+              {t("dashHeroCta")}
+            </CtaButton>
+          </SceneStrip>
         </section>
-        <section className="panel dash-creator" aria-labelledby="dash-creator-title">
-          <h2 id="dash-creator-title" className="caps">
-            {t("creatorName")}
-          </h2>
-          <p className={`dash-creator-status${awake ? " is-awake" : ""}`}>
-            {t(awake ? "creatorStatusAwake" : "creatorStatusAsleep")}
-          </p>
-          <p className="hint">
-            {fill(t("dashCreatorHours"), { start: clock(hours.start), end: clock(hours.end), zone: hours.timeZone })}
-          </p>
-          {waiting.length === 0 ? (
-            <EmptyState art="creator" line={t("dashCreatorNone")} compact />
+        <Panel icon="star" title={t("creatorName")} collapsible className="dash-creator">
+          <div className="dash-creator-row">
+            {/* eslint-disable-next-line @next/next/no-img-element -- her asleep / working portrait */}
+            <img className="dash-creator-portrait" src={creatorPortraitUrl(awake)} alt="" />
+            <div>
+              <StatusDot tone={awake ? "done" : "info"} label={t(awake ? "dashCreatorAwake" : "dashCreatorAsleep")} />
+              <p className="hint">{fill(t("dashCreatorHours"), { start: clock(hours.start), end: clock(hours.end), zone: hours.timeZone })}</p>
+              {waiting.length > 0 && (
+                <p>
+                  {fill(t("dashCreatorWaiting"), {
+                    count: waiting.length,
+                    numbers: waiting.map((request) => formatRequestNumber(request.requestNumber)).join(", "),
+                  })}
+                </p>
+              )}
+            </div>
+          </div>
+          {waiting.length === 0 && <p className="hint">{t("dashCreatorNone")}</p>}
+        </Panel>
+        <Panel icon="quill" title={t("dashReportTitle")} collapsible actions={<a href="/reports">{t("dashAllReports")} ›</a>}>
+          {latest ? (
+            <a className="mp-card board-preview-card" href={`/reports?run=${encodeURIComponent(latest.runId)}`}>
+              <span className="mp-chip">{latest.night}</span>
+              <span className="mp-card-title">{latest.headline?.[locale] ?? fill(t("reportCountLine"), { count: latest.details.length })}</span>
+              <StatusDot tone="done" label={fill(t("reportDoneCount"), { count: latest.summary.done })} />
+            </a>
           ) : (
-            <p>
-              {fill(t("dashCreatorWaiting"), {
-                count: waiting.length,
-                numbers: waiting.map((request) => formatRequestNumber(request.requestNumber)).join(", "),
-              })}
-            </p>
+            <EmptyState art="reporter" line={t("dashReportEmpty")} compact />
           )}
-        </section>
-        <section className="panel dash-report" aria-labelledby="dash-report-title">
-          <h2 id="dash-report-title" className="caps">
-            {t("dashReportTitle")}
-          </h2>
-          <EmptyState art="reporter" line={t("dashReportEmpty")} compact />
-        </section>
+        </Panel>
+        <div className="mp-scene-grid dash-scenes">
+          <SceneCard scene="board" icon="board" label={t("pageBoard")} href="/board" />
+          <SceneCard scene="dragon" icon="chart" label={t("pageInsights")} href="/insights" />
+          <SceneCard scene="report" icon="quill" label={t("pageReports")} href="/reports" />
+          <SceneCard scene="inspection" icon="magnifier" label={t("pageChecks")} href="/checks" />
+        </div>
       </div>
 
-      <section className="panel dash-feed" aria-labelledby="dash-feed-title">
-        <h2 id="dash-feed-title" className="caps">
-          {t("dashFeedTitle")}
-        </h2>
+      <Panel icon="sparkle" title={t("dashFeedTitle")} lights className="dash-feed">
         {feed.length === 0 ? (
           <EmptyState art="fixer" line={t("dashFeedEmpty")} action={toDesk} compact />
         ) : (
@@ -128,15 +176,13 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
             })}
           </ul>
         )}
-      </section>
+      </Panel>
 
       <div className="dash-col dash-right">
-        <section className="panel dash-crew" aria-labelledby="dash-crew-title">
+        <BoardPreview requests={requests} />
+        <Panel icon="person" title={t("dashCrewTitle")} collapsible className="dash-crew">
           {/* eslint-disable-next-line @next/next/no-img-element -- painted header art, shown as is */}
           <img className="panel-art crew-art" src="/world/art-cast.png" alt="" />
-          <h2 id="dash-crew-title" className="caps">
-            {t("dashCrewTitle")}
-          </h2>
           <ul className="crew-list">
             {crew.map((elf) => (
               <li key={elf.role} className="crew-item">
@@ -145,33 +191,26 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
                 <span className="crew-text">
                   <strong>{t(ELF_NAMES[elf.role])}</strong>
                   <span className="hint">
-                    {elf.holding === null
-                      ? t("dashCrewIdle")
-                      : fill(t("dashCrewHolding"), { number: cardLabel(elf.holding, locale) })}
+                    {elf.holding === null ? t("dashCrewIdle") : fill(t("dashCrewHolding"), { number: cardLabel(elf.holding, locale) })}
                   </span>
                 </span>
                 <span className={`count${elf.count > 0 ? " is-busy" : ""}`}>{elf.count}</span>
               </li>
             ))}
           </ul>
-        </section>
-        <section className="panel dash-mine" aria-labelledby="dash-mine-title">
-          <h2 id="dash-mine-title" className="caps">
-            {t("dashMineTitle")}
-          </h2>
+        </Panel>
+        <Panel icon="scroll" title={t("dashMineTitle")} collapsible className="dash-mine">
           {name === null && <EmptyState art="visitor_1" line={t("dashMineNoName")} action={toDesk} compact />}
-          {name !== null && mine.length === 0 && (
-            <EmptyState art="visitor_2" line={fill(t("dashMineEmpty"), { name })} action={toDesk} compact />
-          )}
+          {name !== null && mine.length === 0 && <EmptyState art="visitor_2" line={fill(t("dashMineEmpty"), { name })} action={toDesk} compact />}
           {mine.length > 0 && (
-            <ul className="mine-list">
-              {mine.map((request) => (
-                <li key={request.id} className="mine-item">
-                  <span className="request-number">{formatRequestNumber(request.requestNumber)}</span>
-                  <StatusBadge status={request.status} />
-                  <span className="mine-text">
+            <ul className="mp-list">
+              {mine.slice(0, 5).map((request) => (
+                <li key={request.id} className="mp-card dash-mine-card">
+                  <span className="mp-chip mp-chip-gold">{formatRequestNumber(request.requestNumber)}</span>
+                  <span className="mp-card-title">
                     <ProjectTag request={request} /> {textWithoutNotes(request.text)}
                   </span>
+                  <StatusDot tone={statusTone(request.status)} label={t(STATUS_MESSAGES[request.status])} />
                   <button type="button" className="button button-small" onClick={() => onViewReceipt(request)}>
                     {t("receiptView")}
                   </button>
@@ -184,12 +223,10 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
               {t("deskSeeMine")}
             </a>
           )}
-        </section>
+        </Panel>
       </div>
       <div className="dash-expand">
-        <button type="button" className="button button-cta" onClick={onExpand}>
-          {t("worldEnter")}
-        </button>
+        <CtaButton onClick={onExpand}>{t("worldEnter")}</CtaButton>
       </div>
     </div>
   );
