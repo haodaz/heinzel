@@ -1,4 +1,4 @@
-// Settings: crew/.env.local (META_API_KEY and CREW_*), the intake's env file (Supabase), then process.env.
+// Settings: crew/.env.local (META_API_KEY and CREW_*), the intake's env file (Supabase, ANTHROPIC_API_KEY), then process.env.
 // Secrets are kept in memory only and never logged.
 
 import { existsSync, readFileSync } from "node:fs";
@@ -34,6 +34,18 @@ export interface Config {
   metaModel: string;
   priceInputPerM: number;
   priceOutputPerM: number;
+  /** Claude API key for the analyst and the reporter (process env, crew/.env.local, then the intake env file). */
+  anthropicApiKey: string | null;
+  analystModel: string;
+  reporterModel: string;
+  /** USD per million tokens for Claude in the spend budget (assumed defaults: check the Anthropic console). */
+  claudePriceInputPerM: number;
+  claudePriceOutputPerM: number;
+  /** Timeout of one Claude API request (the SDK retries twice on top). */
+  claudeTimeoutMs: number;
+  /** True while the prices are the built-in assumptions (the env does not set them): the report says so. */
+  metaPricesAssumed: boolean;
+  claudePricesAssumed: boolean;
   budgetUsd: number;
   hours: number;
   pollMinutes: number;
@@ -76,6 +88,16 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     metaModel: pick("META_MODEL") || "muse-ember-1.0",
     priceInputPerM: num(pick("META_PRICE_INPUT_PER_M"), 3),
     priceOutputPerM: num(pick("META_PRICE_OUTPUT_PER_M"), 15),
+    // An explicit empty ANTHROPIC_API_KEY switches Claude off; unset falls through to the intake env file.
+    anthropicApiKey: (pick("ANTHROPIC_API_KEY") ?? intakeEnv.ANTHROPIC_API_KEY) || null,
+    analystModel: pick("CREW_ANALYST_MODEL") || "claude-sonnet-5-5",
+    reporterModel: pick("CREW_REPORTER_MODEL") || "claude-sonnet-5-5",
+    // ASSUMED prices (Sonnet-class list prices): set the real ones from the Anthropic console.
+    claudePriceInputPerM: num(pick("CREW_CLAUDE_PRICE_INPUT_PER_M"), 3),
+    claudePriceOutputPerM: num(pick("CREW_CLAUDE_PRICE_OUTPUT_PER_M"), 15),
+    claudeTimeoutMs: num(pick("CREW_CLAUDE_TIMEOUT_SEC"), 120) * 1000,
+    metaPricesAssumed: !pick("META_PRICE_INPUT_PER_M") || !pick("META_PRICE_OUTPUT_PER_M"),
+    claudePricesAssumed: !pick("CREW_CLAUDE_PRICE_INPUT_PER_M") || !pick("CREW_CLAUDE_PRICE_OUTPUT_PER_M"),
     budgetUsd: num(pick("CREW_BUDGET_USD"), 3),
     hours: num(pick("CREW_HOURS"), 6),
     pollMinutes: num(pick("CREW_POLL_MINUTES"), 5),

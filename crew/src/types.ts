@@ -73,6 +73,22 @@ export interface TriageResult {
   question: string | null;
 }
 
+/** One thing for 好大壮 to do this morning, written by the reporter. */
+export interface ForYou {
+  hz: string | null;
+  zh: string;
+  en: string;
+}
+
+/** Which model wrote a part of the report, and why a fallback was used. */
+export interface ModelUse {
+  /** "Claude claude-sonnet-5-5", "Meta muse-ember-1.0", "fake model" or "rules". */
+  model: string;
+  /** Set when the planned model was not used (Claude failed or is off): said in the log and the report. */
+  note: string | null;
+  claudeCostUsd: number;
+}
+
 export interface Brief {
   branch: string;
   title: string;

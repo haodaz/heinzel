@@ -10,8 +10,15 @@ Omega's `omega_handoff` tool, under one Omega hard spend budget for the night.
 | dispatcher | Meta | writes the task brief, prepares a git worktree on `heinzel/<HZ-number>-<slug>` from `origin/main` (with the main checkout's `node_modules` cloned copy-on-write) |
 | fixer | Claude Code (headless, owner's subscription) | `claude -p … --permission-mode acceptEdits --permission-prompts none`, run in the project folder, with an allowlist (read/edit, the project's npm checks, git diff/status; no commit, push, install or web). The crew then commits only that folder and pushes the branch |
 | checker | Meta + Tirion + SonarQube | runs the project's `lint`, `typecheck`, `test`; asks Tirion headless (`tirion -C <worktree> --access auto --mode ask --prompt …`) to review the diff against the brief and end with `VERDICT: PASS/FAIL`; records SonarQube's quality gate. A failed command or review can never be passed by the model. Pass → `done`; fail → back to the fixer (2 tries) → `needs_you` |
-| analyst | Meta | reads **all** requests so far: themes with counts, who asked, quotes, signals, conflicts, insights, ranked recommendations with evidence and effort |
-| reporter | Meta | the bilingual morning report: insight brief, work summary (done / needs you / failed and why / cost), one detail per request with branch, compare URL and preview |
+| analyst | Claude `claude-sonnet-5-5` (Claude API; Meta as fallback) | reads **all** requests so far and the previous brief: requests grouped by underlying need with counts, who asked and verbatim quotes, what is new since last night, conflicts, 3–5 insights, 3–5 ranked recommendations for 好大壮 with evidence, effort and risk |
+| reporter | Claude `claude-sonnet-5-5` (Claude API; Meta as fallback) | the top of the bilingual morning report: headline and "for you this morning"; the report then has the insight brief, the work summary (released live / waiting for 好大壮 / failed and why / cost) and one detail per request with links |
+
+The analyst and the reporter call Claude through the official `@anthropic-ai/sdk`, wrapped as an Omega model provider
+inside the same hard spend budget (`src/claude.ts`). If a Claude call fails (API error, timeout, budget refusal) or
+answers without usable JSON, the same agent runs again on Meta; the log and the report say which model wrote what
+and why. The analyst's needs are checked against the data: unknown request numbers are dropped, every request is
+counted once, and counts, senders and quotes come from the requests themselves. A failed Claude call keeps its
+reserved maximum in the budget (the ledger cannot know whether it was billed), so the budget is never overspent.
 
 SonarQube: branch and PR analysis is not on the free plan, so the checker records the branch's gate when it exists
 and otherwise main's gate. **Sonar on main after merge is the final gate**, and the log says so.
@@ -85,6 +92,10 @@ For the real thing, leave out `--dry-run` (and `--fresh`) once the Meta key is s
 `crew/.env.local` (git-ignored; names in `.env.example`): `META_API_KEY`, optional `META_BASE_URL`, `META_MODEL`,
 prices for the budget (`META_PRICE_INPUT_PER_M`, `META_PRICE_OUTPUT_PER_M`: assumed values, set Meta's real ones),
 `CREW_BUDGET_USD` (default 3), `CREW_HOURS`, `CREW_POLL_MINUTES`, timeouts, `CREW_PREVIEW_PATTERN`.
+Claude: `ANTHROPIC_API_KEY` (from `CREW_INTAKE_ENV` or `crew/.env.local`), `CREW_ANALYST_MODEL`, `CREW_REPORTER_MODEL`
+(default `claude-sonnet-5-5`), `CREW_CLAUDE_PRICE_INPUT_PER_M` / `CREW_CLAUDE_PRICE_OUTPUT_PER_M` (assumed defaults 3 / 15:
+check the Anthropic console; until both prices are set, the report says its cost is at assumed prices),
+`CREW_CLAUDE_TIMEOUT_SEC`. Dry runs and `--fake-model` never call Claude.
 Supabase: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are read (not copied) from `CREW_INTAKE_ENV`
 (default `/Users/aisandbox/Documents/heinzel/intake/.env.local`). Secrets are never logged.
 
