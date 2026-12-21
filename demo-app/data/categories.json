@@ -1,0 +1,44 @@
+[
+  {
+    "code": "fresh",
+    "name": {
+      "zh": "生鲜",
+      "en": "Fresh produce"
+    }
+  },
+  {
+    "code": "dairy",
+    "name": {
+      "zh": "乳制品",
+      "en": "Dairy"
+    }
+  },
+  {
+    "code": "bakery",
+    "name": {
+      "zh": "烘焙",
+      "en": "Bakery"
+    }
+  },
+  {
+    "code": "beverages",
+    "name": {
+      "zh": "饮料",
+      "en": "Beverages"
+    }
+  },
+  {
+    "code": "snacks",
+    "name": {
+      "zh": "零食",
+      "en": "Snacks"
+    }
+  },
+  {
+    "code": "household",
+    "name": {
+      "zh": "日用品",
+      "en": "Household"
+    }
+  }
+]

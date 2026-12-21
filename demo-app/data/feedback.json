@@ -1,0 +1,2562 @@
+[
+  {
+    "id": "F001",
+    "date": "2025-01-02",
+    "store": "S02",
+    "rating": 5,
+    "language": "en",
+    "text": "Short queues even at rush hour. The cashier was very kind."
+  },
+  {
+    "id": "F002",
+    "date": "2025-01-02",
+    "store": "S06",
+    "rating": 2,
+    "language": "en",
+    "text": "Milk on the shelf was close to expired. Only one checkout open and a long line."
+  },
+  {
+    "id": "F003",
+    "date": "2025-01-05",
+    "store": "S03",
+    "rating": 5,
+    "language": "en",
+    "text": "Aisles are tidy and easy to browse."
+  },
+  {
+    "id": "F004",
+    "date": "2025-01-05",
+    "store": "S04",
+    "rating": 2,
+    "language": "zh",
+    "text": "面包放了好几天，不新鲜。"
+  },
+  {
+    "id": "F005",
+    "date": "2025-01-05",
+    "store": "S05",
+    "rating": 1,
+    "language": "en",
+    "text": "The floor was dirty."
+  },
+  {
+    "id": "F006",
+    "date": "2025-01-06",
+    "store": "S07",
+    "rating": 5,
+    "language": "zh",
+    "text": "进口商品种类多，很少缺货。货架整洁，东西好找。"
+  },
+  {
+    "id": "F007",
+    "date": "2025-01-07",
+    "store": "S08",
+    "rating": 4,
+    "language": "en",
+    "text": "Bread is baked fresh every morning. Self-checkout saves a lot of time."
+  },
+  {
+    "id": "F008",
+    "date": "2025-01-10",
+    "store": "S01",
+    "rating": 4,
+    "language": "en",
+    "text": "Member prices are a real bargain."
+  },
+  {
+    "id": "F009",
+    "date": "2025-01-11",
+    "store": "S08",
+    "rating": 2,
+    "language": "zh",
+    "text": "鸡蛋经常没货。"
+  },
+  {
+    "id": "F010",
+    "date": "2025-01-12",
+    "store": "S05",
+    "rating": 2,
+    "language": "zh",
+    "text": "地面很脏，没人打扫。"
+  },
+  {
+    "id": "F011",
+    "date": "2025-01-12",
+    "store": "S06",
+    "rating": 4,
+    "language": "zh",
+    "text": "营业时间很长，下班也能来。"
+  },
+  {
+    "id": "F012",
+    "date": "2025-01-13",
+    "store": "S01",
+    "rating": 3,
+    "language": "zh",
+    "text": "货架整洁，东西好找。"
+  },
+  {
+    "id": "F013",
+    "date": "2025-01-13",
+    "store": "S02",
+    "rating": 3,
+    "language": "zh",
+    "text": "自助收银台很方便。"
+  },
+  {
+    "id": "F014",
+    "date": "2025-01-13",
+    "store": "S04",
+    "rating": 2,
+    "language": "zh",
+    "text": "面包放了好几天，不新鲜。"
+  },
+  {
+    "id": "F015",
+    "date": "2025-01-13",
+    "store": "S07",
+    "rating": 4,
+    "language": "en",
+    "text": "Open late, which suits me."
+  },
+  {
+    "id": "F016",
+    "date": "2025-01-13",
+    "store": "S08",
+    "rating": 4,
+    "language": "zh",
+    "text": "店员很热情，主动帮我找东西。"
+  },
+  {
+    "id": "F017",
+    "date": "2025-01-14",
+    "store": "S08",
+    "rating": 5,
+    "language": "zh",
+    "text": "收银员服务态度很好。"
+  },
+  {
+    "id": "F018",
+    "date": "2025-01-17",
+    "store": "S04",
+    "rating": 5,
+    "language": "en",
+    "text": "Plenty of tills open, no waiting."
+  },
+  {
+    "id": "F019",
+    "date": "2025-01-18",
+    "store": "S01",
+    "rating": 5,
+    "language": "en",
+    "text": "Rarely anything sold out, even on weekends."
+  },
+  {
+    "id": "F020",
+    "date": "2025-01-18",
+    "store": "S04",
+    "rating": 4,
+    "language": "en",
+    "text": "The staff are friendly and helpful."
+  },
+  {
+    "id": "F021",
+    "date": "2025-01-21",
+    "store": "S04",
+    "rating": 3,
+    "language": "en",
+    "text": "Please add home delivery."
+  },
+  {
+    "id": "F022",
+    "date": "2025-01-22",
+    "store": "S08",
+    "rating": 2,
+    "language": "zh",
+    "text": "促销商品一早就断货了。"
+  },
+  {
+    "id": "F023",
+    "date": "2025-01-24",
+    "store": "S07",
+    "rating": 3,
+    "language": "en",
+    "text": "Rarely anything sold out, even on weekends."
+  },
+  {
+    "id": "F024",
+    "date": "2025-01-25",
+    "store": "S03",
+    "rating": 4,
+    "language": "zh",
+    "text": "价格很实惠，比附近的超市便宜。卫生做得很好。"
+  },
+  {
+    "id": "F025",
+    "date": "2025-01-26",
+    "store": "S04",
+    "rating": 4,
+    "language": "zh",
+    "text": "高峰期排队也不长。"
+  },
+  {
+    "id": "F026",
+    "date": "2025-01-27",
+    "store": "S03",
+    "rating": 5,
+    "language": "zh",
+    "text": "店里很干净，购物很舒服。周末优惠力度很大，买了不少。"
+  },
+  {
+    "id": "F027",
+    "date": "2025-01-29",
+    "store": "S08",
+    "rating": 2,
+    "language": "zh",
+    "text": "服务太冷淡了。购物车很脏。"
+  },
+  {
+    "id": "F028",
+    "date": "2025-01-30",
+    "store": "S01",
+    "rating": 3,
+    "language": "zh",
+    "text": "停车很方便。"
+  },
+  {
+    "id": "F029",
+    "date": "2025-01-30",
+    "store": "S01",
+    "rating": 4,
+    "language": "en",
+    "text": "Bread is baked fresh every morning. Good range, always in stock."
+  },
+  {
+    "id": "F030",
+    "date": "2025-02-02",
+    "store": "S01",
+    "rating": 4,
+    "language": "en",
+    "text": "Shelves are restocked quickly."
+  },
+  {
+    "id": "F031",
+    "date": "2025-02-02",
+    "store": "S05",
+    "rating": 3,
+    "language": "zh",
+    "text": "收银员服务态度很好。"
+  },
+  {
+    "id": "F032",
+    "date": "2025-02-02",
+    "store": "S05",
+    "rating": 1,
+    "language": "zh",
+    "text": "牛奶快过期了还在卖。"
+  },
+  {
+    "id": "F033",
+    "date": "2025-02-04",
+    "store": "S05",
+    "rating": 5,
+    "language": "zh",
+    "text": "想买的东西都有货，补货很及时。"
+  },
+  {
+    "id": "F034",
+    "date": "2025-02-06",
+    "store": "S04",
+    "rating": 4,
+    "language": "en",
+    "text": "Plenty of tills open, no waiting."
+  },
+  {
+    "id": "F035",
+    "date": "2025-02-06",
+    "store": "S06",
+    "rating": 4,
+    "language": "en",
+    "text": "Friendly service every time. Good range, always in stock."
+  },
+  {
+    "id": "F036",
+    "date": "2025-02-07",
+    "store": "S05",
+    "rating": 4,
+    "language": "zh",
+    "text": "周末优惠力度很大，买了不少。收银员服务态度很好。"
+  },
+  {
+    "id": "F037",
+    "date": "2025-02-08",
+    "store": "S02",
+    "rating": 4,
+    "language": "en",
+    "text": "Good value for money on fruit."
+  },
+  {
+    "id": "F038",
+    "date": "2025-02-08",
+    "store": "S03",
+    "rating": 4,
+    "language": "zh",
+    "text": "会员价很划算，每周都来。结账很快，几乎不用排队。"
+  },
+  {
+    "id": "F039",
+    "date": "2025-02-09",
+    "store": "S02",
+    "rating": 1,
+    "language": "en",
+    "text": "My usual yogurt is out of stock again. I had to wait 20 minutes to pay."
+  },
+  {
+    "id": "F040",
+    "date": "2025-02-09",
+    "store": "S03",
+    "rating": 4,
+    "language": "en",
+    "text": "An employee walked me to the right shelf. Always clean, even late in the evening."
+  },
+  {
+    "id": "F041",
+    "date": "2025-02-10",
+    "store": "S07",
+    "rating": 5,
+    "language": "en",
+    "text": "Self-checkout saves a lot of time."
+  },
+  {
+    "id": "F042",
+    "date": "2025-02-12",
+    "store": "S03",
+    "rating": 5,
+    "language": "en",
+    "text": "Aisles are tidy and easy to browse. An employee walked me to the right shelf."
+  },
+  {
+    "id": "F043",
+    "date": "2025-02-13",
+    "store": "S05",
+    "rating": 4,
+    "language": "en",
+    "text": "Great weekend discounts, I stocked up."
+  },
+  {
+    "id": "F044",
+    "date": "2025-02-13",
+    "store": "S08",
+    "rating": 3,
+    "language": "zh",
+    "text": "希望能增加线上配送。"
+  },
+  {
+    "id": "F045",
+    "date": "2025-02-14",
+    "store": "S02",
+    "rating": 2,
+    "language": "zh",
+    "text": "只开了一个收银台，队伍很长。"
+  },
+  {
+    "id": "F046",
+    "date": "2025-02-14",
+    "store": "S05",
+    "rating": 1,
+    "language": "en",
+    "text": "Empty shelves in the snack aisle."
+  },
+  {
+    "id": "F047",
+    "date": "2025-02-15",
+    "store": "S08",
+    "rating": 2,
+    "language": "en",
+    "text": "Shopping carts are dirty."
+  },
+  {
+    "id": "F048",
+    "date": "2025-02-17",
+    "store": "S08",
+    "rating": 1,
+    "language": "zh",
+    "text": "青菜都蔫了，不新鲜。"
+  },
+  {
+    "id": "F049",
+    "date": "2025-02-17",
+    "store": "S08",
+    "rating": 2,
+    "language": "en",
+    "text": "My usual yogurt is out of stock again."
+  },
+  {
+    "id": "F050",
+    "date": "2025-02-18",
+    "store": "S01",
+    "rating": 3,
+    "language": "en",
+    "text": "Good range, always in stock."
+  },
+  {
+    "id": "F051",
+    "date": "2025-02-18",
+    "store": "S08",
+    "rating": 5,
+    "language": "en",
+    "text": "Plenty of tills open, no waiting."
+  },
+  {
+    "id": "F052",
+    "date": "2025-02-19",
+    "store": "S06",
+    "rating": 2,
+    "language": "zh",
+    "text": "面包放了好几天，不新鲜。卫生间不太卫生。"
+  },
+  {
+    "id": "F053",
+    "date": "2025-02-21",
+    "store": "S01",
+    "rating": 5,
+    "language": "en",
+    "text": "Self-checkout saves a lot of time."
+  },
+  {
+    "id": "F054",
+    "date": "2025-02-23",
+    "store": "S05",
+    "rating": 1,
+    "language": "en",
+    "text": "Milk on the shelf was close to expired. The queue on Saturday was terrible."
+  },
+  {
+    "id": "F055",
+    "date": "2025-02-24",
+    "store": "S03",
+    "rating": 5,
+    "language": "en",
+    "text": "Rarely anything sold out, even on weekends."
+  },
+  {
+    "id": "F056",
+    "date": "2025-02-25",
+    "store": "S01",
+    "rating": 2,
+    "language": "zh",
+    "text": "工作人员不太专业。"
+  },
+  {
+    "id": "F057",
+    "date": "2025-03-01",
+    "store": "S05",
+    "rating": 3,
+    "language": "zh",
+    "text": "周末优惠力度很大，买了不少。"
+  },
+  {
+    "id": "F058",
+    "date": "2025-03-02",
+    "store": "S05",
+    "rating": 3,
+    "language": "zh",
+    "text": "水果价格公道，性价比高。"
+  },
+  {
+    "id": "F059",
+    "date": "2025-03-05",
+    "store": "S01",
+    "rating": 1,
+    "language": "zh",
+    "text": "面包放了好几天，不新鲜。"
+  },
+  {
+    "id": "F060",
+    "date": "2025-03-05",
+    "store": "S07",
+    "rating": 5,
+    "language": "zh",
+    "text": "周末优惠力度很大，买了不少。"
+  },
+  {
+    "id": "F061",
+    "date": "2025-03-06",
+    "store": "S05",
+    "rating": 5,
+    "language": "zh",
+    "text": "价格很实惠，比附近的超市便宜。"
+  },
+  {
+    "id": "F062",
+    "date": "2025-03-06",
+    "store": "S05",
+    "rating": 3,
+    "language": "zh",
+    "text": "价格很实惠，比附近的超市便宜。"
+  },
+  {
+    "id": "F063",
+    "date": "2025-03-07",
+    "store": "S05",
+    "rating": 3,
+    "language": "en",
+    "text": "Member prices are a real bargain."
+  },
+  {
+    "id": "F064",
+    "date": "2025-03-09",
+    "store": "S04",
+    "rating": 2,
+    "language": "en",
+    "text": "The floor was dirty."
+  },
+  {
+    "id": "F065",
+    "date": "2025-03-09",
+    "store": "S06",
+    "rating": 5,
+    "language": "en",
+    "text": "The fish counter is really fresh."
+  },
+  {
+    "id": "F066",
+    "date": "2025-03-09",
+    "store": "S07",
+    "rating": 5,
+    "language": "en",
+    "text": "Very tidy produce section."
+  },
+  {
+    "id": "F067",
+    "date": "2025-03-10",
+    "store": "S03",
+    "rating": 5,
+    "language": "zh",
+    "text": "促销商品也没有断货。"
+  },
+  {
+    "id": "F068",
+    "date": "2025-03-10",
+    "store": "S07",
+    "rating": 4,
+    "language": "en",
+    "text": "Prices are fair and cheaper than other stores nearby. Plenty of tills open, no waiting."
+  },
+  {
+    "id": "F069",
+    "date": "2025-03-11",
+    "store": "S07",
+    "rating": 3,
+    "language": "zh",
+    "text": "海鲜很新鲜，当天到货。鸡蛋经常没货。"
+  },
+  {
+    "id": "F070",
+    "date": "2025-03-12",
+    "store": "S08",
+    "rating": 2,
+    "language": "zh",
+    "text": "常买的酸奶又缺货了。"
+  },
+  {
+    "id": "F071",
+    "date": "2025-03-13",
+    "store": "S07",
+    "rating": 3,
+    "language": "zh",
+    "text": "离地铁站很近。"
+  },
+  {
+    "id": "F072",
+    "date": "2025-03-14",
+    "store": "S01",
+    "rating": 3,
+    "language": "en",
+    "text": "Rarely anything sold out, even on weekends."
+  },
+  {
+    "id": "F073",
+    "date": "2025-03-14",
+    "store": "S03",
+    "rating": 2,
+    "language": "en",
+    "text": "The cashier was on her phone the whole time."
+  },
+  {
+    "id": "F074",
+    "date": "2025-03-14",
+    "store": "S03",
+    "rating": 4,
+    "language": "en",
+    "text": "Plenty of tills open, no waiting. Always clean, even late in the evening."
+  },
+  {
+    "id": "F075",
+    "date": "2025-03-15",
+    "store": "S04",
+    "rating": 1,
+    "language": "en",
+    "text": "The queue on Saturday was terrible. Empty shelves in the snack aisle."
+  },
+  {
+    "id": "F076",
+    "date": "2025-03-15",
+    "store": "S05",
+    "rating": 1,
+    "language": "zh",
+    "text": "货架空了一半，补货太慢。"
+  },
+  {
+    "id": "F077",
+    "date": "2025-03-23",
+    "store": "S05",
+    "rating": 4,
+    "language": "zh",
+    "text": "会员价很划算，每周都来。"
+  },
+  {
+    "id": "F078",
+    "date": "2025-03-23",
+    "store": "S07",
+    "rating": 5,
+    "language": "zh",
+    "text": "会员价很划算，每周都来。"
+  },
+  {
+    "id": "F079",
+    "date": "2025-03-24",
+    "store": "S01",
+    "rating": 3,
+    "language": "zh",
+    "text": "自助收银台很方便。"
+  },
+  {
+    "id": "F080",
+    "date": "2025-03-25",
+    "store": "S04",
+    "rating": 2,
+    "language": "en",
+    "text": "Only one checkout open and a long line."
+  },
+  {
+    "id": "F081",
+    "date": "2025-03-28",
+    "store": "S04",
+    "rating": 2,
+    "language": "en",
+    "text": "I had to wait 20 minutes to pay."
+  },
+  {
+    "id": "F082",
+    "date": "2025-03-28",
+    "store": "S07",
+    "rating": 5,
+    "language": "en",
+    "text": "Bread is baked fresh every morning."
+  },
+  {
+    "id": "F083",
+    "date": "2025-03-30",
+    "store": "S02",
+    "rating": 5,
+    "language": "en",
+    "text": "Plenty of tills open, no waiting."
+  },
+  {
+    "id": "F084",
+    "date": "2025-03-30",
+    "store": "S02",
+    "rating": 4,
+    "language": "zh",
+    "text": "高峰期排队也不长。"
+  },
+  {
+    "id": "F085",
+    "date": "2025-03-30",
+    "store": "S07",
+    "rating": 5,
+    "language": "en",
+    "text": "Prices are fair and cheaper than other stores nearby."
+  },
+  {
+    "id": "F086",
+    "date": "2025-03-31",
+    "store": "S01",
+    "rating": 4,
+    "language": "en",
+    "text": "Member prices are a real bargain."
+  },
+  {
+    "id": "F087",
+    "date": "2025-04-01",
+    "store": "S03",
+    "rating": 5,
+    "language": "en",
+    "text": "Everything I need is in stock."
+  },
+  {
+    "id": "F088",
+    "date": "2025-04-01",
+    "store": "S04",
+    "rating": 5,
+    "language": "zh",
+    "text": "自助收银台很方便。"
+  },
+  {
+    "id": "F089",
+    "date": "2025-04-02",
+    "store": "S01",
+    "rating": 4,
+    "language": "zh",
+    "text": "收银员服务态度很好。"
+  },
+  {
+    "id": "F090",
+    "date": "2025-04-03",
+    "store": "S05",
+    "rating": 4,
+    "language": "zh",
+    "text": "进口商品种类多，很少缺货。"
+  },
+  {
+    "id": "F091",
+    "date": "2025-04-05",
+    "store": "S04",
+    "rating": 3,
+    "language": "zh",
+    "text": "结账很快，几乎不用排队。"
+  },
+  {
+    "id": "F092",
+    "date": "2025-04-06",
+    "store": "S03",
+    "rating": 2,
+    "language": "en",
+    "text": "Unfriendly service at the counter."
+  },
+  {
+    "id": "F093",
+    "date": "2025-04-06",
+    "store": "S04",
+    "rating": 5,
+    "language": "zh",
+    "text": "希望能增加线上配送。"
+  },
+  {
+    "id": "F094",
+    "date": "2025-04-07",
+    "store": "S05",
+    "rating": 5,
+    "language": "zh",
+    "text": "服务周到，体验很好。"
+  },
+  {
+    "id": "F095",
+    "date": "2025-04-08",
+    "store": "S02",
+    "rating": 5,
+    "language": "zh",
+    "text": "面包每天新鲜出炉。"
+  },
+  {
+    "id": "F096",
+    "date": "2025-04-08",
+    "store": "S06",
+    "rating": 2,
+    "language": "zh",
+    "text": "只开了一个收银台，队伍很长。"
+  },
+  {
+    "id": "F097",
+    "date": "2025-04-08",
+    "store": "S07",
+    "rating": 4,
+    "language": "en",
+    "text": "Good range, always in stock. Aisles are tidy and easy to browse."
+  },
+  {
+    "id": "F098",
+    "date": "2025-04-10",
+    "store": "S06",
+    "rating": 4,
+    "language": "zh",
+    "text": "肉类新鲜，品质稳定。"
+  },
+  {
+    "id": "F099",
+    "date": "2025-04-12",
+    "store": "S02",
+    "rating": 3,
+    "language": "zh",
+    "text": "肉类新鲜，品质稳定。"
+  },
+  {
+    "id": "F100",
+    "date": "2025-04-13",
+    "store": "S02",
+    "rating": 5,
+    "language": "zh",
+    "text": "货架总是满的，补货快。"
+  },
+  {
+    "id": "F101",
+    "date": "2025-04-14",
+    "store": "S02",
+    "rating": 5,
+    "language": "zh",
+    "text": "卫生做得很好。"
+  },
+  {
+    "id": "F102",
+    "date": "2025-04-14",
+    "store": "S05",
+    "rating": 4,
+    "language": "en",
+    "text": "Checkout is quick, almost no queue."
+  },
+  {
+    "id": "F103",
+    "date": "2025-04-18",
+    "store": "S06",
+    "rating": 5,
+    "language": "en",
+    "text": "An employee walked me to the right shelf."
+  },
+  {
+    "id": "F104",
+    "date": "2025-04-20",
+    "store": "S06",
+    "rating": 3,
+    "language": "zh",
+    "text": "离地铁站很近。"
+  },
+  {
+    "id": "F105",
+    "date": "2025-04-21",
+    "store": "S05",
+    "rating": 5,
+    "language": "en",
+    "text": "Shelves are restocked quickly."
+  },
+  {
+    "id": "F106",
+    "date": "2025-04-22",
+    "store": "S08",
+    "rating": 4,
+    "language": "en",
+    "text": "Everything I need is in stock."
+  },
+  {
+    "id": "F107",
+    "date": "2025-04-24",
+    "store": "S03",
+    "rating": 3,
+    "language": "en",
+    "text": "The store is clean and bright."
+  },
+  {
+    "id": "F108",
+    "date": "2025-04-25",
+    "store": "S04",
+    "rating": 2,
+    "language": "en",
+    "text": "Only one checkout open and a long line."
+  },
+  {
+    "id": "F109",
+    "date": "2025-04-25",
+    "store": "S04",
+    "rating": 2,
+    "language": "zh",
+    "text": "最近价格涨得太厉害了。"
+  },
+  {
+    "id": "F110",
+    "date": "2025-04-26",
+    "store": "S06",
+    "rating": 1,
+    "language": "en",
+    "text": "Milk on the shelf was close to expired."
+  },
+  {
+    "id": "F111",
+    "date": "2025-04-27",
+    "store": "S06",
+    "rating": 1,
+    "language": "en",
+    "text": "Milk on the shelf was close to expired."
+  },
+  {
+    "id": "F112",
+    "date": "2025-04-27",
+    "store": "S08",
+    "rating": 3,
+    "language": "en",
+    "text": "Great weekend discounts, I stocked up."
+  },
+  {
+    "id": "F113",
+    "date": "2025-04-28",
+    "store": "S02",
+    "rating": 5,
+    "language": "en",
+    "text": "Fruit and vegetables are always fresh."
+  },
+  {
+    "id": "F114",
+    "date": "2025-04-29",
+    "store": "S07",
+    "rating": 3,
+    "language": "en",
+    "text": "The store is clean and bright."
+  },
+  {
+    "id": "F115",
+    "date": "2025-04-29",
+    "store": "S07",
+    "rating": 1,
+    "language": "en",
+    "text": "Half of the strawberries were rotten."
+  },
+  {
+    "id": "F116",
+    "date": "2025-04-30",
+    "store": "S08",
+    "rating": 5,
+    "language": "zh",
+    "text": "店里很干净，购物很舒服。"
+  },
+  {
+    "id": "F117",
+    "date": "2025-05-01",
+    "store": "S06",
+    "rating": 1,
+    "language": "en",
+    "text": "The bread was stale."
+  },
+  {
+    "id": "F118",
+    "date": "2025-05-02",
+    "store": "S01",
+    "rating": 1,
+    "language": "zh",
+    "text": "只开了一个收银台，队伍很长。"
+  },
+  {
+    "id": "F119",
+    "date": "2025-05-03",
+    "store": "S03",
+    "rating": 3,
+    "language": "en",
+    "text": "The store is clean and bright."
+  },
+  {
+    "id": "F120",
+    "date": "2025-05-04",
+    "store": "S01",
+    "rating": 5,
+    "language": "zh",
+    "text": "店里很干净，购物很舒服。"
+  },
+  {
+    "id": "F121",
+    "date": "2025-05-06",
+    "store": "S03",
+    "rating": 4,
+    "language": "en",
+    "text": "Everything I need is in stock."
+  },
+  {
+    "id": "F122",
+    "date": "2025-05-06",
+    "store": "S05",
+    "rating": 2,
+    "language": "en",
+    "text": "The aisles were messy and cluttered."
+  },
+  {
+    "id": "F123",
+    "date": "2025-05-07",
+    "store": "S08",
+    "rating": 2,
+    "language": "zh",
+    "text": "促销商品一早就断货了。"
+  },
+  {
+    "id": "F124",
+    "date": "2025-05-08",
+    "store": "S05",
+    "rating": 1,
+    "language": "zh",
+    "text": "促销商品一早就断货了。青菜都蔫了，不新鲜。"
+  },
+  {
+    "id": "F125",
+    "date": "2025-05-10",
+    "store": "S05",
+    "rating": 4,
+    "language": "zh",
+    "text": "水果价格公道，性价比高。开了很多收银台，不用等。"
+  },
+  {
+    "id": "F126",
+    "date": "2025-05-10",
+    "store": "S07",
+    "rating": 3,
+    "language": "zh",
+    "text": "离地铁站很近。"
+  },
+  {
+    "id": "F127",
+    "date": "2025-05-11",
+    "store": "S06",
+    "rating": 2,
+    "language": "en",
+    "text": "Eggs are sold out every evening."
+  },
+  {
+    "id": "F128",
+    "date": "2025-05-13",
+    "store": "S03",
+    "rating": 5,
+    "language": "zh",
+    "text": "停车很方便。"
+  },
+  {
+    "id": "F129",
+    "date": "2025-05-14",
+    "store": "S04",
+    "rating": 3,
+    "language": "zh",
+    "text": "服务周到，体验很好。"
+  },
+  {
+    "id": "F130",
+    "date": "2025-05-14",
+    "store": "S07",
+    "rating": 5,
+    "language": "zh",
+    "text": "希望能增加线上配送。"
+  },
+  {
+    "id": "F131",
+    "date": "2025-05-15",
+    "store": "S03",
+    "rating": 2,
+    "language": "zh",
+    "text": "卫生间不太卫生。青菜都蔫了，不新鲜。"
+  },
+  {
+    "id": "F132",
+    "date": "2025-05-15",
+    "store": "S07",
+    "rating": 4,
+    "language": "en",
+    "text": "Great weekend discounts, I stocked up."
+  },
+  {
+    "id": "F133",
+    "date": "2025-05-18",
+    "store": "S03",
+    "rating": 4,
+    "language": "en",
+    "text": "Parking is easy."
+  },
+  {
+    "id": "F134",
+    "date": "2025-05-19",
+    "store": "S03",
+    "rating": 4,
+    "language": "zh",
+    "text": "会员价很划算，每周都来。货架总是满的，补货快。"
+  },
+  {
+    "id": "F135",
+    "date": "2025-05-19",
+    "store": "S08",
+    "rating": 1,
+    "language": "zh",
+    "text": "常买的酸奶又缺货了。"
+  },
+  {
+    "id": "F136",
+    "date": "2025-05-21",
+    "store": "S07",
+    "rating": 3,
+    "language": "en",
+    "text": "Parking is easy."
+  },
+  {
+    "id": "F137",
+    "date": "2025-05-22",
+    "store": "S05",
+    "rating": 5,
+    "language": "en",
+    "text": "Member prices are a real bargain."
+  },
+  {
+    "id": "F138",
+    "date": "2025-05-22",
+    "store": "S06",
+    "rating": 5,
+    "language": "en",
+    "text": "Bread is baked fresh every morning."
+  },
+  {
+    "id": "F139",
+    "date": "2025-05-24",
+    "store": "S07",
+    "rating": 1,
+    "language": "zh",
+    "text": "鸡蛋经常没货。"
+  },
+  {
+    "id": "F140",
+    "date": "2025-05-26",
+    "store": "S06",
+    "rating": 1,
+    "language": "zh",
+    "text": "买到的草莓有一半是烂的。"
+  },
+  {
+    "id": "F141",
+    "date": "2025-05-26",
+    "store": "S08",
+    "rating": 2,
+    "language": "zh",
+    "text": "优惠活动太少，价格偏贵。"
+  },
+  {
+    "id": "F142",
+    "date": "2025-05-29",
+    "store": "S07",
+    "rating": 5,
+    "language": "en",
+    "text": "Good range, always in stock."
+  },
+  {
+    "id": "F143",
+    "date": "2025-05-31",
+    "store": "S02",
+    "rating": 5,
+    "language": "en",
+    "text": "Great weekend discounts, I stocked up. The fish counter is really fresh."
+  },
+  {
+    "id": "F144",
+    "date": "2025-05-31",
+    "store": "S05",
+    "rating": 3,
+    "language": "zh",
+    "text": "货架整洁，东西好找。"
+  },
+  {
+    "id": "F145",
+    "date": "2025-05-31",
+    "store": "S07",
+    "rating": 1,
+    "language": "zh",
+    "text": "常买的酸奶又缺货了。"
+  },
+  {
+    "id": "F146",
+    "date": "2025-05-31",
+    "store": "S07",
+    "rating": 5,
+    "language": "zh",
+    "text": "卫生做得很好。"
+  },
+  {
+    "id": "F147",
+    "date": "2025-06-06",
+    "store": "S04",
+    "rating": 3,
+    "language": "zh",
+    "text": "离地铁站很近。"
+  },
+  {
+    "id": "F148",
+    "date": "2025-06-07",
+    "store": "S05",
+    "rating": 2,
+    "language": "zh",
+    "text": "同样的东西比网上贵不少。"
+  },
+  {
+    "id": "F149",
+    "date": "2025-06-09",
+    "store": "S01",
+    "rating": 1,
+    "language": "en",
+    "text": "Milk on the shelf was close to expired."
+  },
+  {
+    "id": "F150",
+    "date": "2025-06-10",
+    "store": "S07",
+    "rating": 1,
+    "language": "zh",
+    "text": "卫生间不太卫生。"
+  },
+  {
+    "id": "F151",
+    "date": "2025-06-11",
+    "store": "S07",
+    "rating": 1,
+    "language": "zh",
+    "text": "结账太慢了。"
+  },
+  {
+    "id": "F152",
+    "date": "2025-06-15",
+    "store": "S08",
+    "rating": 5,
+    "language": "zh",
+    "text": "货架整洁，东西好找。"
+  },
+  {
+    "id": "F153",
+    "date": "2025-06-17",
+    "store": "S06",
+    "rating": 4,
+    "language": "zh",
+    "text": "蔬菜水果都很新鲜。"
+  },
+  {
+    "id": "F154",
+    "date": "2025-06-19",
+    "store": "S06",
+    "rating": 5,
+    "language": "zh",
+    "text": "肉类新鲜，品质稳定。"
+  },
+  {
+    "id": "F155",
+    "date": "2025-06-22",
+    "store": "S05",
+    "rating": 2,
+    "language": "en",
+    "text": "The queue on Saturday was terrible."
+  },
+  {
+    "id": "F156",
+    "date": "2025-06-24",
+    "store": "S06",
+    "rating": 3,
+    "language": "en",
+    "text": "Fruit and vegetables are always fresh."
+  },
+  {
+    "id": "F157",
+    "date": "2025-06-25",
+    "store": "S01",
+    "rating": 3,
+    "language": "en",
+    "text": "The cashier was very kind."
+  },
+  {
+    "id": "F158",
+    "date": "2025-06-26",
+    "store": "S05",
+    "rating": 5,
+    "language": "zh",
+    "text": "工作人员很耐心地回答问题。"
+  },
+  {
+    "id": "F159",
+    "date": "2025-06-28",
+    "store": "S06",
+    "rating": 1,
+    "language": "zh",
+    "text": "牛奶快过期了还在卖。"
+  },
+  {
+    "id": "F160",
+    "date": "2025-06-30",
+    "store": "S02",
+    "rating": 4,
+    "language": "en",
+    "text": "Very tidy produce section. Member prices are a real bargain."
+  },
+  {
+    "id": "F161",
+    "date": "2025-07-01",
+    "store": "S02",
+    "rating": 4,
+    "language": "zh",
+    "text": "结账很快，几乎不用排队。会员价很划算，每周都来。"
+  },
+  {
+    "id": "F162",
+    "date": "2025-07-01",
+    "store": "S07",
+    "rating": 5,
+    "language": "zh",
+    "text": "地面一直很干净。"
+  },
+  {
+    "id": "F163",
+    "date": "2025-07-01",
+    "store": "S08",
+    "rating": 4,
+    "language": "en",
+    "text": "Rarely anything sold out, even on weekends."
+  },
+  {
+    "id": "F164",
+    "date": "2025-07-02",
+    "store": "S06",
+    "rating": 5,
+    "language": "en",
+    "text": "Parking is easy."
+  },
+  {
+    "id": "F165",
+    "date": "2025-07-04",
+    "store": "S07",
+    "rating": 2,
+    "language": "en",
+    "text": "The aisles were messy and cluttered."
+  },
+  {
+    "id": "F166",
+    "date": "2025-07-05",
+    "store": "S08",
+    "rating": 2,
+    "language": "zh",
+    "text": "促销商品一早就断货了。青菜都蔫了，不新鲜。"
+  },
+  {
+    "id": "F167",
+    "date": "2025-07-06",
+    "store": "S03",
+    "rating": 5,
+    "language": "en",
+    "text": "Bread is baked fresh every morning."
+  },
+  {
+    "id": "F168",
+    "date": "2025-07-08",
+    "store": "S02",
+    "rating": 4,
+    "language": "zh",
+    "text": "离地铁站很近。"
+  },
+  {
+    "id": "F169",
+    "date": "2025-07-08",
+    "store": "S06",
+    "rating": 1,
+    "language": "zh",
+    "text": "牛奶快过期了还在卖。"
+  },
+  {
+    "id": "F170",
+    "date": "2025-07-10",
+    "store": "S03",
+    "rating": 3,
+    "language": "en",
+    "text": "Aisles are tidy and easy to browse."
+  },
+  {
+    "id": "F171",
+    "date": "2025-07-10",
+    "store": "S04",
+    "rating": 3,
+    "language": "zh",
+    "text": "店里很干净，购物很舒服。"
+  },
+  {
+    "id": "F172",
+    "date": "2025-07-13",
+    "store": "S08",
+    "rating": 5,
+    "language": "zh",
+    "text": "地面一直很干净。"
+  },
+  {
+    "id": "F173",
+    "date": "2025-07-14",
+    "store": "S07",
+    "rating": 5,
+    "language": "en",
+    "text": "Great weekend discounts, I stocked up."
+  },
+  {
+    "id": "F174",
+    "date": "2025-07-18",
+    "store": "S01",
+    "rating": 1,
+    "language": "en",
+    "text": "Milk on the shelf was close to expired."
+  },
+  {
+    "id": "F175",
+    "date": "2025-07-20",
+    "store": "S01",
+    "rating": 4,
+    "language": "zh",
+    "text": "促销商品也没有断货。"
+  },
+  {
+    "id": "F176",
+    "date": "2025-07-21",
+    "store": "S02",
+    "rating": 1,
+    "language": "en",
+    "text": "The seafood area has a bad smell."
+  },
+  {
+    "id": "F177",
+    "date": "2025-07-21",
+    "store": "S04",
+    "rating": 1,
+    "language": "zh",
+    "text": "只开了一个收银台，队伍很长。"
+  },
+  {
+    "id": "F178",
+    "date": "2025-07-22",
+    "store": "S02",
+    "rating": 1,
+    "language": "en",
+    "text": "No employee around to ask."
+  },
+  {
+    "id": "F179",
+    "date": "2025-07-22",
+    "store": "S02",
+    "rating": 4,
+    "language": "zh",
+    "text": "周末优惠力度很大，买了不少。"
+  },
+  {
+    "id": "F180",
+    "date": "2025-07-23",
+    "store": "S06",
+    "rating": 1,
+    "language": "zh",
+    "text": "地面很脏，没人打扫。"
+  },
+  {
+    "id": "F181",
+    "date": "2025-07-23",
+    "store": "S07",
+    "rating": 5,
+    "language": "zh",
+    "text": "想买的东西都有货，补货很及时。价格很实惠，比附近的超市便宜。"
+  },
+  {
+    "id": "F182",
+    "date": "2025-07-24",
+    "store": "S01",
+    "rating": 1,
+    "language": "zh",
+    "text": "工作人员不太专业。"
+  },
+  {
+    "id": "F183",
+    "date": "2025-07-24",
+    "store": "S06",
+    "rating": 4,
+    "language": "zh",
+    "text": "蔬菜水果都很新鲜。"
+  },
+  {
+    "id": "F184",
+    "date": "2025-07-26",
+    "store": "S02",
+    "rating": 2,
+    "language": "zh",
+    "text": "购物车很脏。"
+  },
+  {
+    "id": "F185",
+    "date": "2025-07-26",
+    "store": "S06",
+    "rating": 1,
+    "language": "zh",
+    "text": "青菜都蔫了，不新鲜。"
+  },
+  {
+    "id": "F186",
+    "date": "2025-07-29",
+    "store": "S01",
+    "rating": 5,
+    "language": "en",
+    "text": "Meat is fresh and good quality."
+  },
+  {
+    "id": "F187",
+    "date": "2025-07-30",
+    "store": "S03",
+    "rating": 5,
+    "language": "zh",
+    "text": "地面一直很干净。"
+  },
+  {
+    "id": "F188",
+    "date": "2025-07-31",
+    "store": "S02",
+    "rating": 1,
+    "language": "en",
+    "text": "The aisles were messy and cluttered."
+  },
+  {
+    "id": "F189",
+    "date": "2025-08-02",
+    "store": "S05",
+    "rating": 5,
+    "language": "en",
+    "text": "The store is clean and bright."
+  },
+  {
+    "id": "F190",
+    "date": "2025-08-04",
+    "store": "S02",
+    "rating": 2,
+    "language": "zh",
+    "text": "买到的草莓有一半是烂的。"
+  },
+  {
+    "id": "F191",
+    "date": "2025-08-06",
+    "store": "S01",
+    "rating": 4,
+    "language": "en",
+    "text": "Meat is fresh and good quality."
+  },
+  {
+    "id": "F192",
+    "date": "2025-08-06",
+    "store": "S03",
+    "rating": 4,
+    "language": "zh",
+    "text": "自助收银台很方便。"
+  },
+  {
+    "id": "F193",
+    "date": "2025-08-07",
+    "store": "S04",
+    "rating": 1,
+    "language": "en",
+    "text": "The seafood area has a bad smell."
+  },
+  {
+    "id": "F194",
+    "date": "2025-08-07",
+    "store": "S07",
+    "rating": 3,
+    "language": "en",
+    "text": "Parking is easy."
+  },
+  {
+    "id": "F195",
+    "date": "2025-08-11",
+    "store": "S06",
+    "rating": 5,
+    "language": "zh",
+    "text": "海鲜很新鲜，当天到货。"
+  },
+  {
+    "id": "F196",
+    "date": "2025-08-13",
+    "store": "S05",
+    "rating": 4,
+    "language": "en",
+    "text": "Member prices are a real bargain."
+  },
+  {
+    "id": "F197",
+    "date": "2025-08-14",
+    "store": "S03",
+    "rating": 1,
+    "language": "zh",
+    "text": "优惠活动太少，价格偏贵。"
+  },
+  {
+    "id": "F198",
+    "date": "2025-08-14",
+    "store": "S04",
+    "rating": 1,
+    "language": "zh",
+    "text": "结账太慢了。"
+  },
+  {
+    "id": "F199",
+    "date": "2025-08-15",
+    "store": "S06",
+    "rating": 2,
+    "language": "en",
+    "text": "The bread was stale. The staff were rude when I asked for help."
+  },
+  {
+    "id": "F200",
+    "date": "2025-08-18",
+    "store": "S04",
+    "rating": 1,
+    "language": "en",
+    "text": "The floor was dirty."
+  },
+  {
+    "id": "F201",
+    "date": "2025-08-21",
+    "store": "S06",
+    "rating": 4,
+    "language": "zh",
+    "text": "肉类新鲜，品质稳定。"
+  },
+  {
+    "id": "F202",
+    "date": "2025-08-23",
+    "store": "S01",
+    "rating": 2,
+    "language": "en",
+    "text": "The queue on Saturday was terrible. Empty shelves in the snack aisle."
+  },
+  {
+    "id": "F203",
+    "date": "2025-08-24",
+    "store": "S01",
+    "rating": 4,
+    "language": "zh",
+    "text": "自助收银台很方便。"
+  },
+  {
+    "id": "F204",
+    "date": "2025-08-24",
+    "store": "S05",
+    "rating": 5,
+    "language": "zh",
+    "text": "肉类新鲜，品质稳定。"
+  },
+  {
+    "id": "F205",
+    "date": "2025-08-24",
+    "store": "S07",
+    "rating": 4,
+    "language": "en",
+    "text": "Good range, always in stock."
+  },
+  {
+    "id": "F206",
+    "date": "2025-08-24",
+    "store": "S08",
+    "rating": 2,
+    "language": "zh",
+    "text": "常买的酸奶又缺货了。"
+  },
+  {
+    "id": "F207",
+    "date": "2025-08-25",
+    "store": "S04",
+    "rating": 1,
+    "language": "zh",
+    "text": "周末排队太久了。"
+  },
+  {
+    "id": "F208",
+    "date": "2025-08-25",
+    "store": "S08",
+    "rating": 2,
+    "language": "zh",
+    "text": "常买的酸奶又缺货了。"
+  },
+  {
+    "id": "F209",
+    "date": "2025-08-29",
+    "store": "S05",
+    "rating": 3,
+    "language": "zh",
+    "text": "蔬菜水果都很新鲜。服务太冷淡了。"
+  },
+  {
+    "id": "F210",
+    "date": "2025-08-29",
+    "store": "S05",
+    "rating": 1,
+    "language": "en",
+    "text": "The cashier was on her phone the whole time."
+  },
+  {
+    "id": "F211",
+    "date": "2025-08-31",
+    "store": "S01",
+    "rating": 5,
+    "language": "en",
+    "text": "Member prices are a real bargain. Good range, always in stock."
+  },
+  {
+    "id": "F212",
+    "date": "2025-09-01",
+    "store": "S08",
+    "rating": 3,
+    "language": "zh",
+    "text": "货架总是满的，补货快。"
+  },
+  {
+    "id": "F213",
+    "date": "2025-09-03",
+    "store": "S06",
+    "rating": 1,
+    "language": "zh",
+    "text": "服务太冷淡了。"
+  },
+  {
+    "id": "F214",
+    "date": "2025-09-04",
+    "store": "S01",
+    "rating": 5,
+    "language": "zh",
+    "text": "自助收银台很方便。"
+  },
+  {
+    "id": "F215",
+    "date": "2025-09-06",
+    "store": "S02",
+    "rating": 2,
+    "language": "zh",
+    "text": "购物车很脏。"
+  },
+  {
+    "id": "F216",
+    "date": "2025-09-08",
+    "store": "S04",
+    "rating": 4,
+    "language": "zh",
+    "text": "收银员服务态度很好。"
+  },
+  {
+    "id": "F217",
+    "date": "2025-09-09",
+    "store": "S06",
+    "rating": 2,
+    "language": "en",
+    "text": "The lettuce was wilted. I had to wait 20 minutes to pay."
+  },
+  {
+    "id": "F218",
+    "date": "2025-09-09",
+    "store": "S07",
+    "rating": 1,
+    "language": "zh",
+    "text": "地面很脏，没人打扫。"
+  },
+  {
+    "id": "F219",
+    "date": "2025-09-11",
+    "store": "S07",
+    "rating": 4,
+    "language": "en",
+    "text": "Great weekend discounts, I stocked up. Aisles are tidy and easy to browse."
+  },
+  {
+    "id": "F220",
+    "date": "2025-09-12",
+    "store": "S06",
+    "rating": 5,
+    "language": "en",
+    "text": "The fish counter is really fresh."
+  },
+  {
+    "id": "F221",
+    "date": "2025-09-14",
+    "store": "S01",
+    "rating": 3,
+    "language": "en",
+    "text": "The fish counter is really fresh. The queue on Saturday was terrible."
+  },
+  {
+    "id": "F222",
+    "date": "2025-09-14",
+    "store": "S05",
+    "rating": 4,
+    "language": "en",
+    "text": "The store is clean and bright."
+  },
+  {
+    "id": "F223",
+    "date": "2025-09-16",
+    "store": "S01",
+    "rating": 5,
+    "language": "zh",
+    "text": "自助收银台很方便。"
+  },
+  {
+    "id": "F224",
+    "date": "2025-09-17",
+    "store": "S03",
+    "rating": 5,
+    "language": "en",
+    "text": "The staff are friendly and helpful."
+  },
+  {
+    "id": "F225",
+    "date": "2025-09-17",
+    "store": "S05",
+    "rating": 4,
+    "language": "zh",
+    "text": "自助收银台很方便。"
+  },
+  {
+    "id": "F226",
+    "date": "2025-09-19",
+    "store": "S03",
+    "rating": 5,
+    "language": "en",
+    "text": "Fruit and vegetables are always fresh."
+  },
+  {
+    "id": "F227",
+    "date": "2025-09-22",
+    "store": "S04",
+    "rating": 1,
+    "language": "en",
+    "text": "The queue on Saturday was terrible."
+  },
+  {
+    "id": "F228",
+    "date": "2025-09-22",
+    "store": "S07",
+    "rating": 3,
+    "language": "en",
+    "text": "Everything I need is in stock."
+  },
+  {
+    "id": "F229",
+    "date": "2025-09-26",
+    "store": "S02",
+    "rating": 1,
+    "language": "en",
+    "text": "No employee around to ask."
+  },
+  {
+    "id": "F230",
+    "date": "2025-09-26",
+    "store": "S07",
+    "rating": 3,
+    "language": "en",
+    "text": "Fruit and vegetables are always fresh."
+  },
+  {
+    "id": "F231",
+    "date": "2025-09-28",
+    "store": "S01",
+    "rating": 5,
+    "language": "zh",
+    "text": "进口商品种类多，很少缺货。结账很快，几乎不用排队。"
+  },
+  {
+    "id": "F232",
+    "date": "2025-09-30",
+    "store": "S01",
+    "rating": 4,
+    "language": "zh",
+    "text": "水果价格公道，性价比高。"
+  },
+  {
+    "id": "F233",
+    "date": "2025-09-30",
+    "store": "S03",
+    "rating": 1,
+    "language": "zh",
+    "text": "店员态度很差，问问题爱答不理。"
+  },
+  {
+    "id": "F234",
+    "date": "2025-09-30",
+    "store": "S06",
+    "rating": 2,
+    "language": "en",
+    "text": "The bread was stale."
+  },
+  {
+    "id": "F235",
+    "date": "2025-09-30",
+    "store": "S08",
+    "rating": 3,
+    "language": "en",
+    "text": "Shelves are restocked quickly."
+  },
+  {
+    "id": "F236",
+    "date": "2025-09-30",
+    "store": "S08",
+    "rating": 5,
+    "language": "en",
+    "text": "Short queues even at rush hour."
+  },
+  {
+    "id": "F237",
+    "date": "2025-10-01",
+    "store": "S03",
+    "rating": 5,
+    "language": "en",
+    "text": "Very tidy produce section."
+  },
+  {
+    "id": "F238",
+    "date": "2025-10-01",
+    "store": "S05",
+    "rating": 4,
+    "language": "zh",
+    "text": "肉类新鲜，品质稳定。"
+  },
+  {
+    "id": "F239",
+    "date": "2025-10-02",
+    "store": "S03",
+    "rating": 2,
+    "language": "zh",
+    "text": "面包放了好几天，不新鲜。促销商品一早就断货了。"
+  },
+  {
+    "id": "F240",
+    "date": "2025-10-03",
+    "store": "S01",
+    "rating": 5,
+    "language": "en",
+    "text": "Very tidy produce section."
+  },
+  {
+    "id": "F241",
+    "date": "2025-10-04",
+    "store": "S01",
+    "rating": 2,
+    "language": "en",
+    "text": "Only one checkout open and a long line."
+  },
+  {
+    "id": "F242",
+    "date": "2025-10-04",
+    "store": "S04",
+    "rating": 3,
+    "language": "en",
+    "text": "Plenty of tills open, no waiting."
+  },
+  {
+    "id": "F243",
+    "date": "2025-10-04",
+    "store": "S05",
+    "rating": 1,
+    "language": "en",
+    "text": "Shopping carts are dirty."
+  },
+  {
+    "id": "F244",
+    "date": "2025-10-05",
+    "store": "S02",
+    "rating": 5,
+    "language": "en",
+    "text": "Always clean, even late in the evening."
+  },
+  {
+    "id": "F245",
+    "date": "2025-10-05",
+    "store": "S05",
+    "rating": 3,
+    "language": "zh",
+    "text": "进口商品种类多，很少缺货。"
+  },
+  {
+    "id": "F246",
+    "date": "2025-10-05",
+    "store": "S05",
+    "rating": 3,
+    "language": "zh",
+    "text": "工作人员很耐心地回答问题。"
+  },
+  {
+    "id": "F247",
+    "date": "2025-10-05",
+    "store": "S07",
+    "rating": 4,
+    "language": "en",
+    "text": "Bread is baked fresh every morning."
+  },
+  {
+    "id": "F248",
+    "date": "2025-10-07",
+    "store": "S07",
+    "rating": 3,
+    "language": "zh",
+    "text": "货架总是满的，补货快。"
+  },
+  {
+    "id": "F249",
+    "date": "2025-10-07",
+    "store": "S08",
+    "rating": 3,
+    "language": "zh",
+    "text": "服务周到，体验很好。"
+  },
+  {
+    "id": "F250",
+    "date": "2025-10-08",
+    "store": "S02",
+    "rating": 5,
+    "language": "en",
+    "text": "Shelves are restocked quickly. An employee walked me to the right shelf."
+  },
+  {
+    "id": "F251",
+    "date": "2025-10-09",
+    "store": "S07",
+    "rating": 1,
+    "language": "zh",
+    "text": "服务太冷淡了。"
+  },
+  {
+    "id": "F252",
+    "date": "2025-10-10",
+    "store": "S06",
+    "rating": 1,
+    "language": "zh",
+    "text": "买到的草莓有一半是烂的。"
+  },
+  {
+    "id": "F253",
+    "date": "2025-10-10",
+    "store": "S07",
+    "rating": 4,
+    "language": "zh",
+    "text": "店里很干净，购物很舒服。"
+  },
+  {
+    "id": "F254",
+    "date": "2025-10-13",
+    "store": "S01",
+    "rating": 1,
+    "language": "zh",
+    "text": "青菜都蔫了，不新鲜。"
+  },
+  {
+    "id": "F255",
+    "date": "2025-10-15",
+    "store": "S04",
+    "rating": 4,
+    "language": "zh",
+    "text": "停车很方便。"
+  },
+  {
+    "id": "F256",
+    "date": "2025-10-16",
+    "store": "S07",
+    "rating": 5,
+    "language": "en",
+    "text": "An employee walked me to the right shelf."
+  },
+  {
+    "id": "F257",
+    "date": "2025-10-16",
+    "store": "S07",
+    "rating": 3,
+    "language": "zh",
+    "text": "希望能增加线上配送。"
+  },
+  {
+    "id": "F258",
+    "date": "2025-10-17",
+    "store": "S08",
+    "rating": 2,
+    "language": "en",
+    "text": "Eggs are sold out every evening."
+  },
+  {
+    "id": "F259",
+    "date": "2025-10-19",
+    "store": "S05",
+    "rating": 5,
+    "language": "zh",
+    "text": "自助收银台很方便。"
+  },
+  {
+    "id": "F260",
+    "date": "2025-10-19",
+    "store": "S08",
+    "rating": 5,
+    "language": "zh",
+    "text": "店里很干净，购物很舒服。"
+  },
+  {
+    "id": "F261",
+    "date": "2025-10-21",
+    "store": "S04",
+    "rating": 4,
+    "language": "en",
+    "text": "Self-checkout saves a lot of time."
+  },
+  {
+    "id": "F262",
+    "date": "2025-10-21",
+    "store": "S05",
+    "rating": 1,
+    "language": "zh",
+    "text": "蔬菜越来越贵，有点买不起。"
+  },
+  {
+    "id": "F263",
+    "date": "2025-10-22",
+    "store": "S08",
+    "rating": 1,
+    "language": "zh",
+    "text": "卫生间不太卫生。"
+  },
+  {
+    "id": "F264",
+    "date": "2025-10-23",
+    "store": "S03",
+    "rating": 3,
+    "language": "en",
+    "text": "Aisles are tidy and easy to browse."
+  },
+  {
+    "id": "F265",
+    "date": "2025-10-24",
+    "store": "S02",
+    "rating": 4,
+    "language": "zh",
+    "text": "结账很快，几乎不用排队。店员很热情，主动帮我找东西。"
+  },
+  {
+    "id": "F266",
+    "date": "2025-10-24",
+    "store": "S03",
+    "rating": 5,
+    "language": "en",
+    "text": "The cashier was very kind."
+  },
+  {
+    "id": "F267",
+    "date": "2025-10-26",
+    "store": "S01",
+    "rating": 4,
+    "language": "zh",
+    "text": "卫生做得很好。高峰期排队也不长。"
+  },
+  {
+    "id": "F268",
+    "date": "2025-10-29",
+    "store": "S05",
+    "rating": 4,
+    "language": "zh",
+    "text": "店里很干净，购物很舒服。"
+  },
+  {
+    "id": "F269",
+    "date": "2025-10-29",
+    "store": "S08",
+    "rating": 2,
+    "language": "en",
+    "text": "My usual yogurt is out of stock again."
+  },
+  {
+    "id": "F270",
+    "date": "2025-10-30",
+    "store": "S06",
+    "rating": 1,
+    "language": "zh",
+    "text": "青菜都蔫了，不新鲜。鸡蛋经常没货。"
+  },
+  {
+    "id": "F271",
+    "date": "2025-11-02",
+    "store": "S08",
+    "rating": 2,
+    "language": "en",
+    "text": "Empty shelves in the snack aisle."
+  },
+  {
+    "id": "F272",
+    "date": "2025-11-03",
+    "store": "S06",
+    "rating": 2,
+    "language": "en",
+    "text": "Milk on the shelf was close to expired."
+  },
+  {
+    "id": "F273",
+    "date": "2025-11-04",
+    "store": "S02",
+    "rating": 4,
+    "language": "zh",
+    "text": "会员价很划算，每周都来。"
+  },
+  {
+    "id": "F274",
+    "date": "2025-11-04",
+    "store": "S05",
+    "rating": 4,
+    "language": "en",
+    "text": "Member prices are a real bargain."
+  },
+  {
+    "id": "F275",
+    "date": "2025-11-05",
+    "store": "S05",
+    "rating": 5,
+    "language": "en",
+    "text": "Close to the metro station."
+  },
+  {
+    "id": "F276",
+    "date": "2025-11-05",
+    "store": "S05",
+    "rating": 5,
+    "language": "en",
+    "text": "Checkout is quick, almost no queue."
+  },
+  {
+    "id": "F277",
+    "date": "2025-11-07",
+    "store": "S07",
+    "rating": 4,
+    "language": "zh",
+    "text": "海鲜很新鲜，当天到货。"
+  },
+  {
+    "id": "F278",
+    "date": "2025-11-08",
+    "store": "S06",
+    "rating": 4,
+    "language": "en",
+    "text": "Bread is baked fresh every morning."
+  },
+  {
+    "id": "F279",
+    "date": "2025-11-09",
+    "store": "S04",
+    "rating": 2,
+    "language": "en",
+    "text": "Waiting at the checkout takes forever."
+  },
+  {
+    "id": "F280",
+    "date": "2025-11-09",
+    "store": "S05",
+    "rating": 5,
+    "language": "zh",
+    "text": "开了很多收银台，不用等。"
+  },
+  {
+    "id": "F281",
+    "date": "2025-11-11",
+    "store": "S03",
+    "rating": 5,
+    "language": "zh",
+    "text": "自助收银台很方便。"
+  },
+  {
+    "id": "F282",
+    "date": "2025-11-12",
+    "store": "S02",
+    "rating": 4,
+    "language": "zh",
+    "text": "会员价很划算，每周都来。"
+  },
+  {
+    "id": "F283",
+    "date": "2025-11-12",
+    "store": "S06",
+    "rating": 2,
+    "language": "zh",
+    "text": "生鲜区有异味。"
+  },
+  {
+    "id": "F284",
+    "date": "2025-11-14",
+    "store": "S02",
+    "rating": 2,
+    "language": "en",
+    "text": "Waiting at the checkout takes forever. They never restock the oat milk."
+  },
+  {
+    "id": "F285",
+    "date": "2025-11-14",
+    "store": "S07",
+    "rating": 5,
+    "language": "zh",
+    "text": "促销商品也没有断货。"
+  },
+  {
+    "id": "F286",
+    "date": "2025-11-14",
+    "store": "S07",
+    "rating": 4,
+    "language": "zh",
+    "text": "促销商品也没有断货。"
+  },
+  {
+    "id": "F287",
+    "date": "2025-11-16",
+    "store": "S01",
+    "rating": 4,
+    "language": "zh",
+    "text": "收银员服务态度很好。"
+  },
+  {
+    "id": "F288",
+    "date": "2025-11-16",
+    "store": "S04",
+    "rating": 5,
+    "language": "en",
+    "text": "Plenty of tills open, no waiting. The cashier was very kind."
+  },
+  {
+    "id": "F289",
+    "date": "2025-11-18",
+    "store": "S01",
+    "rating": 3,
+    "language": "zh",
+    "text": "工作人员很耐心地回答问题。"
+  },
+  {
+    "id": "F290",
+    "date": "2025-11-18",
+    "store": "S04",
+    "rating": 5,
+    "language": "en",
+    "text": "Short queues even at rush hour."
+  },
+  {
+    "id": "F291",
+    "date": "2025-11-19",
+    "store": "S04",
+    "rating": 4,
+    "language": "zh",
+    "text": "货架总是满的，补货快。"
+  },
+  {
+    "id": "F292",
+    "date": "2025-11-20",
+    "store": "S04",
+    "rating": 1,
+    "language": "zh",
+    "text": "买到的草莓有一半是烂的。"
+  },
+  {
+    "id": "F293",
+    "date": "2025-11-22",
+    "store": "S08",
+    "rating": 3,
+    "language": "en",
+    "text": "Always clean, even late in the evening."
+  },
+  {
+    "id": "F294",
+    "date": "2025-11-23",
+    "store": "S02",
+    "rating": 3,
+    "language": "en",
+    "text": "Parking is easy."
+  },
+  {
+    "id": "F295",
+    "date": "2025-11-24",
+    "store": "S07",
+    "rating": 5,
+    "language": "en",
+    "text": "Very tidy produce section."
+  },
+  {
+    "id": "F296",
+    "date": "2025-11-25",
+    "store": "S03",
+    "rating": 2,
+    "language": "zh",
+    "text": "青菜都蔫了，不新鲜。"
+  },
+  {
+    "id": "F297",
+    "date": "2025-11-27",
+    "store": "S03",
+    "rating": 1,
+    "language": "en",
+    "text": "Shopping carts are dirty."
+  },
+  {
+    "id": "F298",
+    "date": "2025-11-29",
+    "store": "S05",
+    "rating": 4,
+    "language": "zh",
+    "text": "进口商品种类多，很少缺货。"
+  },
+  {
+    "id": "F299",
+    "date": "2025-11-29",
+    "store": "S07",
+    "rating": 4,
+    "language": "zh",
+    "text": "周末优惠力度很大，买了不少。"
+  },
+  {
+    "id": "F300",
+    "date": "2025-12-01",
+    "store": "S01",
+    "rating": 3,
+    "language": "en",
+    "text": "Short queues even at rush hour."
+  },
+  {
+    "id": "F301",
+    "date": "2025-12-01",
+    "store": "S01",
+    "rating": 4,
+    "language": "zh",
+    "text": "周末优惠力度很大，买了不少。"
+  },
+  {
+    "id": "F302",
+    "date": "2025-12-03",
+    "store": "S02",
+    "rating": 2,
+    "language": "zh",
+    "text": "地面很脏，没人打扫。"
+  },
+  {
+    "id": "F303",
+    "date": "2025-12-03",
+    "store": "S06",
+    "rating": 1,
+    "language": "zh",
+    "text": "最近价格涨得太厉害了。"
+  },
+  {
+    "id": "F304",
+    "date": "2025-12-05",
+    "store": "S07",
+    "rating": 1,
+    "language": "zh",
+    "text": "卫生间不太卫生。"
+  },
+  {
+    "id": "F305",
+    "date": "2025-12-06",
+    "store": "S04",
+    "rating": 5,
+    "language": "en",
+    "text": "Short queues even at rush hour."
+  },
+  {
+    "id": "F306",
+    "date": "2025-12-09",
+    "store": "S08",
+    "rating": 2,
+    "language": "en",
+    "text": "They never restock the oat milk."
+  },
+  {
+    "id": "F307",
+    "date": "2025-12-09",
+    "store": "S08",
+    "rating": 4,
+    "language": "en",
+    "text": "Everything I need is in stock."
+  },
+  {
+    "id": "F308",
+    "date": "2025-12-11",
+    "store": "S03",
+    "rating": 4,
+    "language": "zh",
+    "text": "货架整洁，东西好找。"
+  },
+  {
+    "id": "F309",
+    "date": "2025-12-12",
+    "store": "S04",
+    "rating": 2,
+    "language": "zh",
+    "text": "结账太慢了。"
+  },
+  {
+    "id": "F310",
+    "date": "2025-12-15",
+    "store": "S01",
+    "rating": 4,
+    "language": "zh",
+    "text": "卫生做得很好。"
+  },
+  {
+    "id": "F311",
+    "date": "2025-12-15",
+    "store": "S05",
+    "rating": 1,
+    "language": "zh",
+    "text": "鸡蛋经常没货。"
+  },
+  {
+    "id": "F312",
+    "date": "2025-12-17",
+    "store": "S08",
+    "rating": 1,
+    "language": "zh",
+    "text": "鸡蛋经常没货。"
+  },
+  {
+    "id": "F313",
+    "date": "2025-12-19",
+    "store": "S01",
+    "rating": 4,
+    "language": "zh",
+    "text": "肉类新鲜，品质稳定。"
+  },
+  {
+    "id": "F314",
+    "date": "2025-12-20",
+    "store": "S02",
+    "rating": 2,
+    "language": "en",
+    "text": "Half of the strawberries were rotten."
+  },
+  {
+    "id": "F315",
+    "date": "2025-12-21",
+    "store": "S07",
+    "rating": 1,
+    "language": "zh",
+    "text": "地面很脏，没人打扫。"
+  },
+  {
+    "id": "F316",
+    "date": "2025-12-27",
+    "store": "S02",
+    "rating": 2,
+    "language": "zh",
+    "text": "货架空了一半，补货太慢。"
+  },
+  {
+    "id": "F317",
+    "date": "2025-12-27",
+    "store": "S06",
+    "rating": 2,
+    "language": "zh",
+    "text": "同样的东西比网上贵不少。"
+  },
+  {
+    "id": "F318",
+    "date": "2025-12-27",
+    "store": "S07",
+    "rating": 5,
+    "language": "zh",
+    "text": "进口商品种类多，很少缺货。"
+  },
+  {
+    "id": "F319",
+    "date": "2025-12-28",
+    "store": "S08",
+    "rating": 2,
+    "language": "en",
+    "text": "The floor was dirty."
+  },
+  {
+    "id": "F320",
+    "date": "2025-12-28",
+    "store": "S08",
+    "rating": 2,
+    "language": "en",
+    "text": "Eggs are sold out every evening."
+  }
+]

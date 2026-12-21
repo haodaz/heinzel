@@ -1,12 +1,23 @@
+import { KpiCard } from "@/components/KpiCard";
+import { loadDataset, sumRevenueCents } from "@/lib/data";
+import { formatMoney, formatNumber } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 
 export default async function HomePage() {
-  const { t } = await getI18n();
+  const { t, tag } = await getI18n();
+  const dataset = loadDataset();
 
   return (
     <>
       <h1>{t("homeTitle")}</h1>
       <p className="lead">{t("appTagline")}</p>
+      <section className="card-grid" aria-label={t("homeTitle")}>
+        <KpiCard label={t("homeRevenue")} value={formatMoney(sumRevenueCents(dataset.sales), tag)} />
+        <KpiCard label={t("homeStores")} value={formatNumber(dataset.stores.length, tag)} />
+        <KpiCard label={t("homeCategories")} value={formatNumber(dataset.categories.length, tag)} />
+        <KpiCard label={t("homeComments")} value={formatNumber(dataset.feedback.length, tag)} />
+      </section>
+      <p className="lead">{t("homeDataRange", { start: dataset.range.start, end: dataset.range.end })}</p>
     </>
   );
 }

@@ -9,6 +9,11 @@ const en = {
   languageLabel: "Language",
   footerNote: "All stores, sales figures and comments are fictional, made for the Heinzel demo.",
   homeTitle: "Overview",
+  homeRevenue: "Revenue, all stores",
+  homeStores: "Stores",
+  homeCategories: "Product categories",
+  homeComments: "Customer comments",
+  homeDataRange: "Daily sales from {start} to {end}.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -21,6 +26,11 @@ const zh: Messages = {
   languageLabel: "语言",
   footerNote: "所有门店、销售数字和评论均为虚构，仅用于 Heinzel 演示。",
   homeTitle: "概览",
+  homeRevenue: "全部门店销售额",
+  homeStores: "门店",
+  homeCategories: "商品品类",
+  homeComments: "顾客评论",
+  homeDataRange: "每日销售数据：{start} 至 {end}。",
 };
 
 export const dictionary: Record<Locale, Messages> = { en, zh };
