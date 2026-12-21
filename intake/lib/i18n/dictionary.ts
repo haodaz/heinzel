@@ -65,6 +65,12 @@ const en = {
   receiptNext: "The night crew works on it tonight; the Product Creator reviews it in the morning",
   receiptView: "View receipt",
   receiptClose: "Close",
+  receiptSave: "Save receipt",
+  receiptSaving: "Preparing image…",
+  receiptSaveFailed: "Could not create the image. Please take a screenshot instead.",
+  receiptLongPress: "Long-press the image to save",
+  receiptImageAlt: "Receipt image",
+  receiptBack: "Back to receipt",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -135,6 +141,12 @@ const zh: Messages = {
   receiptNext: "夜班今晚处理，产品主创明早查看",
   receiptView: "查看回执",
   receiptClose: "关闭",
+  receiptSave: "保存回执",
+  receiptSaving: "正在生成图片…",
+  receiptSaveFailed: "图片生成失败，请直接截屏保存。",
+  receiptLongPress: "长按图片保存",
+  receiptImageAlt: "回执图片",
+  receiptBack: "返回回执",
 };
 
 export const dictionary = { en, zh } satisfies Record<string, Messages>;

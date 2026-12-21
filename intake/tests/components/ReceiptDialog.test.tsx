@@ -50,6 +50,18 @@ function field(label: string): string {
   return term.nextElementSibling?.textContent ?? "";
 }
 
+const PNG = "data:image/png;base64,AAAA";
+
+/** jsdom has no canvas: hand out a context that draws nothing and a fixed PNG. */
+function stubCanvas() {
+  const ctx = new Proxy(
+    { measureText: (text: string) => ({ width: text.length * 10 }) },
+    { get: (target, prop) => Reflect.get(target, prop) ?? (() => undefined) },
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(PNG);
+}
+
 beforeEach(() => {
   vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
 });
@@ -101,6 +113,64 @@ describe("ReceiptDialog", () => {
     const onClose = renderReceipt();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves the receipt as a PNG download in a normal browser", () => {
+    stubCanvas();
+    const clicked: HTMLAnchorElement[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(this);
+    });
+    renderReceipt();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save receipt" }));
+
+    expect(clicked).toHaveLength(1);
+    expect(clicked[0].download).toBe("heinzel-HZ-0007.png");
+    expect(clicked[0].getAttribute("href")).toBe(PNG);
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("shows the image full size to long-press in WeChat, in Chinese", () => {
+    stubCanvas();
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 MicroMessenger/8.0.47 NetType/WIFI Language/zh_CN",
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click");
+    renderReceipt();
+    fireEvent.click(screen.getByRole("button", { name: "中文" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "保存回执" }));
+
+    expect(click).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog", { name: "请求回执" });
+    expect(within(dialog).getByRole("img", { name: "回执图片" }).getAttribute("src")).toBe(PNG);
+    expect(within(dialog).getByText("长按图片保存")).toBeTruthy();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "返回回执" }));
+    expect(within(dialog).queryByRole("img")).toBeNull();
+    expect(within(dialog).getByText("HZ-0007")).toBeTruthy();
+  });
+
+  it("shows the long-press hint in English too", () => {
+    stubCanvas();
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Linux; Android 14) MicroMessenger/8.0.47");
+    renderReceipt();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save receipt" }));
+
+    expect(screen.getByRole("img", { name: "Receipt image" })).toBeTruthy();
+    expect(screen.getByText("Long-press the image to save")).toBeTruthy();
+  });
+
+  it("says so when the image cannot be created", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    renderReceipt();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save receipt" }));
+
+    expect(screen.getByRole("alert").textContent).toBe("Could not create the image. Please take a screenshot instead.");
+    expect(screen.getByText("HZ-0007")).toBeTruthy();
   });
 
   it("closes when the browser closes the dialog (Escape)", () => {

@@ -1,7 +1,7 @@
 "use client";
 
-import type { Ref } from "react";
 import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
+import { RECEIPT_SITE } from "@/lib/receiptImage";
 import type { IntakeRequest } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
 import { StatusBadge } from "./StatusBadge";
@@ -9,16 +9,14 @@ import { StatusBadge } from "./StatusBadge";
 interface ReceiptCardProps {
   request: IntakeRequest;
   titleId: string;
-  /** The element that is turned into the saved image. */
-  ref?: Ref<HTMLElement>;
 }
 
-/** The receipt itself, in the current language; everything in it ends up in the saved image. */
-export function ReceiptCard({ request, titleId, ref }: Readonly<ReceiptCardProps>) {
+/** The receipt on screen, in the current language; lib/receiptImage draws the same content as the saved image. */
+export function ReceiptCard({ request, titleId }: Readonly<ReceiptCardProps>) {
   const { t, locale } = useLanguage();
 
   return (
-    <article className="receipt" ref={ref} aria-labelledby={titleId}>
+    <article className="receipt" aria-labelledby={titleId}>
       <header className="receipt-head">
         <span className="brand-mark receipt-mark" aria-hidden="true">
           H
@@ -78,7 +76,7 @@ export function ReceiptCard({ request, titleId, ref }: Readonly<ReceiptCardProps
         <p>{t("receiptNext")}</p>
       </div>
 
-      <p className="receipt-site">www.aiyeban.com</p>
+      <p className="receipt-site">{RECEIPT_SITE}</p>
     </article>
   );
 }

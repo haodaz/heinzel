@@ -757,6 +757,28 @@ body:has(.receipt-dialog[open]) {
   text-align: center;
 }
 
+.receipt-preview {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.receipt-long-press {
+  margin: 0;
+  text-align: center;
+  font-weight: 600;
+}
+
+.receipt-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--blue-200);
+  -webkit-touch-callout: default;
+  user-select: auto;
+}
+
 @media (min-width: 640px) {
   .app-main {
     padding: 24px 24px 64px;
