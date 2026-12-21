@@ -17,7 +17,7 @@ import {
 const publicDir = resolve(process.cwd(), "public");
 
 describe("art manifest", () => {
-  it("has ten characters: five crew, the Product Creator and four visitor looks", () => {
+  it("has eleven characters: five crew, the Product Creator, four visitor looks and 好大壮 walking in person", () => {
     expect(CHARACTER_IDS).toEqual([
       "triage",
       "fixer",
@@ -29,6 +29,7 @@ describe("art manifest", () => {
       "visitor_2",
       "visitor_3",
       "visitor_4",
+      "haodazhuang",
     ]);
   });
 

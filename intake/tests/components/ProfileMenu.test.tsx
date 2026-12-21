@@ -153,4 +153,12 @@ describe("the profile button", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account menu: Ada" }));
     expect(screen.getByRole("link", { name: "Admin" }).getAttribute("href")).toBe("/studio");
   });
+
+  it("gives the owner no Change look: she is 好大壮 in person", async () => {
+    serve({ ...ADA, isOwner: true });
+    await renderMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Account menu: Ada" }));
+    expect(screen.queryByRole("button", { name: "Change look" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Admin" })).toBeTruthy();
+  });
 });

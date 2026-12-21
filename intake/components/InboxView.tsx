@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { bannerLine, myRequests, viewHref, type SideTab, type View } from "@/lib/dashboard";
 import { deskHref, navigateTo } from "@/lib/navigate";
 import type { IntakeRequest } from "@/lib/types";
 import { webglAvailable } from "@/lib/world3d/support";
+import { OWNER_SHEET } from "@/lib/world/manifest";
 import { AppHeader } from "./AppHeader";
 import { EmptyState } from "./EmptyState";
 import { OfficeScene } from "./OfficeScene";
@@ -137,7 +138,12 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
   const fail = useCallback(() => setFailed(true), []);
 
   const sceneRequests = state.status === "ready" ? state.requests : NO_REQUESTS;
-  const mine = myRequests(sceneRequests, name, userId);
+  // memoised so the world (React.memo) only re-renders when what it shows changes, never for panels or dialogs
+  const mine = useMemo(() => myRequests(sceneRequests, name, userId), [sceneRequests, name, userId]);
+  const banner = useMemo(() => bannerLine(sceneRequests, t, mine), [sceneRequests, t, mine]);
+  const owner = account.user?.isOwner === true;
+  const worldLook = owner ? OWNER_SHEET : (look ?? account.user?.look ?? "visitor_1");
+  const worldColors = owner ? null : (colors ?? account.user?.lookColors ?? null);
   const mode: Support = failed ? "flat" : detected;
   const dashboard = view === "dashboard";
 
@@ -171,13 +177,14 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
     stage = (
       <WorkshopWorld
         requests={sceneRequests}
-        look={look ?? account.user?.look ?? "visitor_1"}
-        lookColors={colors ?? account.user?.lookColors ?? null}
+        look={worldLook}
+        owner={owner}
+        lookColors={worldColors}
         name={name}
         userId={userId}
         paused={receipt !== null}
         preview={dashboard}
-        banner={bannerLine(sceneRequests, t, mine)}
+        banner={banner}
         onOpenSide={openSide}
         onOpenDesk={openDesk}
         onOpenMine={openMine}

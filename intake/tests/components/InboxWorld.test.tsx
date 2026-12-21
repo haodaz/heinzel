@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InboxView } from "@/components/InboxView";
+import { AccountProvider } from "@/components/AccountProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { VISITOR_LOOK_STORAGE_KEY } from "@/components/world/useVisitorLook";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
@@ -17,7 +18,12 @@ type StubEvents = {
 const engineCalls = vi.hoisted(() => ({
   guideTo: vi.fn(),
   setPreview: vi.fn(),
+  setOwnerPresent: vi.fn(),
+  setLook: vi.fn(),
   created: 0,
+  disposed: 0,
+  options: null as { returnSpot?: unknown; look?: unknown } | null,
+  snapshot: { x: 3, z: -2, facing: "BS", flip: true, zoom: 0.8, focus: { x: 1.5, y: -0.25 } },
   events: null as StubEvents | null,
 }));
 vi.mock("@/lib/world3d/support", () => ({
@@ -28,10 +34,18 @@ vi.mock("@/lib/world3d/support", () => ({
 vi.mock("@/lib/world3d/engine", () => ({
   Workshop: class {
     private readonly events: StubEvents;
-    constructor(_el: unknown, _prompt: unknown, events: StubEvents) {
+    constructor(_el: unknown, _prompt: unknown, events: StubEvents, options: { returnSpot?: unknown }) {
       this.events = events;
       engineCalls.events = events;
+      engineCalls.options = options;
       engineCalls.created++;
+    }
+    setOwnerPresent(present: boolean) {
+      engineCalls.setOwnerPresent(present);
+    }
+    setInsetRight() {}
+    snapshot() {
+      return engineCalls.snapshot;
     }
     setCreatorAwake() {}
     setLocale() {}
@@ -44,7 +58,9 @@ vi.mock("@/lib/world3d/engine", () => ({
     setStick() {}
     zoomBy() {}
     recentre() {}
-    setLook() {}
+    setLook(look: unknown, colors: unknown) {
+      engineCalls.setLook(look, colors);
+    }
     guideTo(target: unknown) {
       engineCalls.guideTo(target);
       this.events.onInteract(target);
@@ -53,7 +69,9 @@ vi.mock("@/lib/world3d/engine", () => ({
     setEditSelection() {}
     setRoomLayout() {}
     talk() {}
-    dispose() {}
+    dispose() {
+      engineCalls.disposed++;
+    }
   },
 }));
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -172,15 +190,59 @@ describe("InboxView: world view and the docked panel", () => {
   });
 });
 
-describe("InboxView: one way in, the reception elf", () => {
-  it("opens the request desk when the visitor talks to the reception elf (no popup in the world)", async () => {
+describe("InboxView: the reception elf talks, the 需求精灵 runs the desk", () => {
+  it("opens her dialogue with six choices; only I have a request leads to the desk, after a hand-off line", async () => {
     await renderInbox();
     await act(async () => engineCalls.events?.onInteract({ kind: "crew", role: "triage" }));
+    expect(navigation.to).not.toHaveBeenCalled();
+    const talk = within(screen.getByRole("dialog", { name: "Reception elf" }));
+    skipLines(talk);
+    const labels = talk.getAllByRole("button").map((button) => button.textContent?.replace(/^\d/, ""));
+    expect(labels.filter((label) => label !== "")).toEqual([
+      "Who are you?",
+      "What can you do?",
+      "How are my requests?",
+      "Leave Hao Dazhuang a message",
+      "I have a request / 我要提需求",
+      "Goodbye",
+    ]);
+    fireEvent.click(talk.getByRole("button", { name: /I have a request/ }));
+    const handoff = within(screen.getByRole("dialog", { name: "Reception elf" }));
+    expect(handoff.getByText("I'll ask the Requirements elf to help you get your request clear. One moment~", { selector: ".visually-hidden" })).toBeTruthy();
+    skipLines(handoff);
+    fireEvent.click(handoff.getByRole("button", { name: /take me to the Requirements elf/ }));
     expect(navigation.to).toHaveBeenCalledWith("/desk");
-    expect(screen.queryByRole("dialog", { name: "Reception elf" })).toBeNull();
-    // her desk too
+  });
+
+  it("sends My requests progress to /mine and takes a message for 好大壮 on a card above the box", async () => {
+    const posted: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/requests" && init?.method === "POST") {
+          posted.push(JSON.parse(String(init.body)));
+          return Response.json({ request: { ...request(12, "new"), kind: "message" } });
+        }
+        return url === "/api/requests" ? Response.json({ requests: [] }) : new Response("{}", { status: 404 });
+      }),
+    );
+    await renderInbox();
     await act(async () => engineCalls.events?.onInteract({ kind: "spot", id: "TRIAGE" }));
-    expect(navigation.to).toHaveBeenCalledTimes(2);
+    let talk = within(screen.getByRole("dialog", { name: "Reception elf" }));
+    skipLines(talk);
+    fireEvent.click(talk.getByRole("button", { name: /Leave Hao Dazhuang a message/ }));
+    const card = within(screen.getByRole("form", { name: "A message for Hao Dazhuang" }));
+    fireEvent.change(card.getByRole("textbox", { name: "Message" }), { target: { value: "Thank you for the notices app!" } });
+    await act(async () => {
+      fireEvent.click(card.getByRole("button", { name: "Put it on her desk" }));
+    });
+    expect(posted).toEqual([expect.objectContaining({ sender: "Ada", kind: "message", projectId: "heinzel", text: "Thank you for the notices app!" })]);
+    expect(screen.queryByRole("form", { name: "A message for Hao Dazhuang" })).toBeNull();
+    talk = within(screen.getByRole("dialog", { name: "Reception elf" }));
+    expect(talk.getByText(/number HZ-0012/, { selector: ".visually-hidden" })).toBeTruthy();
+    skipLines(talk);
+    fireEvent.click(talk.getByRole("button", { name: /How are my requests/ }));
+    expect(navigation.to).toHaveBeenCalledWith("/mine");
   });
 
   it("gives the mail slot its own job: the feedback page about Heinzel itself", async () => {
@@ -282,6 +344,53 @@ describe("InboxView: controls help, verbs, hover cards and panels", () => {
   });
 });
 
+describe("InboxView: coming back to the workshop", () => {
+  beforeEach(() => window.sessionStorage.clear());
+
+  it("starts at the door on a first visit, remembers the spot on leaving and restores it on return", async () => {
+    await renderInbox();
+    expect(engineCalls.options?.returnSpot).toBeNull();
+    // the visitor opens a page: the browser fires pagehide before it leaves
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(JSON.parse(window.sessionStorage.getItem("heinzel.returnSpot") ?? "null")).toEqual(engineCalls.snapshot);
+    cleanup();
+
+    // "回到工坊 / Back to the workshop": the new page load hands the remembered spot to the engine
+    await renderInbox();
+    expect(engineCalls.options?.returnSpot).toEqual(engineCalls.snapshot);
+  });
+});
+
+describe("InboxView: the owner walks as 好大壮", () => {
+  it("uses her own sheet, without colours, and hides her NPC while she is in the workshop", async () => {
+    engineCalls.setOwnerPresent.mockReset();
+    engineCalls.setLook.mockReset();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/account") {
+          return Response.json({ user: { id: "u1", name: "好大壮", login: "hao", look: "visitor_3", lookColors: { hair: "Ember" }, isOwner: true } });
+        }
+        return url === "/api/requests" ? Response.json({ requests: [] }) : new Response("{}", { status: 404 });
+      }),
+    );
+    window.localStorage.removeItem(VISITOR_LOOK_STORAGE_KEY);
+    render(
+      <LanguageProvider>
+        <AccountProvider>
+          <InboxView />
+        </AccountProvider>
+      </LanguageProvider>,
+    );
+    await act(async () => undefined);
+    await act(async () => undefined);
+    expect(engineCalls.setLook).toHaveBeenLastCalledWith("haodazhuang", null);
+    expect(engineCalls.setOwnerPresent).toHaveBeenLastCalledWith(true);
+  });
+});
+
 describe("InboxView: place mode", () => {
   it("shows the place panel only with ?edit=1, and gives the layout JSON when the clipboard is refused", async () => {
     await renderInbox();
@@ -304,7 +413,7 @@ describe("InboxView: place mode", () => {
 });
 
 describe("InboxView: dashboard view", () => {
-  it("keeps the same full-size world under panels docked over its edges, and Enter the workshop hides them", async () => {
+  it("keeps the same full-size world under panels docked over its edges, and Expand the workshop hides them", async () => {
     engineCalls.created = 0;
     await renderInbox();
     const world = screen.getByRole("region", { name: "The night workshop, walkable" });
@@ -321,7 +430,7 @@ describe("InboxView: dashboard view", () => {
     expect(screen.queryByRole("complementary", { name: "Requests and form" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Camera" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Enter the workshop" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Expand the workshop" })[0]);
     expect(views().getByRole("button", { name: "World" }).getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector(".dash-overlay")).toBeNull();
     expect(screen.getByRole("group", { name: "Camera" })).toBeTruthy();
@@ -385,6 +494,34 @@ describe("InboxView: dashboard view", () => {
     const mine = within(screen.getByRole("region", { name: "My requests" }));
     fireEvent.click(mine.getByRole("button", { name: "Go to the desk" }));
     expect(navigation.to).toHaveBeenCalledWith("/desk");
+  });
+
+  it("creates the engine once across panel toggles, views, dialogs and the language switch", async () => {
+    serve([request(1, "new", "Ada")]);
+    engineCalls.created = 0;
+    engineCalls.disposed = 0;
+    await renderInbox();
+    const canvasHost = document.querySelector(".world-stage");
+    // fold and open the side panel
+    fireEvent.click(side().getByRole("button", { name: "Collapse the panel" }));
+    fireEvent.click(within(screen.getByRole("complementary", { name: "My requests" })).getAllByRole("button", { name: "Open the panel" })[0]);
+    // dashboard and back, twice, with the receipt dialog opened over the world on the way
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(views().getByRole("button", { name: "Dashboard" }));
+      const mine = within(await screen.findByRole("region", { name: "My requests" }));
+      fireEvent.click(mine.getAllByRole("button", { name: "View receipt" })[0]);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "Request receipt" })).getAllByRole("button", { name: "Close" })[0]);
+      fireEvent.click(views().getByRole("button", { name: "World" }));
+    }
+    // a conversation
+    await act(async () => engineCalls.events?.onInteract({ kind: "crew", role: "fixer" }));
+    fireEvent.keyDown(window, { key: "Escape" });
+    // the language
+    fireEvent.click(screen.getByRole("button", { name: "中文" }));
+    await act(async () => undefined);
+    expect(engineCalls.created).toBe(1);
+    expect(engineCalls.disposed).toBe(0);
+    expect(document.querySelector(".world-stage")).toBe(canvasHost);
   });
 
   it("names the views and the side panel in Chinese", async () => {

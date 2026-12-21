@@ -13,7 +13,7 @@ import {
   type Palette,
   type Parts,
 } from "@/lib/world/appearance";
-import { parseSheet, sheetBase, type Facing, type SheetData, type VisitorLook } from "@/lib/world/manifest";
+import { OWNER_SHEET, parseSheet, sheetBase, type AvatarSheet, type Facing, type SheetData, type VisitorLook } from "@/lib/world/manifest";
 
 const jsonCache = new Map<string, Promise<unknown>>();
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
@@ -51,12 +51,13 @@ export async function loadAppearance(look: VisitorLook): Promise<{ parts: Parts;
   return parsedParts && parsedPalette ? { parts: parsedParts, palette: parsedPalette } : null;
 }
 
-async function loadSheetData(look: VisitorLook): Promise<SheetData | null> {
+async function loadSheetData(look: AvatarSheet): Promise<SheetData | null> {
   return parseSheet(await loadJson(`${sheetBase(look)}.json`));
 }
 
 interface RecoloredSpriteProps {
-  look: VisitorLook;
+  /** A visitor look, or 好大壮's own sheet (never recoloured). */
+  look: AvatarSheet;
   colors: LookColors | null;
   /** Width in CSS pixels; the height follows the frame. */
   width: number;
@@ -74,7 +75,11 @@ export function RecoloredSprite({ look, colors, width, label, facing = "F" }: Re
   useEffect(() => {
     let active = true;
     (async () => {
-      const [sheet, appearance, image] = await Promise.all([loadSheetData(look), loadAppearance(look), loadImage(`${sheetBase(look)}.png`)]);
+      const [sheet, appearance, image] = await Promise.all([
+        loadSheetData(look),
+        look === OWNER_SHEET ? null : loadAppearance(look),
+        loadImage(`${sheetBase(look)}.png`),
+      ]);
       const element = canvas.current;
       if (!active || !sheet || !element) return;
       const [from] = sheet.tags.get(`Idle_${facing}`) ?? sheet.tags.get("Idle_F") ?? [0, 0];

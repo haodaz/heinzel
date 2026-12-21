@@ -43,7 +43,9 @@ import {
   nearestTarget,
   type Point,
 } from "../world/layout";
-import { CARD_URL, sheetBase, type CharacterId, type VisitorLook } from "../world/manifest";
+import { CARD_URL, OWNER_SHEET, sheetBase, type AvatarSheet, type CharacterId } from "../world/manifest";
+import { isWalkable } from "../world/grid";
+import type { ReturnSpot } from "../world/returnSpot";
 import { arrivals, planTransfers, type Transfer } from "../world/transfers";
 import { Actor, appearanceMap, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
 import { colorsKey, type LookColors } from "../world/appearance";
@@ -106,7 +108,9 @@ export interface FloorPointer {
 export interface WorkshopOptions {
   mobile: boolean;
   reducedMotion: boolean;
-  look: VisitorLook;
+  look: AvatarSheet;
+  /** Where the visitor stood when they last left the workshop in this tab (null: start at the front door). */
+  returnSpot?: ReturnSpot | null;
   /** The UI language: labels in the room show only this one. */
   locale?: Locale;
 }
@@ -240,7 +244,9 @@ export class Workshop {
   private readonly zees: THREE.Sprite[] = [];
   /** The pixel-art shop sign hanging under the porch roof. */
   private shopSign: ReturnType<typeof makeShopSign> | null = null;
-  private look: VisitorLook = "visitor_1";
+  private look: AvatarSheet = "visitor_1";
+  /** The owner herself walks the workshop: her NPC (desk or bed) is hidden and cannot be talked to. */
+  private ownerPresent = false;
   /** The avatar editor's colour choice for the visitor (colorsKey), "" for the sheet's own colours. */
   private lookKey = "";
   private readonly labels: { element: HTMLElement; at: THREE.Vector3; text: Text; sub?: Text }[] = [];
@@ -286,6 +292,11 @@ export class Workshop {
   private frame: Frame = { cx: 0, cy: 0, hw: 1, hh: 1 };
   /** Where the camera looks (view plane); it trails the visitor through a small dead zone. */
   private camFocus: { x: number; y: number } | null = null;
+  /** Canvas pixels covered on the right by a docked panel (the canvas keeps its size), and the eased value shown. */
+  private insetRight = 0;
+  private insetShown = 0;
+  /** The camera focus to come back to (the return spot), used by the first resize instead of the visitor's. */
+  private restoredFocus: { x: number; y: number } | null = null;
   private readonly size = { w: 1, h: 1 };
   private visitor!: Actor;
   private visitorShadow!: THREE.Mesh;
@@ -385,6 +396,7 @@ export class Workshop {
       this.stackGroups.set(station, group);
     }
     this.rebuildStacks();
+    if (this.options.returnSpot) this.restoreSpot(this.options.returnSpot);
     this.resize();
     this.clock.start();
     this.loop();
@@ -738,7 +750,7 @@ export class Workshop {
   private focused(npc: NpcId): boolean {
     const matches = (target: TalkTarget | null) => {
       if (target === null) return false;
-      if (npc === "creator") return target.kind === "spot" && (target.id === "CREATOR_DESK" || target.id === "CREATOR_BED");
+      if (npc === "creator") return target.kind === "spot" && (target.id === "CREATOR_DESK" || target.id === "CREATOR_BED") && !this.ownerPresent;
       return target.kind === "crew" && target.role === npc;
     };
     return matches(this.near) || matches(this.hovered);
@@ -1126,19 +1138,72 @@ export class Workshop {
   }
 
   /** Changes the visitor's look and colours (the avatar editor's choice) without rebuilding the room. */
-  setLook(look: VisitorLook, colors: LookColors | null = null): void {
-    const key = colorsKey(colors);
+  setLook(look: AvatarSheet, colors: LookColors | null = null): void {
+    const key = look === OWNER_SHEET ? "" : colorsKey(colors);
     if (look === this.look && key === this.lookKey) return;
     this.look = look;
     this.lookKey = key;
     void this.loadVisitorLook(look, colors);
   }
 
-  private async loadVisitorLook(look: VisitorLook, colors: LookColors | null): Promise<void> {
-    const map = await appearanceMap(look, colors);
+  private async loadVisitorLook(look: AvatarSheet, colors: LookColors | null): Promise<void> {
+    // 好大壮's own sheet has no recolourable parts
+    const map = look === OWNER_SHEET ? new Map<number, number>() : await appearanceMap(look, colors);
     // a newer choice arrived while the colours were loading
-    if (look !== this.look || colorsKey(colors) !== this.lookKey) return;
+    if (look !== this.look || (look !== OWNER_SHEET && colorsKey(colors) !== this.lookKey)) return;
     await this.visitor?.load(sheetBase(look), { key: this.lookKey, map });
+  }
+
+  /** The owner is the one walking: hide her NPC (desk or bed) while she is here in person. */
+  setOwnerPresent(present: boolean): void {
+    if (present === this.ownerPresent) return;
+    this.ownerPresent = present;
+    if (this.creator) this.placeCreator();
+  }
+
+  /** Her NPC's spots, switched off while she walks the workshop herself. */
+  private targetEnabled(target: TalkTarget): boolean {
+    return !(this.ownerPresent && target.kind === "spot" && (target.id === "CREATOR_DESK" || target.id === "CREATOR_BED"));
+  }
+
+  /**
+   * A panel covers this many pixels on the canvas's right (the canvas keeps its size so the UI never resizes it): the
+   * view slides over, easing, so the visitor stays in the middle of what is visible.
+   */
+  setInsetRight(px: number): void {
+    this.insetRight = Math.max(0, Math.min(px, this.size.w * 0.6));
+    if (!this.clock.running) this.insetShown = this.insetRight;
+  }
+
+  /** The pointer targets that can be used now. */
+  private liveHits(): typeof this.hits {
+    return this.ownerPresent ? this.hits.filter((entry) => this.targetEnabled(entry.target)) : this.hits;
+  }
+
+  /** Where the visitor stands, which way they face and the camera, to come back to after visiting a page. */
+  snapshot(): ReturnSpot {
+    return {
+      x: this.visitorPos.x,
+      z: this.visitorPos.z,
+      facing: this.visitor?.facing ?? "F",
+      flip: this.visitor?.flip ?? false,
+      zoom: this.zoom,
+      focus: this.camFocus ? { ...this.camFocus } : null,
+    };
+  }
+
+  /** Puts the visitor back where they were (only on a walkable spot; otherwise they start at the door). */
+  private restoreSpot(spot: ReturnSpot): void {
+    const at = { x: spot.x, z: spot.z };
+    if (!isWalkable(this.grid, at)) return;
+    this.visitorPos = at;
+    this.zoom = spot.zoom;
+    if (this.visitor) {
+      this.visitor.facing = spot.facing;
+      this.visitor.flip = spot.flip;
+      this.visitor.group.position.set(at.x, FLOOR, at.z);
+    }
+    this.restoredFocus = spot.focus;
   }
 
   /** Talk to whatever is close (E, Space or the Talk button). */
@@ -1158,12 +1223,15 @@ export class Workshop {
     void this.creator.load(awake ? CREATOR_SHEETS.work : CREATOR_SHEETS.sleep);
     if (awake) this.creator.group.position.set(CREATOR_DESK_SPOT.x, FLOOR + PLATFORM_TOP, CREATOR_DESK_SPOT.z);
     else this.creator.group.position.set(BED_SPRITE.x, BED_SPRITE.y, BED_SPRITE.z);
-    for (const zee of this.zees) zee.visible = !awake;
+    // the owner walking the workshop herself: no second 好大壮 at the desk or in bed
+    const shown = !this.ownerPresent;
+    this.creator.group.visible = shown;
+    for (const zee of this.zees) zee.visible = shown && !awake;
     if (this.creatorBusy) {
-      this.creatorBusy.dots.visible = awake;
+      this.creatorBusy.dots.visible = shown && awake;
       // her sprite has its own desk and laptop: no extra paper pile
       this.creatorBusy.papers.visible = false;
-      this.creatorBusy.steam.visible = awake && !this.options.reducedMotion;
+      this.creatorBusy.steam.visible = shown && awake && !this.options.reducedMotion;
     }
   }
 
@@ -1396,7 +1464,10 @@ export class Workshop {
   private updateNear(): void {
     const candidates: { at: Point; target: TalkTarget }[] = [];
     for (const member of this.crew.values()) candidates.push({ at: member.pos, target: { kind: "crew", role: member.role } });
-    for (const spot of HOTSPOTS) candidates.push({ at: spot.at, target: { kind: "spot", id: spot.id } });
+    for (const spot of HOTSPOTS) {
+      const target: TalkTarget = { kind: "spot", id: spot.id };
+      if (this.targetEnabled(target)) candidates.push({ at: spot.at, target });
+    }
     for (const entry of this.creatures) candidates.push({ at: entry.pos, target: { kind: "creature", id: entry.id } });
     const found = this.paused ? null : nearestTarget(this.visitorPos, candidates);
     const target = found?.target ?? null;
@@ -1496,7 +1567,7 @@ export class Workshop {
         -((event.clientY - rect.top) / rect.height) * 2 + 1,
       );
       this.ray.setFromCamera(pointer, this.camera);
-      const hit = this.ray.intersectObjects(this.hits.map((entry) => entry.mesh), false)[0];
+      const hit = this.ray.intersectObjects(this.liveHits().map((entry) => entry.mesh), false)[0];
       found = (hit ? this.hits.find((candidate) => candidate.mesh === hit.object)?.target : undefined) ?? null;
       if (found !== null || this.hovered !== null) {
         const rectEl = this.el.getBoundingClientRect();
@@ -1577,7 +1648,7 @@ export class Workshop {
     );
     this.ray.setFromCamera(pointer, this.camera);
     const hit = this.ray.intersectObjects(
-      this.hits.map((entry) => entry.mesh),
+      this.liveHits().map((entry) => entry.mesh),
       false,
     )[0];
     const entry = hit ? this.hits.find((candidate) => candidate.mesh === hit.object) : undefined;
@@ -1673,7 +1744,14 @@ export class Workshop {
     this.buildingView = project(box(ROOM.bounds));
     this.zoom = clampZoom(this.zoom, maxZoom(this.view));
     this.aim(true);
+    // draw at once: a resized canvas is blank until the next frame, which reads as a flash
+    if (this.clock.running) this.renderNow();
   };
+
+  private renderNow(): void {
+    if (this.composer) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
+  }
 
   /**
    * At the default zoom a character is about 65 px tall on a 1040 px-high canvas and the camera follows the visitor
@@ -1683,7 +1761,10 @@ export class Workshop {
   private aim(snap: boolean, dt = 0): void {
     const v = new THREE.Vector3(this.visitorPos.x, 0.5, this.visitorPos.z).applyMatrix4(this.camera.matrixWorldInverse);
     const visitor = { x: v.x, y: v.y };
-    this.camFocus = snap || !this.camFocus ? visitor : followFocus(this.camFocus, visitor, deadZone(this.frame));
+    const restored = this.restoredFocus;
+    this.restoredFocus = null;
+    if (restored) this.camFocus = restored;
+    else this.camFocus = snap || !this.camFocus ? visitor : followFocus(this.camFocus, visitor, deadZone(this.frame));
     const want: Frame = frameWorld(this.view, this.camFocus, this.zoom);
     // keep the focus inside what the camera can show, so walking back from an edge pans at once
     this.camFocus = { x: want.cx, y: want.cy };
@@ -1693,8 +1774,11 @@ export class Workshop {
       this.frame = stepFrame(this.frame, want, lerpFactor(dt), lerpFactor(dt, 12));
     }
     const { cx, cy, hw, hh } = this.frame;
-    this.camera.left = cx - hw;
-    this.camera.right = cx + hw;
+    this.insetShown = snap || this.options.reducedMotion ? this.insetRight : this.insetShown + (this.insetRight - this.insetShown) * lerpFactor(dt, 10);
+    // half the covered width, in view units: the focus sits in the middle of the uncovered part
+    const shift = (this.insetShown / 2) * ((2 * hw) / Math.max(1, this.size.w));
+    this.camera.left = cx - hw + shift;
+    this.camera.right = cx + hw + shift;
     this.camera.top = cy + hh;
     this.camera.bottom = cy - hh;
     this.camera.updateProjectionMatrix();
@@ -1745,8 +1829,7 @@ export class Workshop {
     this.stepAmbient(dt, t);
     this.aim(false, dt);
     this.placeLabels();
-    if (this.composer) this.composer.render();
-    else this.renderer.render(this.scene, this.camera);
+    this.renderNow();
   };
 
   dispose(): void {

@@ -45,7 +45,7 @@ interface DashboardProps {
 }
 
 /** The board preview: a count per column, the newest cards, and the way to the full board page. */
-function BoardPreview({ requests }: Readonly<{ requests: readonly IntakeRequest[] }>) {
+function BoardPreview({ requests, onExpand }: Readonly<{ requests: readonly IntakeRequest[]; onExpand: () => void }>) {
   const { t, locale } = useLanguage();
   const columns = boardColumns(requests, null).filter(({ column }) => column.id !== "messages");
   const newest = [...requests].sort((a, b) => b.requestNumber - a.requestNumber).slice(0, 3);
@@ -72,9 +72,14 @@ function BoardPreview({ requests }: Readonly<{ requests: readonly IntakeRequest[
           ))}
         </ul>
       )}
-      <CtaButton href="/board" small wide>
-        {t("boardOpen")}
-      </CtaButton>
+      <div className="board-preview-actions">
+        <CtaButton href="/board" small wide>
+          {t("boardOpen")}
+        </CtaButton>
+        <button type="button" className="button button-small" onClick={onExpand}>
+          {t("worldExpand")}
+        </button>
+      </div>
     </Panel>
   );
 }
@@ -83,7 +88,7 @@ function BoardPreview({ requests }: Readonly<{ requests: readonly IntakeRequest[
  * The dashboard view, after Merry Shipmas: the world stays full-bleed and framed panels dock over its edges. Left: the
  * hero with the big orange button, 好大壮 (her asleep / working portrait), the morning report and scene cards to the
  * full pages. Bottom: the workshop feed. Right: the board preview, the night crew and the visitor's own requests.
- * "进入工坊" (or a click on the world) hides them.
+ * "展开工坊 / Expand the workshop" (at the bottom, in the hero and in the board preview; or a click on the world) hides them.
  */
 export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt, onExpand }: Readonly<DashboardProps>) {
   const { t, locale } = useLanguage();
@@ -114,6 +119,9 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
             <CtaButton wide onClick={onSend}>
               {t("dashHeroCta")}
             </CtaButton>
+            <button type="button" className="button button-small dash-hero-expand" onClick={onExpand}>
+              {t("worldExpand")}
+            </button>
           </SceneStrip>
         </section>
         <Panel icon="star" title={t("creatorName")} collapsible className="dash-creator">
@@ -179,7 +187,7 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
       </Panel>
 
       <div className="dash-col dash-right">
-        <BoardPreview requests={requests} />
+        <BoardPreview requests={requests} onExpand={onExpand} />
         <Panel icon="person" title={t("dashCrewTitle")} collapsible className="dash-crew">
           {/* eslint-disable-next-line @next/next/no-img-element -- painted header art, shown as is */}
           <img className="panel-art crew-art" src="/world/art-cast.png" alt="" />
@@ -226,7 +234,7 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
         </Panel>
       </div>
       <div className="dash-expand">
-        <CtaButton onClick={onExpand}>{t("worldEnter")}</CtaButton>
+        <CtaButton onClick={onExpand}>{t("worldExpand")}</CtaButton>
       </div>
     </div>
   );

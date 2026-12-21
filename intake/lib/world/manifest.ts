@@ -12,7 +12,13 @@ export type CrewId = (typeof CREW_IDS)[number];
 export const VISITOR_LOOKS = ["visitor_1", "visitor_2", "visitor_3", "visitor_4"] as const;
 export type VisitorLook = (typeof VISITOR_LOOKS)[number];
 
-export const CHARACTER_IDS = [...CREW_IDS, "creator", ...VISITOR_LOOKS] as const;
+/** The owner's own walking sheet: 好大壮 in person, used for her account instead of a visitor look. */
+export const OWNER_SHEET = "haodazhuang" as const;
+
+/** What the visitor walks as: a visitor look, or 好大壮 herself for the owner's account. */
+export type AvatarSheet = VisitorLook | typeof OWNER_SHEET;
+
+export const CHARACTER_IDS = [...CREW_IDS, "creator", ...VISITOR_LOOKS, OWNER_SHEET] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
 /** Who has a portrait in the dialogue box. */

@@ -71,13 +71,28 @@ describe("NPC conversations", () => {
     }
   });
 
-  it("is the one place for anything new: says what she does and leads to the request desk", () => {
+  it("talks in the dialogue box with six choices; only 我要提需求 hands over to the 需求精灵's desk", () => {
     const first = buildTalk({ npc: "reception", node: "root" }, ctx("zh", { name: null }));
     expect(first.lines[0]).toBe("我是前台精灵：有事都找我：需求、给好大壮的留言、问进度；我问清楚、写成需求单，交给对的精灵。");
-    expect(first.lines[1]).toContain("给好大壮的留言");
-    expect(first.choices[0]).toEqual({ label: "去前台说", action: { kind: "desk" } });
+    expect(first.lines[1]).toContain("给好大壮留言");
+    expect(first.choices).toEqual([
+      { label: "你们是谁？", action: { kind: "node", node: "who" } },
+      { label: "你们能做什么？", action: { kind: "node", node: "what" } },
+      { label: "我的需求进度", action: { kind: "mine" } },
+      { label: "给好大壮留言", action: { kind: "message" } },
+      { label: "我要提需求 / I have a request", action: { kind: "node", node: "handoff" } },
+      { label: "再见", action: { kind: "leave" } },
+    ]);
+    const handoff = buildTalk({ npc: "reception", node: "handoff" }, ctx("zh"));
+    expect(handoff.lines).toEqual(["我请需求精灵来帮你把需求理清楚，稍等～"]);
+    expect(handoff.choices[0].action).toEqual({ kind: "desk" });
+    // no other topic of hers goes to the desk
+    for (const node of ["root", "who", "what", "message", "messageSent", "progress"]) {
+      const talk = buildTalk({ npc: "reception", node }, ctx("zh"));
+      expect(talk.choices.map((c) => c.action.kind), node).not.toContain("desk");
+    }
     const back = buildTalk({ npc: "reception", node: "root" }, ctx("en"));
-    expect(back.lines[1]).toMatch(/^Ada, Tell me anything/);
+    expect(back.lines[1]).toMatch(/^Ada, Welcome to the night workshop/);
     expect(back.choices.map((c) => c.label)).toContain("Who are you?");
     // the furniture tour names each prop's one job; the bell is gone and the mail slot is a shortcut to her
     const tour = buildTalk({ npc: "reception", node: "what" }, ctx("zh")).lines.join("");

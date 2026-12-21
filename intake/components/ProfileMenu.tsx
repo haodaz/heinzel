@@ -8,7 +8,7 @@ import { fill } from "@/lib/office/bubbles";
 import { MIN_PASSWORD_LENGTH } from "@/lib/passwordRules";
 import { MAX_SENDER_NAME_LENGTH, normalizeSenderName } from "@/lib/senderName";
 import type { LookColors } from "@/lib/world/appearance";
-import type { VisitorLook } from "@/lib/world/manifest";
+import { OWNER_SHEET, type CharacterId, type VisitorLook } from "@/lib/world/manifest";
 import { useLanguage } from "./LanguageProvider";
 import { accountError, registerAccount, saveAppearance, signInAccount, useAccount, type AccountError } from "./useAccount";
 import { requestAccountDeletion } from "./profile/accountRequests";
@@ -99,7 +99,10 @@ export function ProfileMenu() {
     navigateTo("/");
   }
 
-  const editor = editing && (
+  // the owner walks as 好大壮 herself: no look to pick, no editor
+  const owner = user?.isOwner === true;
+  const avatar: CharacterId = owner ? OWNER_SHEET : currentLook;
+  const editor = editing && !owner && (
     <AvatarEditor initialLook={currentLook} initialColors={currentColors} name={user?.name ?? null} onDone={finishLook} onClose={() => setEditing(null)} />
   );
 
@@ -183,7 +186,7 @@ export function ProfileMenu() {
         onClick={() => setOpen((value) => !value)}
       >
         <span className="profile-avatar-frame">
-          <SpriteThumb id={currentLook} width={26} crop="portrait" className="profile-avatar" />
+          <SpriteThumb id={avatar} width={26} crop="portrait" className="profile-avatar" />
         </span>
         <span className="profile-name">{user.name}</span>
         <PixelIcon name="sparkle" size={14} className="profile-sparkle" />
@@ -192,7 +195,7 @@ export function ProfileMenu() {
         <div id={panelId} className="profile-panel profile-menu mp-menu" role="group" aria-label={label}>
           <a className="mp-menu-head" href="/profile">
             <span className="profile-avatar-frame is-large">
-              <SpriteThumb id={currentLook} width={40} crop="portrait" className="profile-avatar" />
+              <SpriteThumb id={avatar} width={40} crop="portrait" className="profile-avatar" />
             </span>
             <span className="mp-menu-who">
               <strong>{user.name}</strong>
@@ -216,20 +219,22 @@ export function ProfileMenu() {
                 {unread > 0 && <span className="count is-busy">{fill(t("profileUnread"), { count: unread })}</span>}
               </a>
             </li>
-            <li>
-              <button
-                type="button"
-                className="profile-item"
-                onClick={() => {
-                  setOpen(false);
-                  setEditing("menu");
-                }}
-              >
-                <PixelIcon name="person" size={18} />
-                {t("profileLook")}
-              </button>
-            </li>
-            {user.isOwner && (
+            {!owner && (
+              <li>
+                <button
+                  type="button"
+                  className="profile-item"
+                  onClick={() => {
+                    setOpen(false);
+                    setEditing("menu");
+                  }}
+                >
+                  <PixelIcon name="person" size={18} />
+                  {t("profileLook")}
+                </button>
+              </li>
+            )}
+            {owner && (
               <li>
                 <a className="profile-item" href="/studio">
                   <PixelIcon name="lock" size={18} />

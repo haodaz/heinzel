@@ -172,7 +172,7 @@ const en = {
   camZoomIn: "Zoom in",
   camZoomOut: "Zoom out",
   camRecentre: "Recentre",
-  worldEnter: "Enter the workshop",
+  worldExpand: "Expand the workshop",
   dashHeroLabel: "Next step",
   dashHeroTitle: "Hand the work to the night crew",
   dashHeroText:
@@ -440,7 +440,7 @@ const zh: Messages = {
   camZoomIn: "放大",
   camZoomOut: "缩小",
   camRecentre: "回到中心",
-  worldEnter: "进入工坊",
+  worldExpand: "展开工坊",
   dashHeroLabel: "下一步",
   dashHeroTitle: "把活交给夜班",
   dashHeroText: "白天投递需求，夜里五个精灵分诊、修理、检查、写晨报；需要拍板的事留给产品主创。",

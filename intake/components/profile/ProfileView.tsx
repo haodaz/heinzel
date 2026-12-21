@@ -9,7 +9,7 @@ import type { PixelIconName } from "@/lib/ui/pixelIcons";
 import { statusTone, type StatusTone } from "@/lib/ui/statusTone";
 import { normalizeSenderName } from "@/lib/senderName";
 import type { LookColors } from "@/lib/world/appearance";
-import type { VisitorLook } from "@/lib/world/manifest";
+import { OWNER_SHEET, type VisitorLook } from "@/lib/world/manifest";
 import { AppHeader } from "../AppHeader";
 import { EmptyState } from "../EmptyState";
 import { useLanguage } from "../LanguageProvider";
@@ -80,6 +80,10 @@ export function ProfileView() {
   const name = user?.name ?? localName;
   const currentLook: VisitorLook = look ?? user?.look ?? "visitor_1";
   const currentColors = colors ?? user?.lookColors ?? null;
+  // the owner is 好大壮 in person: her own sprite, no look to change
+  const owner = user?.isOwner === true;
+  const avatarLook = owner ? OWNER_SHEET : currentLook;
+  const avatarColors = owner ? null : currentColors;
   const mine = state.status === "ready" ? myRequests(state.requests, name, user?.id ?? null) : [];
   const achievements = achievementsFor(mine);
   const earned = achievements.filter((a) => a.earned);
@@ -118,7 +122,7 @@ export function ProfileView() {
           <div className="profile-hero-inner">
             <div className="profile-portrait" aria-hidden="true">
               <div className={`profile-portrait-figure`}>
-                <RecoloredSprite look={currentLook} colors={currentColors} width={132} label={t("avatarPreview")} />
+                <RecoloredSprite look={avatarLook} colors={avatarColors} width={132} label={t("avatarPreview")} />
               </div>
             </div>
             <div className="profile-hero-text">
@@ -133,9 +137,11 @@ export function ProfileView() {
               </p>
               {memberNo && <p className="profile-member">{fill(t("profileMember"), { n: memberNo })}</p>}
               <div className="profile-hero-actions">
-                <CtaButton tone="gold" small onClick={() => setEditing(true)}>
-                  {t("profileEditLook")}
-                </CtaButton>
+                {!owner && (
+                  <CtaButton tone="gold" small onClick={() => setEditing(true)}>
+                    {t("profileEditLook")}
+                  </CtaButton>
+                )}
                 <CtaButton tone="teal" small onClick={() => setShowCard((value) => !value)}>
                   {t("profilePublicCard")}
                 </CtaButton>
@@ -145,7 +151,7 @@ export function ProfileView() {
               <aside className="profile-public-card" aria-label={t("profilePublicCard")}>
                 <p className="mp-section-title">{t("profilePublicCardLine")}</p>
                 <div className="profile-public-inner">
-                  <RecoloredSprite look={currentLook} colors={currentColors} width={72} label={t("avatarPreview")} />
+                  <RecoloredSprite look={avatarLook} colors={avatarColors} width={72} label={t("avatarPreview")} />
                   <div>
                     <strong>@{name ?? t("profileGuest")}</strong>
                     <p className="hint">{profile.about || t("profileAboutEmpty")}</p>
@@ -301,7 +307,7 @@ export function ProfileView() {
           {deletion === "failed" && <span role="alert">{t("profileDeleteFailed")}</span>}
         </footer>
       </main>
-      {editing && <AvatarEditor initialLook={currentLook} initialColors={currentColors} name={name} onDone={finishLook} onClose={() => setEditing(false)} />}
+      {editing && !owner && <AvatarEditor initialLook={currentLook} initialColors={currentColors} name={name} onDone={finishLook} onClose={() => setEditing(false)} />}
     </div>
   );
 }

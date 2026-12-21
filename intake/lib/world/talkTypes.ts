@@ -36,6 +36,7 @@ export type TalkPanel = "board" | "report" | "archive" | "themes" | "checks";
 export type TalkAction =
   | { kind: "node"; node: string }
   | { kind: "desk"; topic?: "message" }
+  | { kind: "message" }
   | { kind: "list" }
   | { kind: "mine" }
   | { kind: "leave" }
@@ -70,6 +71,8 @@ export interface TalkContext {
   /** The name we call the visitor (an account's display name), or null before they gave one. */
   name: string | null;
   creatorAwake: boolean;
+  /** The number of the message just left at reception (HZ-0012), for her thank-you line. */
+  lastNumber?: string | null;
 }
 
 export type Say = (text: Text, values?: Record<string, string | number>) => string;

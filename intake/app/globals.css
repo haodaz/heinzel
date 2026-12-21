@@ -1011,6 +1011,16 @@ a {
   outline: none;
 }
 
+/*
+ * The canvas keeps one size whatever the UI does: as wide as the whole shell, under the docked panel, so folding the
+ * panel or switching to the dashboard never resizes (and visibly redraws) the 3D world; the camera slides over by the
+ * covered width instead (Workshop.setInsetRight).
+ */
+.shell:not(.is-flat) .world-stage {
+  right: auto;
+  width: 100vw;
+}
+
 .world-stage:focus-visible {
   box-shadow: inset 0 0 0 2px var(--gold);
 }
