@@ -24,6 +24,8 @@ import { textWithoutNotes } from "@/lib/requestProject";
 import { submitRequest, failureOf } from "@/lib/submitRequest";
 import type { IntakeRequest } from "@/lib/types";
 import { portraitUrl } from "@/lib/world/manifest";
+import { sceneStyle } from "@/lib/ui/scenes";
+import { PixelIcon, StringLights } from "../ui/kit";
 import { AppHeader } from "../AppHeader";
 import { EmptyState } from "../EmptyState";
 import { useLanguage } from "../LanguageProvider";
@@ -310,7 +312,8 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
     <div className="app desk-app">
       <AppHeader />
       <main className="desk">
-        <header className="desk-head">
+        <header className="desk-head mp-strip desk-strip" style={sceneStyle("reception")}>
+          <span className="mp-scene-shade" aria-hidden="true" />
           <a className="chip chip-button desk-back" href="/inbox">
             <span aria-hidden="true">← </span>
             {t("deskBack")}
@@ -351,7 +354,12 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
         </header>
 
         <div className={`desk-body${live ? " has-live" : ""}`}>
-          <section className="desk-chat" aria-label={t("deskTitle")}>
+          <section className="desk-chat mp-panel desk-chat-frame" aria-label={t("deskTitle")}>
+            <div className="mp-panel-head desk-chat-head" aria-hidden="true">
+              <PixelIcon name="envelope" size={22} />
+              <span className="mp-panel-title">{t("deskChatTitle")}</span>
+              <StringLights count={6} />
+            </div>
             {name === null && (
               <div className="panel desk-name-card">
                 <p className="caps">{t("deskNameTitle")}</p>

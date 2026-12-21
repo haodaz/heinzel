@@ -872,6 +872,53 @@
   background: var(--cta);
 }
 
+/* ---------- the request desk: painted reception strip, framed chat column, styled ticket card ---------- */
+.desk-strip {
+  position: relative;
+  display: flex;
+  min-height: 132px;
+  align-items: center;
+  border-radius: 14px;
+}
+.desk-strip > *:not(.mp-scene-shade) {
+  position: relative;
+}
+.desk-strip .mp-scene-shade {
+  background: linear-gradient(90deg, rgb(21 18 12 / 92%) 0%, rgb(21 18 12 / 72%) 55%, rgb(21 18 12 / 30%) 100%);
+}
+.desk-strip .desk-portrait {
+  border: 2px solid var(--brass);
+  border-radius: 10px;
+  background: rgb(21 18 12 / 70%);
+}
+.desk-chat-frame {
+  overflow: hidden;
+}
+.desk-chat-frame > :not(.desk-chat-head) {
+  margin-right: 16px;
+  margin-left: 16px;
+}
+.desk-chat-frame .desk-composer {
+  margin-bottom: 16px;
+}
+main .ticket-card.ticket-card {
+  border: 2px solid var(--brass);
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgb(201 154 75 / 14%), transparent 40%),
+    #1d160e;
+  box-shadow:
+    0 0 0 2px #2a1a0b,
+    inset 0 1px 0 rgb(255 230 180 / 14%),
+    var(--shadow);
+}
+.ticket-card .caps {
+  color: var(--brass-light);
+}
+.ticket-field {
+  border-bottom: 1px dashed rgb(201 154 75 / 25%);
+}
+
 /* ---------- in the world: plaque hover spots and NPC name tags (no always-visible text) ---------- */
 .zone-plaque {
   position: absolute;
