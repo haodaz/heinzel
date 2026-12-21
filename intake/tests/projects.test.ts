@@ -14,7 +14,7 @@ import {
   projectById,
   projectForUrl,
 } from "@/lib/projects";
-import { projectNote, projectOf, textWithoutProjectNote } from "@/lib/requestProject";
+import { projectNote, projectOf, textWithoutNotes } from "@/lib/requestProject";
 
 const repoRoot = resolve(process.cwd(), "..");
 
@@ -113,10 +113,30 @@ describe("the product note before migration 0003", () => {
   it("is written at the end of the text and read back, and hidden when the text is shown", () => {
     const text = `Fix it${projectNote("notice", "guessed")}`;
     expect(projectOf({ text })).toBe("notice");
-    expect(textWithoutProjectNote(text)).toBe("Fix it");
+    expect(textWithoutNotes(text)).toBe("Fix it");
     expect(projectOf({ text: "Fix it", projectId: "afterschool" })).toBe("afterschool");
     expect(projectOf({ text: "Fix it" })).toBeNull();
     expect(projectOf({ text: "x", projectId: "nonsense" })).toBeNull();
+  });
+});
+
+describe("migration 0004 (messages, two statuses, login and display name)", () => {
+  const sql = readFileSync(resolve(process.cwd(), "supabase/migrations/0004_owner_messages.sql"), "utf8");
+
+  it("adds the kind column and the fixing and checking statuses, in one transaction", () => {
+    expect(sql).toContain("add column kind text not null default 'request' check (kind in ('request', 'message'))");
+    expect(sql).toContain("'fixing'");
+    expect(sql).toContain("'checking'");
+    expect(sql).toMatch(/begin;[\s\S]*commit;\s*$/);
+  });
+
+  it("adds login and display name, backfilled from the name, with logins unique ignoring case", () => {
+    expect(sql).toContain("add column login text");
+    expect(sql).toContain("add column display_name text");
+    expect(sql).toContain("update public.users set login = lower(name), display_name = name where login is null");
+    expect(sql).toContain("create unique index users_login_lower_idx on public.users (lower(login))");
+    // the backfill comes before the columns become required
+    expect(sql.indexOf("update public.users")).toBeLessThan(sql.indexOf("alter column login set not null"));
   });
 });
 

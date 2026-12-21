@@ -17,7 +17,9 @@ export type ElfRole = (typeof ELF_ROLES)[number];
 export const STATUS_STATIONS: Record<RequestStatus, StationId> = {
   new: "inbox",
   triaged: "triage",
+  fixing: "fixer",
   in_progress: "fixer",
+  checking: "checker",
   needs_you: "creator",
   done: "reporter",
 };

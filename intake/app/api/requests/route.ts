@@ -7,12 +7,13 @@ import {
   ATTACHMENT_COLUMNS,
   REQUEST_COLUMNS,
   REQUEST_COLUMNS_WITH_USER,
+  REQUEST_COLUMNS_WITH_KIND,
   MAX_TEXT_LENGTH,
   toIntakeRequest,
   type AttachmentRow,
   type RequestRow,
 } from "@/lib/types";
-import { projectNote } from "@/lib/requestProject";
+import { messageNote, projectNote } from "@/lib/requestProject";
 import { issuePaths, newRequestSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,10 @@ export async function GET() {
       .select(`${columns}, attachments(${ATTACHMENT_COLUMNS})`)
       .order("created_at", { ascending: false })
       .limit(LIST_LIMIT);
-  let { data, error } = await list(REQUEST_COLUMNS_WITH_USER);
+  let { data, error } = await list(REQUEST_COLUMNS_WITH_KIND);
+  if (isMissingSchema(error)) {
+    ({ data, error } = await list(REQUEST_COLUMNS_WITH_USER));
+  }
   if (isMissingSchema(error)) {
     ({ data, error } = await list(REQUEST_COLUMNS));
   }
@@ -84,26 +88,32 @@ export async function POST(request: Request) {
     return collected.response;
   }
 
-  const { projectId, projectSource } = parsed.data;
-  const extra = {
+  const { projectId, projectSource, kind } = parsed.data;
+  const message = kind === "message";
+  const base = { id: requestId, sender, language };
+  const accountAndProduct = {
     ...(user ? { user_id: user.id } : {}),
     ...(projectId ? { project_id: projectId, project_source: projectSource ?? "picked" } : {}),
   };
-  const useNewColumns = Object.keys(extra).length > 0;
-  const insert = (withNewColumns: boolean) =>
-    supabase
-      .from("requests")
-      .insert(
-        withNewColumns
-          ? { id: requestId, sender, text, language, ...extra }
-          : // before migration 0003: the product is kept as a note at the end of the text
-            { id: requestId, sender, language, text: projectId ? withNote(text, projectNote(projectId, projectSource ?? "picked")) : text },
-      )
-      .select(withNewColumns ? REQUEST_COLUMNS_WITH_USER : REQUEST_COLUMNS)
-      .single();
-  let { data, error } = await insert(useNewColumns);
-  if (useNewColumns && isMissingSchema(error)) {
-    ({ data, error } = await insert(false));
+  const messageText = message ? withNote(text, messageNote()) : text;
+  // Newest schema first; a missing column (a migration not run yet) falls back to the next, which keeps what the
+  // column would hold as a note at the end of the text: 0004 adds kind, 0003 the account and the product.
+  const tiers: { columns: string; row: Record<string, unknown> }[] = [];
+  if (message) {
+    tiers.push({ columns: REQUEST_COLUMNS_WITH_KIND, row: { ...base, text, ...accountAndProduct, kind: "message" } });
+  }
+  if (message || Object.keys(accountAndProduct).length > 0) {
+    tiers.push({ columns: REQUEST_COLUMNS_WITH_USER, row: { ...base, text: messageText, ...accountAndProduct } });
+  }
+  tiers.push({
+    columns: REQUEST_COLUMNS,
+    row: { ...base, text: projectId ? withNote(messageText, projectNote(projectId, projectSource ?? "picked")) : messageText },
+  });
+  let data: unknown = null;
+  let error: { code?: string; message: string } | null = null;
+  for (const [index, tier] of tiers.entries()) {
+    ({ data, error } = await supabase.from("requests").insert(tier.row).select(tier.columns).single());
+    if (!isMissingSchema(error) || index === tiers.length - 1) break;
   }
   if (error?.code === UNIQUE_VIOLATION) {
     return jsonError("request_exists", 409);

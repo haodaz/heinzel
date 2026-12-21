@@ -5,7 +5,9 @@ import type { RequestStatus } from "./types";
 export const STATUS_MESSAGES: Record<RequestStatus, MessageKey> = {
   new: "statusNew",
   triaged: "statusTriaged",
+  fixing: "statusFixing",
   in_progress: "statusInProgress",
+  checking: "statusChecking",
   done: "statusDone",
   needs_you: "statusNeedsYou",
 };
@@ -14,7 +16,9 @@ export const STATUS_MESSAGES: Record<RequestStatus, MessageKey> = {
 export const STATUS_COLORS: Record<RequestStatus, { background: string; color: string }> = {
   new: { background: "#f6ead2", color: "#7a5418" },
   triaged: { background: "#f3e2cf", color: "#7d4a24" },
+  fixing: { background: "#f8dfbf", color: "#874a10" },
   in_progress: { background: "#f8dfbf", color: "#874a10" },
+  checking: { background: "#dcecea", color: "#2f5f59" },
   done: { background: "#e9ecd2", color: "#4f5c1f" },
   needs_you: { background: "#8f4a17", color: "#ffffff" },
 };

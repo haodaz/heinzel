@@ -1,0 +1,41 @@
+{
+ "skin": {
+  "swatches": "skin",
+  "default": "Honey",
+  "base": [
+   "#7d4a2c",
+   "#9a6039",
+   "#b77a4b",
+   "#cf9762",
+   "#e2b482",
+   "#f0d0a6"
+  ],
+  "pixels": 33796
+ },
+ "hair": {
+  "swatches": "hair",
+  "default": "Ember",
+  "base": [
+   "#5c1a0f",
+   "#822916",
+   "#a83c1f",
+   "#c95a2c",
+   "#e07c3f",
+   "#f0a160"
+  ],
+  "pixels": 48858
+ },
+ "outfit": {
+  "swatches": "outfit",
+  "default": "Plum",
+  "base": [
+   "#5a1714",
+   "#7d231c",
+   "#a03427",
+   "#bf4d38",
+   "#d86f53",
+   "#eb9778"
+  ],
+  "pixels": 26806
+ }
+}

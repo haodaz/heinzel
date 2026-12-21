@@ -32,7 +32,9 @@ describe("status → station mapping", () => {
     expect(STATUS_STATIONS).toEqual({
       new: "inbox",
       triaged: "triage",
+      fixing: "fixer",
       in_progress: "fixer",
+      checking: "checker",
       needs_you: "creator",
       done: "reporter",
     });
@@ -45,7 +47,7 @@ describe("status → station mapping", () => {
   });
 
   it("waits at the inbox with a status this build does not know yet", () => {
-    expect(stationForStatus("checking")).toBe("inbox");
+    expect(stationForStatus("analysing")).toBe("inbox");
     expect(stationForStatus("toString")).toBe("inbox");
   });
 

@@ -1,22 +1,24 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { MAX_SENDER_NAME_LENGTH } from "@/lib/senderName";
+import { MAX_SENDER_NAME_LENGTH, normalizeSenderName } from "@/lib/senderName";
 import { useLanguage } from "./LanguageProvider";
 import { useSenderName } from "./useSenderName";
 
 interface NamePromptProps {
   /** Open straight in edit mode with the saved name (the name chip in the top bar). */
   startEditing?: boolean;
-  /** Called after saving or cancelling an edit. */
-  onDone?: () => void;
+  /** The name to start editing from (the account's display name when signed in); else the saved one. */
+  initialName?: string | null;
+  /** Called after saving (with the saved name) or cancelling (null) an edit. */
+  onDone?: (saved: string | null) => void;
 }
 
-export function NamePrompt({ startEditing = false, onDone }: Readonly<NamePromptProps> = {}) {
+export function NamePrompt({ startEditing = false, initialName, onDone }: Readonly<NamePromptProps> = {}) {
   const { t } = useLanguage();
   const { name, saveName } = useSenderName();
   const [editing, setEditing] = useState(startEditing);
-  const [draft, setDraft] = useState(() => (startEditing ? (name ?? "") : ""));
+  const [draft, setDraft] = useState(() => (startEditing ? (initialName ?? name ?? "") : ""));
   const [invalid, setInvalid] = useState(false);
 
   if (name !== null && !editing) {
@@ -46,7 +48,7 @@ export function NamePrompt({ startEditing = false, onDone }: Readonly<NamePrompt
     }
     setInvalid(false);
     setEditing(false);
-    onDone?.();
+    onDone?.(normalizeSenderName(draft));
   }
 
   return (
@@ -77,7 +79,7 @@ export function NamePrompt({ startEditing = false, onDone }: Readonly<NamePrompt
             type="button"
             onClick={() => {
               setEditing(false);
-              onDone?.();
+              onDone?.(null);
             }}
           >
             {t("nameCancel")}

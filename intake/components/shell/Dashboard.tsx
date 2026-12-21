@@ -10,7 +10,7 @@ import type { IntakeRequest } from "@/lib/types";
 import { CREATOR_AWAKE_HOURS } from "@/lib/world/awake";
 import { portraitUrl } from "@/lib/world/manifest";
 import { useLanguage } from "../LanguageProvider";
-import { cardLabel, textWithoutProjectNote } from "@/lib/requestProject";
+import { cardLabel, textWithoutNotes } from "@/lib/requestProject";
 import { ProjectTag } from "../ProjectTag";
 import { StatusBadge } from "../StatusBadge";
 import { useCreatorAwake } from "../useCreatorAwake";
@@ -157,7 +157,7 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
                   <span className="request-number">{formatRequestNumber(request.requestNumber)}</span>
                   <StatusBadge status={request.status} />
                   <span className="mine-text">
-                    <ProjectTag request={request} /> {textWithoutProjectNote(request.text)}
+                    <ProjectTag request={request} /> {textWithoutNotes(request.text)}
                   </span>
                   <button type="button" className="button button-small" onClick={() => onViewReceipt(request)}>
                     {t("receiptView")}

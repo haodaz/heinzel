@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { POST } from "@/app/api/requests/[id]/messages/route";
+import { GET, POST } from "@/app/api/requests/[id]/messages/route";
 import { getSupabase } from "@/lib/supabase.server";
 import { followUpNote } from "@/lib/threads";
 import { createFakeSupabase, type QueryResult } from "../helpers/fakeSupabase";
@@ -58,6 +58,21 @@ describe("POST /api/requests/[id]/messages", () => {
     expect((await post(ID, { ...answer, body: "  " })).status).toBe(400);
     useFake({ request_messages: [{ error: { message: "boom", code: "XX000" } }] });
     expect((await post(ID, answer)).status).toBe(500);
+  });
+
+  it("reads the thread oldest first, and an empty one before the table exists", async () => {
+    const get = (id: string) => GET(new Request(`http://localhost/api/requests/${id}/messages`), { params: Promise.resolve({ id }) });
+    useFake({
+      request_messages: [
+        { data: [{ id: "m1", created_at: "2026-12-20T11:00:00Z", author: "Ada", asked_by: "fixer", question: "Which page?", body: "Scores" }] },
+      ],
+    });
+    expect(await (await get(ID)).json()).toEqual({
+      messages: [{ id: "m1", createdAt: "2026-12-20T11:00:00Z", author: "Ada", askedBy: "fixer", question: "Which page?", body: "Scores" }],
+    });
+    useFake({ request_messages: [{ error: { message: "relation does not exist", code: "42P01" } }] });
+    expect(await (await get(ID)).json()).toEqual({ messages: [] });
+    expect((await get("nope")).status).toBe(404);
   });
 
   it("writes the note with Beijing time and leaves out a missing question", () => {

@@ -547,6 +547,38 @@ export function gearPile() {
   return g;
 }
 
+/** The reception bell on a little turned-wood stand, with a red tassel: “找好大壮”. */
+export function bellStand() {
+  const s = u(0.4);
+  const c = Math.floor(s / 2);
+  const g = new VoxelBuilder(s, u(1.15), s);
+  g.fillCylinderY(c, 0, 1, c, 6, C.woodDark);
+  g.fillBox(c - 1, 2, c - 1, c, u(0.82), c, C.wood);
+  g.fillCylinderY(c, u(0.8), u(0.84), c, 5, C.woodDark);
+  // the bell: a brass dome with a button on top
+  for (let y = 0; y < 8; y++) {
+    g.fillCylinderY(c, u(0.85) + y, u(0.85) + y, c, 5 - y * 0.55, y === 0 ? C.brassDark : C.brass);
+  }
+  g.fillBox(c - 1, u(0.85) + 8, c - 1, c, u(0.85) + 10, c, C.brassLight);
+  g.fillBox(c + 4, u(0.55), c, c + 4, u(0.8), c, C.red);
+  return g;
+}
+
+/** The frame of the project board (看板墙): a wooden frame with a header plank, `w` × `h` units; its back is at z = 0. */
+export function kanbanFrame(w: number, h: number) {
+  const W = u(w) + 6;
+  const H = u(h) + 6;
+  const g = new VoxelBuilder(W, H + 4, 4);
+  g.fillBox(0, 0, 0, W - 1, H - 1, 0, C.woodDark); // backing
+  g.fillBox(0, 0, 1, 2, H - 1, 3, C.wood);
+  g.fillBox(W - 3, 0, 1, W - 1, H - 1, 3, C.wood);
+  g.fillBox(0, 0, 1, W - 1, 2, 3, C.wood);
+  g.fillBox(0, H - 3, 1, W - 1, H - 1, 3, C.wood);
+  g.fillBox(4, H, 1, W - 5, H + 3, 2, C.beamDark); // header plank above the frame
+  for (const x of [3, W - 4]) g.fillBox(x, H - 2, 3, x, H - 2, 3, C.brass); // brass nails
+  return g;
+}
+
 /** A hanging wooden signboard on two chains, for a zone's name (the label is drawn over it). */
 export function signBoard() {
   const w = u(1.3);

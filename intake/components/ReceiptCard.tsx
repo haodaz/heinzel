@@ -2,7 +2,7 @@
 
 import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
 import { RECEIPT_SITE, projectNameOf } from "@/lib/receiptImage";
-import { textWithoutProjectNote } from "@/lib/requestProject";
+import { textWithoutNotes } from "@/lib/requestProject";
 import type { IntakeRequest } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
 import { StatusBadge } from "./StatusBadge";
@@ -58,7 +58,7 @@ export function ReceiptCard({ request, titleId }: Readonly<ReceiptCardProps>) {
         </div>
         <div>
           <dt>{t("receiptText")}</dt>
-          <dd className="receipt-text">{textWithoutProjectNote(request.text)}</dd>
+          <dd className="receipt-text">{textWithoutNotes(request.text)}</dd>
         </div>
         <div>
           <dt>{t("receiptAttachments")}</dt>

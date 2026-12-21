@@ -34,6 +34,13 @@ export const HOTSPOT_IDS = [
   "REPORTER",
   "CREATOR_DESK",
   "CREATOR_BED",
+  // things that open something (lib/world/features.ts)
+  "BELL",
+  "BOARD",
+  "PRINTING_PRESS",
+  "ARCHIVE_SHELF",
+  "CORKBOARD",
+  "INSPECTION",
 ] as const;
 export type HotspotId = (typeof HOTSPOT_IDS)[number];
 
@@ -43,6 +50,8 @@ export interface Hotspot {
   at: Point;
   /** Where the visitor stands to use it (walking there by click then opens the dialogue). */
   stand: Point;
+  /** Its click box, when not the default 1 × 1.4 × 1 on the floor (the board on the wall). */
+  hit?: { w: number; h: number; d: number; y: number };
 }
 
 /** How far from a hotspot or an elf the "Talk" prompt appears. */

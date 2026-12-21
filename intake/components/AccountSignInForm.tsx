@@ -4,19 +4,20 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { withFeedbackSource } from "@/lib/feedbackSource";
 import type { MessageKey } from "@/lib/i18n/dictionary";
-import { MAX_SENDER_NAME_LENGTH } from "@/lib/senderName";
+import { MAX_LOGIN_LENGTH } from "@/lib/loginName";
 import { useLanguage } from "./LanguageProvider";
 import { accountError, signInAccount, type AccountError } from "./useAccount";
 
 const ERRORS: Record<AccountError, MessageKey> = {
   name_taken: "accountFailed",
+  login_taken: "accountFailed",
   wrong_credentials: "accountWrong",
   too_many_attempts: "accountTooMany",
   invalid_request: "accountInvalid",
   failed: "accountFailed",
 };
 
-/** On the gate page: sign in with the name and password registered at reception, on any device. */
+/** On the gate page: sign in with the login and password registered at reception, on any device. */
 export function AccountSignInForm({ source = null }: Readonly<{ source?: string | null }>) {
   const { t } = useLanguage();
   const router = useRouter();
@@ -42,12 +43,12 @@ export function AccountSignInForm({ source = null }: Readonly<{ source?: string 
     <form className="card gate gate-account" onSubmit={(event) => void submit(event)}>
       <h2 className="card-title">{t("gateAccountTitle")}</h2>
       <label className="field">
-        {t("nameLabel")}
+        {t("accountLogin")}
         <input
           className="input"
-          name="accountName"
+          name="accountLogin"
           autoComplete="username"
-          maxLength={MAX_SENDER_NAME_LENGTH}
+          maxLength={MAX_LOGIN_LENGTH}
           required
           value={name}
           onChange={(event) => setName(event.target.value)}

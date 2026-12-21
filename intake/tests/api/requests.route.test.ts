@@ -169,6 +169,34 @@ describe("POST /api/requests", () => {
     expect(fallback.text).toBe("Fix\n\n—— 产品 / Product: afterschool (picked)");
   });
 
+  it("stores a message for the Product Creator with its kind", async () => {
+    const fake = useFake({ requests: [{ data: { ...row, kind: "message", project_id: "heinzel" } }] });
+    const response = await post(
+      JSON.stringify({ sender: "Ada", text: "A new idea", language: "en", projectId: "heinzel", kind: "message" }),
+    );
+    expect((await response.json()).request).toMatchObject({ kind: "message", projectId: "heinzel" });
+    expect(fake.callsTo("requests", "insert")[0].args[0]).toMatchObject({ kind: "message", project_id: "heinzel", text: "A new idea" });
+  });
+
+  it("keeps a message as a note in the text while the kind column does not exist yet", async () => {
+    const fake = useFake({
+      requests: [{ error: { message: "column kind does not exist", code: "42703" } }, { data: row }],
+    });
+    const response = await post(JSON.stringify({ sender: "Ada", text: "Idea", language: "en", projectId: "other", kind: "message" }));
+    expect(response.status).toBe(201);
+    const fallback = fake.callsTo("requests", "insert")[1].args[0] as Record<string, string>;
+    expect(fallback).not.toHaveProperty("kind");
+    expect(fallback).toMatchObject({ project_id: "other", text: "Idea\n\n—— 类型 / Kind: message" });
+  });
+
+  it("refuses a message filed under a product", async () => {
+    useFake({});
+    const response = await post(
+      JSON.stringify({ sender: "Ada", text: "Idea", language: "en", projectId: "notice", kind: "message" }),
+    );
+    expect(response.status).toBe(400);
+  });
+
   it("refuses an unknown product", async () => {
     useFake({});
     const response = await post(JSON.stringify({ sender: "Ada", text: "Fix", language: "en", projectId: "mars" }));

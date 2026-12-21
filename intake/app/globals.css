@@ -217,6 +217,11 @@ a {
   display: none;
 }
 
+/* the account's login is for its owner only: shown in the phone's ⋯ menu */
+.login-chip {
+  display: none;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -666,9 +671,15 @@ a {
   color: #e7a679;
 }
 
-.status-in_progress {
+.status-in_progress,
+.status-fixing {
   background: rgb(232 100 44 / 18%);
   color: #f2925f;
+}
+
+.status-checking {
+  background: rgb(127 209 199 / 16%);
+  color: #8fd8cf;
 }
 
 .status-done {
@@ -1091,6 +1102,139 @@ a {
   white-space: nowrap;
   text-shadow: 0 1px 1px rgb(0 0 0 / 60%);
   will-change: transform;
+}
+
+/* the labels over the things that open something (bell, board, press, …): lighter than the zone signs */
+.zone-label.feature-label {
+  border-color: rgb(127 209 199 / 55%);
+  background: rgb(20 22 31 / 82%);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.feature-hint {
+  position: absolute;
+  z-index: 4;
+  max-width: 280px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--copper);
+  border-radius: 6px;
+  background: rgb(26 20 13 / 95%);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  pointer-events: none;
+  transform: translate(12px, 14px);
+}
+
+/* the project board, full size */
+.world-panel:has(.board-view) {
+  width: min(1180px, calc(100% - 24px));
+}
+
+.board-view {
+  display: grid;
+  gap: 12px;
+}
+
+.board-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.board-filter .chip[aria-pressed="true"] {
+  border-color: var(--tag, var(--gold));
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--tag, var(--gold));
+}
+
+.board-columns {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(110px, 1fr));
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.board-column {
+  min-height: 160px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--panel-2);
+}
+
+.board-column ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-column-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 0.875rem;
+}
+
+.board-needs_you .board-column-head .count {
+  background: var(--cta);
+  color: #fff;
+}
+
+.board-card {
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-left: 5px solid var(--tag, var(--ink-faint));
+  border-radius: 4px;
+  background: #faf2df;
+  color: #2a1d12;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.board-card[aria-pressed="true"] {
+  outline: 2px solid var(--gold);
+}
+
+.board-detail {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--panel-2);
+}
+
+.thread {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.themes-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.themes-table th,
+.themes-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
 }
 
 .world-loading {
@@ -2005,7 +2149,13 @@ body:has(.receipt-dialog[open]) {
   color: #7d4a24;
 }
 
-.receipt .status-in_progress {
+.receipt .status-checking {
+  background: #dcecea;
+  color: #2f5f59;
+}
+
+.receipt .status-in_progress,
+.receipt .status-fixing {
   background: #f8dfbf;
   color: #874a10;
 }
@@ -2208,6 +2358,11 @@ body:has(.receipt-dialog[open]) {
 
   .topbar-right .chip {
     justify-content: flex-start;
+  }
+
+  .topbar-right .login-chip {
+    display: inline-flex;
+    color: var(--ink-faint);
   }
 
   .name-chip {

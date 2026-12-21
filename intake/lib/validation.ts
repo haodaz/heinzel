@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES, MAX_FILE_NAME_LENGTH, cleanFileName, fileTypeOf } from "./attachments";
 import { LOCALES } from "./i18n/locale";
-import { PROJECT_IDS, PROJECT_SOURCES } from "./projects";
+import { PROJECT_IDS, PROJECT_SOURCES, type ProjectId } from "./projects";
+import { REQUEST_KINDS } from "./types";
+
+/** The products a message for the Product Creator can be filed under. */
+export const MESSAGE_PROJECTS: readonly ProjectId[] = ["heinzel", "other"];
 import { normalizeSenderName } from "./senderName";
 import { MAX_TEXT_LENGTH } from "./types";
 
@@ -51,6 +55,8 @@ export const newRequestSchema = z
     /** The product the request is about, and whether the receptionist guessed it or the visitor picked it. */
     projectId: z.enum(PROJECT_IDS).optional(),
     projectSource: z.enum(PROJECT_SOURCES).optional(),
+    /** "message": left with the reception bell for the Product Creator (about the workshop or nothing in particular). */
+    kind: z.enum(REQUEST_KINDS).optional(),
     /** Set when files were uploaded first; it came from POST /api/uploads. */
     requestId: z.uuid().optional(),
     attachments: z
@@ -59,6 +65,9 @@ export const newRequestSchema = z
       .default([]),
   })
   .superRefine((request, ctx) => {
+    if (request.kind === "message" && request.projectId !== undefined && !MESSAGE_PROJECTS.includes(request.projectId)) {
+      ctx.addIssue({ code: "custom", path: ["projectId"], message: "a message is about the workshop or nothing in particular" });
+    }
     if (request.attachments.length > 0 && request.requestId === undefined) {
       ctx.addIssue({ code: "custom", path: ["requestId"], message: "attachments need the requestId of their upload" });
     }

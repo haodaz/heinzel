@@ -36,8 +36,11 @@ export function talkFor(target: TalkTarget): TalkState {
       return { npc: "creator", node: "root" };
     case "CREATOR_BED":
       return { npc: "creator", node: "bed" };
-    default:
-      return { npc: target.id.toLowerCase() as NpcId, node: "root" };
+    default: {
+      // the crew's desks speak for their elf; the features (bell, board, …) open panels and never get here
+      const id = target.id.toLowerCase();
+      return { npc: Object.hasOwn(NPCS, id) ? (id as NpcId) : "reception", node: "root" };
+    }
   }
 }
 

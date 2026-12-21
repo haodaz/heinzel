@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "autoRelease": true,
+  "vercelTeam": "elodie1",
+  "auto": {
+    "kinds": ["bug", "copy"],
+    "maxFiles": 3,
+    "maxChangedLines": 80
+  },
+  "protectedPaths": ["intake/", "crew/", ".github/", "projects.json"],
+  "projects": {
+    "edu-dashboard": { "tier": "auto", "vercelProject": "heinzel-demo", "liveUrl": "https://demo.aiyeban.com" },
+    "notice": { "tier": "auto", "vercelProject": "heinzel-notice", "liveUrl": "https://notice.aiyeban.com" },
+    "afterschool": { "tier": "auto", "vercelProject": "heinzel-afterschool", "liveUrl": "https://afterschool.aiyeban.com" },
+    "heinzel": { "tier": "approve", "vercelProject": "heinzel", "liveUrl": "https://www.aiyeban.com" },
+    "other": { "tier": "approve", "vercelProject": null, "liveUrl": null }
+  }
+}
