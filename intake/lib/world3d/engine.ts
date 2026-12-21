@@ -80,9 +80,9 @@ import {
   TOWN,
   canalMesh,
   groundMesh,
-  makeSign,
   skyTexture,
 } from "./street";
+import { SIGN_WORLD, makeShopSign } from "./shopSign";
 
 export interface WorkshopEvents {
   /** The thing the visitor could talk to now changed (null: nothing close enough). */
@@ -229,13 +229,14 @@ export class Workshop {
   private readonly stackBadges = new Map<StationId, THREE.Sprite>();
   private readonly drops: Drop[] = [];
   private readonly zees: THREE.Sprite[] = [];
-  private readonly signs: THREE.Sprite[] = [];
+  /** The pixel-art shop sign hanging under the porch roof. */
+  private shopSign: ReturnType<typeof makeShopSign> | null = null;
   private look: VisitorLook = "visitor_1";
   /** The avatar editor's colour choice for the visitor (colorsKey), "" for the sheet's own colours. */
   private lookKey = "";
   private readonly labels: { element: HTMLElement; at: THREE.Vector3; text: Text; sub?: Text }[] = [];
   private locale: Locale = "zh";
-  /** The entrance's tall parts (doorway, porch roof): they fade while the visitor is inside so they hide nothing. */
+  /** The front wall's doorway: it fades while the visitor is inside so it hides nothing (the porch roof stays solid). */
   private readonly frontParts: THREE.Group[] = [];
   private frontOpacity = 1;
   private readonly creatures: {
@@ -527,16 +528,19 @@ export class Workshop {
       4,
     );
     this.place(R.doormat(), FRONT_DOOR_X, FLOOR, f.z1 + 0.55);
-    fade(this.place(R.porchRoof(porchW, porchD), porchX, 0, (PORCH.z0 + PORCH.z1) / 2, 0, 2));
-    // the hanging shop sign under the porch's front beam
-    this.place(R.signBracket(1.2), porchX, 2.02, PORCH.z1 - 0.12);
-    const shop = makeSign(["Heinzel", "夜班工坊"]);
-    shop.scale.set(1.15, 0.43, 1);
-    shop.position.set(porchX, 1.78, PORCH.z1 - 0.08);
+    // the porch roof is solid (wood boards and tiles under snow); only the hall's front wall is cut away
+    this.place(R.porchRoof(porchW, porchD), porchX, 0, (PORCH.z0 + PORCH.z1) / 2, 0, 2);
+    // the hanging shop sign: a wooden board with painted pixel letters on two chains under the front beam,
+    // turned a little toward the street corner the camera looks from
+    this.place(R.signBracket(1.4), porchX, 2.02, PORCH.z1 - 0.12);
+    const shop = makeShopSign();
+    shop.position.set(porchX, 1.98 - SIGN_WORLD.h / 2 - 0.05, PORCH.z1 - 0.1);
+    shop.rotation.y = YAW * 0.35;
     this.root.add(shop);
-    this.signs.push(shop);
+    this.shopSign = shop;
+    // the porch lanterns' warm light falls on the sign's face from the street side
     const light = new THREE.PointLight(0xffc070, this.options.mobile ? 1.5 : 2.5, 5, 1.6);
-    light.position.set(porchX, 1.7, PORCH.z1 - 0.3);
+    light.position.set(porchX, 1.75, PORCH.z1 + 0.6);
     this.root.add(light);
   }
 
@@ -1789,7 +1793,13 @@ export class Workshop {
     this.cardMaterial.map?.dispose();
     this.cardMaterial.dispose();
     clearSheetCache();
-    for (const sign of this.signs) disposeSprite(sign);
+    if (this.shopSign) {
+      this.shopSign.geometry.dispose();
+      for (const material of this.shopSign.material) {
+        material.map?.dispose();
+        material.dispose();
+      }
+    }
     if (this.creatorBusy) {
       disposeSprite(this.creatorBusy.dots);
       this.creatorBusy.papers.traverse((object) => {
