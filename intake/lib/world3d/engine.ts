@@ -6,7 +6,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { ELF_ROLES, STATION_IDS, stationForStatus, type ElfRole, type StationId } from "../office/stations";
+import { ELF_ROLES, STATION_IDS, elfIsWorking, stationForStatus, type ElfRole, type StationId } from "../office/stations";
 import type { IntakeRequest } from "../types";
 import { meshVoxelGrid } from "../voxel/VoxelMesher";
 import { createVoxelHandle, type VoxelHandle } from "../voxel/VoxelMaterial";
@@ -74,6 +74,10 @@ const ROOM_OUTLINE: readonly [number, number, number][] = (() => {
   return points;
 })();
 const BACKGROUND = 0xf6efe2;
+/** Where the Product Creator lies asleep: a little left of the bed's middle, so her head lands on the pillow. */
+const SLEEP_SPOT = { x: CREATOR_POSTS.bed.x - 0.12, z: CREATOR_POSTS.bed.z };
+/** Height of the lying figure's middle: just above the quilt, so most of her shows. */
+const SLEEP_HEIGHT = 0.92;
 
 type Leg = { to: Point; arrive: () => void };
 
@@ -163,6 +167,7 @@ export class Workshop {
   private readonly stackBadges = new Map<StationId, THREE.Sprite>();
   private readonly drops: Drop[] = [];
   private readonly zees: THREE.Sprite[] = [];
+  private stationCounts: Partial<Record<StationId, number>> = {};
   private readonly keys = new Set<string>();
   private roomView: ViewBounds = { minX: -1, maxX: 1, minY: -1, maxY: 1 };
   private frame: Frame = { cx: 0, cy: 0, hw: 1, hh: 1 };
@@ -396,8 +401,9 @@ export class Workshop {
     this.visitor = this.addActor(this.options.look, 1.3, 0.95);
     this.visitorShadow = shadowBlob(0.34);
     this.root.add(this.visitorShadow);
-    for (let i = 0; i < 3; i++) {
-      const zee = makeBadge("z", { fill: "rgba(0,0,0,0)", ink: "#5d6bb0" }, 0.3 + i * 0.06);
+    // "z z" rising from her pillow while she sleeps, outlined so they read against the starry wall
+    for (let i = 0; i < 2; i++) {
+      const zee = makeBadge("z", { fill: "rgba(0,0,0,0)", ink: "#4a58a8", outline: "#fffaf1" }, 0.42 + i * 0.12);
       zee.visible = false;
       this.root.add(zee);
       this.zees.push(zee);
@@ -538,12 +544,16 @@ export class Workshop {
   }
 
   private placeCreator(): void {
-    const post = this.creatorAwake ? CREATOR_POSTS.desk : CREATOR_POSTS.bed;
     this.creator.lying = !this.creatorAwake;
     this.creator.facing = "F";
     this.creator.flip = false;
-    // asleep, the figure lies across the bed; its lower half sinks under the quilt like a blanket
-    this.creator.group.position.set(post.x, this.creatorAwake ? FLOOR : 0.85, post.z);
+    if (this.creatorAwake) {
+      // standing behind her desk, facing the room
+      this.creator.group.position.set(CREATOR_POSTS.desk.x, FLOOR, CREATOR_POSTS.desk.z);
+    } else {
+      // lying along the bed's diagonal, head on the pillow; her back sinks into the quilt like under a blanket
+      this.creator.group.position.set(SLEEP_SPOT.x, SLEEP_HEIGHT, SLEEP_SPOT.z);
+    }
     for (const zee of this.zees) zee.visible = !this.creatorAwake;
   }
 
@@ -581,20 +591,21 @@ export class Workshop {
         disposeSprite(old);
         this.stackBadges.delete(station);
       }
-      if (count > 1) {
-        const badge = makeBadge(count > 99 ? "99+" : String(count), { fill: "#c0392b", ink: "#fffaf1" });
-        badge.position.set(0.18, 0.32, 0);
+      if (count > 0) {
+        const badge = makeBadge(count > 99 ? "99+" : String(count), { fill: "#c0392b", ink: "#fffaf1" }, 0.34);
+        badge.position.set(0.2, 0.38, 0);
         group.add(badge);
         this.stackBadges.set(station, badge);
       }
     }
+    this.stationCounts = counts;
     for (const [role, member] of this.crew) {
-      if (member.sparkles) member.sparkles.visible = counts[role] > 0;
+      if (member.sparkles) member.sparkles.visible = elfIsWorking(role, counts);
     }
   }
 
   private workingAt(role: ElfRole): boolean {
-    return (this.requests ?? []).some((request) => this.stackStation(request) === role);
+    return elfIsWorking(role, this.stationCounts);
   }
 
   // ---------- the crew carrying cards ----------
@@ -666,7 +677,7 @@ export class Workshop {
     } else {
       actor.running = false;
       const working = !this.options.reducedMotion && this.workingAt(member.role);
-      actor.hop = working ? Math.abs(Math.sin(t * 5 + member.post.x)) * 0.07 : 0;
+      actor.hop = working ? Math.abs(Math.sin(t * 5 + member.post.x)) * 0.11 : 0;
     }
     actor.group.position.set(member.pos.x, FLOOR, member.pos.z);
     actor.update(t, YAW);
@@ -923,11 +934,14 @@ export class Workshop {
         attribute.needsUpdate = true;
       }
     }
-    const bed = CREATOR_POSTS.bed;
+    // the z's float up from her head and drift to the screen's right
+    const right = { x: Math.cos(YAW), z: -Math.sin(YAW) };
+    const head = { x: SLEEP_SPOT.x + right.x * 0.8, z: SLEEP_SPOT.z + right.z * 0.8 };
     this.zees.forEach((zee, i) => {
-      const life = this.options.reducedMotion ? i / 3 : (t * 0.25 + i / 3) % 1;
-      zee.position.set(bed.x - 0.9 + life * 0.5, 1.15 + life * 0.9, bed.z + 0.2);
-      zee.material.opacity = this.options.reducedMotion ? 0.9 : Math.sin(life * Math.PI);
+      const life = this.options.reducedMotion ? 0.3 + i * 0.4 : (t * 0.3 + i / 2) % 1;
+      const drift = 0.15 + life * 0.45;
+      zee.position.set(head.x + right.x * drift, SLEEP_HEIGHT + 0.55 + life * 0.85, head.z + right.z * drift);
+      zee.material.opacity = this.options.reducedMotion ? 0.95 : Math.min(1, Math.sin(life * Math.PI) * 1.4);
     });
     for (const entry of this.hits) {
       const member = entry.mesh.userData.follow as CrewMember | undefined;

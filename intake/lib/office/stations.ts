@@ -27,6 +27,20 @@ export function stationForStatus(status: string): StationId {
   return Object.hasOwn(STATUS_STATIONS, status) ? STATUS_STATIONS[status as RequestStatus] : "inbox";
 }
 
+/** The stations whose cards keep an elf busy: the triage elf also fetches the new letters from the in-tray. */
+export const ELF_WORK_STATIONS: Readonly<Record<ElfRole, readonly StationId[]>> = {
+  triage: ["triage", "inbox"],
+  fixer: ["fixer"],
+  checker: ["checker"],
+  analyst: ["analyst"],
+  reporter: ["reporter"],
+};
+
+/** Whether an elf has work (and bounces at its desk), from the number of cards at each station. */
+export function elfIsWorking(role: ElfRole, counts: Readonly<Partial<Record<StationId, number>>>): boolean {
+  return ELF_WORK_STATIONS[role].some((station) => (counts[station] ?? 0) > 0);
+}
+
 export function isElfStation(station: StationId): station is ElfRole {
   return (ELF_ROLES as readonly string[]).includes(station);
 }

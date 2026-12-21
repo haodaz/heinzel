@@ -120,8 +120,9 @@ export class Actor {
   /** Picks the frame for the current clip and turns to the camera. */
   update(t: number, yaw: number): void {
     this.group.rotation.y = yaw;
-    this.body.rotation.z = this.lying ? Math.PI / 2 : 0;
-    this.body.position.set(this.lying ? 0.75 : 0, this.hop, 0);
+    // lying: turned a quarter clockwise, head to the screen's right (toward the pillow at the back of the bed)
+    this.body.rotation.z = this.lying ? -Math.PI / 2 : 0;
+    this.body.position.set(this.lying ? -0.75 : 0, this.hop, 0);
     const sheet = this.sheet;
     const texture = this.texture;
     if (!sheet || !texture) {
@@ -188,7 +189,11 @@ export function makeCard(material: THREE.Material): THREE.Group {
 }
 
 /** A round badge with a number or a letter, drawn on a canvas, always facing the screen. */
-export function makeBadge(text: string, colours: { fill: string; ink: string }, size = 0.32): THREE.Sprite {
+export function makeBadge(
+  text: string,
+  colours: { fill: string; ink: string; outline?: string },
+  size = 0.32,
+): THREE.Sprite {
   const canvas = document.createElement("canvas");
   canvas.width = 64;
   canvas.height = 64;
@@ -202,6 +207,12 @@ export function makeBadge(text: string, colours: { fill: string; ink: string }, 
     context.font = "bold 34px -apple-system, 'PingFang SC', sans-serif";
     context.textAlign = "center";
     context.textBaseline = "middle";
+    if (colours.outline) {
+      context.lineWidth = 7;
+      context.lineJoin = "round";
+      context.strokeStyle = colours.outline;
+      context.strokeText(text, 32, 34);
+    }
     context.fillText(text, 32, 34);
   }
   const texture = new THREE.CanvasTexture(canvas);

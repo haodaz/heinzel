@@ -66,14 +66,32 @@ function choices(ids: readonly ChoiceId[], t: Translate): DialogueChoice[] {
   return ids.map((id) => ({ id, label: t(labels[id]) }));
 }
 
-function crewDialogue(role: ElfRole, context: DialogueContext, t: Translate): Dialogue {
+function crewLine(role: ElfRole, context: DialogueContext, t: Translate): string {
   const lines = CREW_LINES[role];
   const cards = context.stacks[role];
-  const line =
-    cards.length === 0
-      ? t(lines.idle)
-      : fill(t(lines.work), { count: cards.length, number: formatRequestNumber(cards[0].requestNumber) });
-  return { portrait: role, name: t(lines.name), line, choices: choices(["list", "leave"], t) };
+  // the triage elf also fetches the new letters waiting in the in-tray
+  const inbox = role === "triage" ? context.stacks.inbox : [];
+  if (cards.length === 0 && inbox.length === 0) {
+    return t(lines.idle);
+  }
+  if (cards.length === 0) {
+    return fill(t("dlgTriageInbox"), { inbox: inbox.length, number: formatRequestNumber(inbox[0].requestNumber) });
+  }
+  const work = inbox.length === 0 ? lines.work : "dlgTriageWorkInbox";
+  return fill(t(work), {
+    count: cards.length,
+    number: formatRequestNumber(cards[0].requestNumber),
+    inbox: inbox.length,
+  });
+}
+
+function crewDialogue(role: ElfRole, context: DialogueContext, t: Translate): Dialogue {
+  return {
+    portrait: role,
+    name: t(CREW_LINES[role].name),
+    line: crewLine(role, context, t),
+    choices: choices(["list", "leave"], t),
+  };
 }
 
 function inboxDialogue(context: DialogueContext, t: Translate): Dialogue {

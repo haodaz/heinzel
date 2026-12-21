@@ -40,7 +40,7 @@ describe("dialogue lines", () => {
   it("lets the triage elf say how many letters it has and which one it is sorting, in Chinese", () => {
     const dialogue = buildDialogue({ kind: "crew", role: "triage" }, busy, zh);
     expect(dialogue.name).toBe("分诊精灵");
-    expect(dialogue.line).toBe("我这里有 3 封新信，HZ-0007 正在分类！");
+    expect(dialogue.line).toBe("我这里有 3 封新信，HZ-0007 正在分类！收件盘里还有 1 封在等。");
     expect(dialogue.portrait).toBe("triage");
     expect(dialogue.choices.map((choice) => choice.label)).toEqual(["查看清单", "再见"]);
   });
@@ -48,7 +48,28 @@ describe("dialogue lines", () => {
   it("says the same in English, and the station spot speaks for its elf", () => {
     const dialogue = buildDialogue({ kind: "spot", id: "TRIAGE" }, busy, en);
     expect(dialogue.name).toBe("Triage elf");
-    expect(dialogue.line).toBe("3 letters on my desk; I'm sorting HZ-0007 now!");
+    expect(dialogue.line).toBe("3 letters on my desk; I'm sorting HZ-0007 now! 1 more waiting in the in-tray.");
+  });
+
+  it("lets the triage elf count the in-tray too: only its desk, only the in-tray, neither", () => {
+    const ownOnly = context([request(3, "triaged")]);
+    expect(buildDialogue({ kind: "crew", role: "triage" }, ownOnly, en).line).toBe(
+      "1 letters on my desk; I'm sorting HZ-0003 now!",
+    );
+    const inboxOnly = context([request(6, "new"), request(5, "new")]);
+    expect(buildDialogue({ kind: "crew", role: "triage" }, inboxOnly, en).line).toBe(
+      "2 new in the in-tray, HZ-0005 on top. I'll fetch it next!",
+    );
+    expect(buildDialogue({ kind: "spot", id: "TRIAGE" }, inboxOnly, zh).line).toBe(
+      "收件盘里有 2 封新信，最上面是 HZ-0005，我这就去取！",
+    );
+    expect(buildDialogue({ kind: "crew", role: "triage" }, empty, en).line).toBe(
+      "All quiet at the slot. I'm waiting for the next letter!",
+    );
+    // other elves do not count the in-tray
+    expect(buildDialogue({ kind: "crew", role: "fixer" }, inboxOnly, en).line).toBe(
+      "Nothing to fix right now, so I'm sharpening my tools.",
+    );
   });
 
   it("has an idle line when the station is empty", () => {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ELF_ROLES,
+  ELF_WORK_STATIONS,
+  elfIsWorking,
   MAX_STACK_OFFSETS,
   STATION_IDS,
   STATUS_STATIONS,
@@ -45,6 +47,15 @@ describe("status → station mapping", () => {
   it("waits at the inbox with a status this build does not know yet", () => {
     expect(stationForStatus("checking")).toBe("inbox");
     expect(stationForStatus("toString")).toBe("inbox");
+  });
+
+  it("keeps each elf working while its station has cards, and the triage elf while the in-tray has letters", () => {
+    expect(elfIsWorking("fixer", { fixer: 1 })).toBe(true);
+    expect(elfIsWorking("fixer", { inbox: 3, triage: 2 })).toBe(false);
+    expect(elfIsWorking("triage", { inbox: 1 })).toBe(true);
+    expect(elfIsWorking("triage", { triage: 2 })).toBe(true);
+    expect(elfIsWorking("triage", { fixer: 4, creator: 1 })).toBe(false);
+    expect(ELF_ROLES.every((role) => ELF_WORK_STATIONS[role].includes(role))).toBe(true);
   });
 
   it("knows which stations have an elf", () => {
