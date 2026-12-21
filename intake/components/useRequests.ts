@@ -30,7 +30,13 @@ async function fetchRequestList(): Promise<FetchResult> {
 
 const FAILED: FetchResult = { status: "error" };
 
-/** Loads the request list on mount; reload() fetches it again (after sending, or from the refresh button). */
+/** How often the open page quietly fetches the list again, so the workshop scene follows the crew. */
+export const REQUEST_POLL_MS = 30_000;
+
+/**
+ * Loads the request list on mount; reload() fetches it again (after sending, or from the refresh button).
+ * Every 30 s, while the page is visible, the list is fetched again quietly: a failed poll keeps the last list.
+ */
 export function useRequests() {
   const router = useRouter();
   const [state, setState] = useState<RequestsState>({ status: "loading" });
@@ -60,6 +66,29 @@ export function useRequests() {
       active = false;
     };
   }, [apply]);
+
+  useEffect(() => {
+    let active = true;
+    const applyPoll = (result: FetchResult) => {
+      if (!active) {
+        return;
+      }
+      if (result === "unauthorized") {
+        router.replace("/");
+      } else if (result.status === "ready") {
+        setState(result);
+      }
+    };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "hidden") {
+        fetchRequestList().then(applyPoll, () => undefined);
+      }
+    }, REQUEST_POLL_MS);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [router]);
 
   const reload = useCallback(() => {
     setRefreshing(true);

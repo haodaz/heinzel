@@ -234,3 +234,83 @@ describe("InboxView request list", () => {
     expect(fetchMock.mock.calls.filter(([url]) => url === "/api/requests")).toHaveLength(3);
   });
 });
+
+describe("InboxView night workshop", () => {
+  function workshop() {
+    return within(screen.getByRole("region", { name: "Night workshop" }));
+  }
+
+  function stationOf(name: RegExp) {
+    return workshop().getByRole("button", { name }).closest<HTMLElement>(".office-card-track")?.dataset.station;
+  }
+
+  async function flush(ms = 0) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  it("shows the workshop above the form and opens a receipt from a card", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([first, second])));
+    renderInbox();
+    await list().findByText("Fix the login button");
+
+    expect(stationOf(/HZ-0007/)).toBe("creator");
+    expect(stationOf(/HZ-0008/)).toBe("reporter");
+    fireEvent.click(workshop().getByRole("button", { name: "HZ-0008 · Done, open receipt" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Request receipt" });
+    expect(within(dialog).getByText("Add CSV export")).toBeTruthy();
+  });
+
+  it("fetches the list again every 30 seconds and moves the card", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(listResponse([{ ...first, status: "triaged" }]))
+        .mockResolvedValueOnce(listResponse([{ ...first, status: "in_progress" }]));
+      vi.stubGlobal("fetch", fetchMock);
+      renderInbox();
+      await flush();
+      expect(stationOf(/HZ-0007/)).toBe("triage");
+
+      await flush(29_000);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await flush(1_000);
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenLastCalledWith("/api/requests", { cache: "no-store" });
+      expect(stationOf(/HZ-0007/)).toBe("fixer");
+      expect(workshop().getByRole("button", { name: "Fixer elf" }).classList.contains("is-working")).toBe(true);
+      // A quiet poll never shows "Refreshing…".
+      expect(list().getByRole("button", { name: "Refresh" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the last list when a poll fails", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(listResponse([first]))
+        .mockResolvedValueOnce(new Response("{}", { status: 500 }))
+        .mockRejectedValueOnce(new TypeError("offline"));
+      vi.stubGlobal("fetch", fetchMock);
+      renderInbox();
+      await flush();
+
+      await flush(30_000);
+      await flush(30_000);
+
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(list().getByText("Fix the login button")).toBeTruthy();
+      expect(list().queryByRole("alert")).toBeNull();
+      expect(stationOf(/HZ-0007/)).toBe("creator");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
