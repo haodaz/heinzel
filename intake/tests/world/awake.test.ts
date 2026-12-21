@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_AWAKE, isCreatorAwake, minutesInZone, parseAwakeHours } from "@/lib/world/awake";
+import { DEFAULT_AWAKE, creatorAwakeAt, isCreatorAwake, minutesInZone, parseAwakeHours, parseAwakeUntil } from "@/lib/world/awake";
 
 describe("awake hours", () => {
-  it("defaults to 08:00\u201323:00 New York time", () => {
-    expect(parseAwakeHours(undefined)).toEqual({ start: 480, end: 1380, timeZone: "America/New_York" });
+  it("defaults to 08:00\u201320:00 New York time", () => {
+    expect(parseAwakeHours(undefined)).toEqual({ start: 480, end: 1200, timeZone: "America/New_York" });
     expect(parseAwakeHours("  ")).toBe(DEFAULT_AWAKE);
   });
 
@@ -33,8 +33,20 @@ describe("awake hours", () => {
   it("is awake from the start (inclusive) to the end (exclusive)", () => {
     expect(isCreatorAwake(new Date("2026-12-21T12:59:00Z"))).toBe(false); // 07:59
     expect(isCreatorAwake(new Date("2026-12-21T13:00:00Z"))).toBe(true); // 08:00
-    expect(isCreatorAwake(new Date("2026-12-22T03:59:00Z"))).toBe(true); // 22:59
-    expect(isCreatorAwake(new Date("2026-12-22T04:00:00Z"))).toBe(false); // 23:00
+    expect(isCreatorAwake(new Date("2026-12-22T00:59:00Z"))).toBe(true); // 19:59
+    expect(isCreatorAwake(new Date("2026-12-22T01:00:00Z"))).toBe(false); // 20:00
+  });
+
+  it("stays asleep at night unless she woke herself up until a given time", () => {
+    const night = new Date("2026-12-22T03:00:00Z"); // 22:00 New York
+    expect(creatorAwakeAt(night)).toBe(false);
+    const until = parseAwakeUntil("2026-12-22T00:30:00-05:00"); // 00:30 New York
+    expect(until?.toISOString()).toBe("2026-12-22T05:30:00.000Z");
+    expect(creatorAwakeAt(night, DEFAULT_AWAKE, until)).toBe(true);
+    expect(creatorAwakeAt(new Date("2026-12-22T05:30:00Z"), DEFAULT_AWAKE, until)).toBe(false); // ran out
+    // a past override does not put her to sleep in her hours
+    expect(creatorAwakeAt(new Date("2026-12-22T14:00:00Z"), DEFAULT_AWAKE, until)).toBe(true);
+    for (const bad of [undefined, "", "tomorrow", "2026-13-40T99:00", "20:00"]) expect(parseAwakeUntil(bad)).toBeNull();
   });
 
   it("handles hours past midnight and always-awake ranges", () => {
