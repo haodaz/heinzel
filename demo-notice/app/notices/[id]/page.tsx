@@ -37,7 +37,7 @@ export default async function NoticePage({ params }: Readonly<{ params: Promise<
         </dd>
         {notice.attachment && (
           <>
-            <dt>Attachment</dt>
+            <dt>{t("noticeAttachment")}</dt>
             <dd>📎 {notice.attachment}</dd>
           </>
         )}

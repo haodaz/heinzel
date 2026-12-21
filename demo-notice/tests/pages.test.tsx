@@ -77,6 +77,19 @@ describe("pages", () => {
     expect(screen.getByText("Total")).toBeTruthy();
   });
 
+  it("labels a notice's attachment in Chinese when Chinese is saved", async () => {
+    useLocale("zh");
+    const { container } = render(await NoticePage({ params: params("N039") }));
+    expect(screen.getByText("附件").nextElementSibling?.textContent).toBe("📎 期末考试时间表.pdf");
+    expect(container.textContent).not.toContain("Attachment");
+  });
+
+  it("labels a notice's attachment in English when English is saved", async () => {
+    useLocale("en");
+    render(await NoticePage({ params: params("N039") }));
+    expect(screen.getByText("Attachment").nextElementSibling?.textContent).toBe("📎 期末考试时间表.pdf");
+  });
+
   it("lists the parents who have not read a notice, with a reminder to send them all", async () => {
     useLocale("zh");
     render(await ReadsPage({ params: params("N039") }));
