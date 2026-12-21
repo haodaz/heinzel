@@ -45,9 +45,32 @@ export interface RoomModule<Id extends string = string> {
   blockers: readonly Box[];
   props: readonly Placement[];
   /** Things in its walls: the front door and mail slot (left wall, at z), the moon window (back wall, at x). */
-  wallFeatures?: { door?: number; mailSlot?: number; window?: number; starry?: boolean };
+  wallFeatures?: {
+    door?: number;
+    mailSlot?: number;
+    /** Round moon windows in the back wall (their x). */
+    windows?: readonly number[];
+    /** Round moon windows in the left wall (their z). */
+    sideWindows?: readonly number[];
+    starry?: boolean;
+  };
+  /** The room's furniture, as read from its layout file (the props are built from these). */
+  layout?: readonly import("./furniture").LayoutItem[];
+  /** Hanging signboards naming its work zones, with their bilingual label. */
+  signs?: readonly ZoneSign[];
+  /** Ceiling beams across the room (their x), spanning its depth at the top of the walls. */
+  beams?: readonly number[];
   /** Warm point lights of the room (kept few: each costs every pixel). */
   lights?: readonly { x: number; y: number; z: number; color: number; intensity: number; distance: number }[];
+}
+
+/** A hanging signboard over a work zone; `y` is the board's bottom edge. */
+export interface ZoneSign {
+  id: string;
+  label: { zh: string; en: string };
+  x: number;
+  y: number;
+  z: number;
 }
 
 /** One stretch of a space's back or left wall: a solid wall, or open to the neighbouring space. */

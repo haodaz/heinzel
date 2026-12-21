@@ -56,7 +56,7 @@ export const ROOM = {
   /** The rectangle around every open room: the walk grid's extent. */
   bounds: buildingBounds(BUILDING_ROOMS) satisfies Box,
   main: HALL_FOOTPRINT,
-  wallHeight: 3,
+  wallHeight: 3.6,
   /** Just inside the front door on the left wall. */
   spawn: { x: HALL_FOOTPRINT.x0 + 1, z: FRONT_DOOR_Z } satisfies Point,
   door: { z: FRONT_DOOR_Z, width: 1.2 },

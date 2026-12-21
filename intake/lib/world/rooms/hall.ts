@@ -1,101 +1,59 @@
-// The main hall: the mail slot by the front door and the five crew stations, each a work corner with its own rug,
-// lamp, shelf and plant; a reading nook by the door, a kitchen counter with the teapot, and the baby dragon asleep
-// by the stove. Every station keeps the same desk/elf/card relationship as before, spread over a hall about twice
-// as big in each direction.
+// The main hall, laid out like a dollhouse office: zones filled from the middle outward, every piece of furniture
+// listed in hall.layout.json (placed from the prop catalogue; the owner can rearrange them with ?edit=1).
+// Zones: 前台 · 登记与分诊 (reception & triage, by the front door: the triage elf works at the reception desk, the
+// pigeonhole cabinet behind her, the brass mail slot and in-tray by the door), 工作台 (the fixer's two benches and
+// tool wall), 检查站 (the checker's magnifier stand, checklist board and lab table), 会议桌 (the meeting table in the
+// middle with low partition shelves), 分析墙 (cork board, scrolls, star globe), 晨报编辑部 (desk cluster under the
+// round moon window, printing press, newspapers), 茶水间 (pantry with the stove and the sleeping baby dragon),
+// 休息角 (lounge) and 产品主创办公室 (the Product Creator's desk by the hallway).
 
-import * as P from "../../world3d/props";
-import type { Placement, RoomModule } from "../building";
+import type { RoomModule, ZoneSign } from "../building";
+import { layoutBlockers, layoutPlacements, parseLayout } from "../furniture";
 import type { Box, Point } from "../layout-types";
-
-const Q = Math.PI / 2;
+import layoutFile from "./hall.layout.json";
 
 export const HALL_FOOTPRINT: Box = { x0: -12, z0: -8, x1: 10, z1: 8 };
 /** The front door on the left wall, and the brass mail slot beside it. */
 export const FRONT_DOOR_Z = 5;
 export const MAIL_SLOT_Z = 3.4;
-/** The round moon window on the back wall, over the reporter's desk. */
-export const WINDOW_X = 3;
+
+export const HALL_LAYOUT = parseLayout(layoutFile, HALL_FOOTPRINT);
 
 export type HallHotspot = "INBOX" | "TRIAGE" | "FIXER" | "CHECKER" | "ANALYST" | "REPORTER" | "CREATOR_DESK";
 
-/** Where each elf works (feet on the floor), facing the camera. */
+/** Where each elf works (feet on the floor), facing the camera. The triage elf works at the reception desk. */
 export const HALL_CREW_POSTS = {
-  triage: { x: -10.55, z: -3.05 },
-  fixer: { x: -5.5, z: -0.35 },
-  checker: { x: 0.05, z: 3.5 },
-  analyst: { x: -6, z: -6.95 },
-  reporter: { x: 3, z: -6.85 },
+  triage: { x: -8.6, z: 2.5 },
+  fixer: { x: -4.8, z: 3.6 },
+  checker: { x: 2.6, z: 3.5 },
+  analyst: { x: -7.2, z: -7.2 },
+  reporter: { x: 1.6, z: -7.2 },
 } satisfies Record<string, Point>;
 
-export const CREATOR_DESK_POST: Point = { x: 7, z: 2 };
+export const CREATOR_DESK_POST: Point = { x: 8, z: -2.9 };
 
 /** Where each station's cards lie: the top of its desk or tray. */
 export const HALL_CARD_SPOTS = {
-  inbox: { x: -11.66, y: 0.98, z: MAIL_SLOT_Z },
-  triage: { x: -11.25, y: 0.8, z: -2.35 },
-  fixer: { x: -4.85, y: 0.92, z: 0.55 },
-  checker: { x: 1.35, y: 0.95, z: 3.5 },
-  analyst: { x: -5.4, y: 0.82, z: -7.65 },
-  reporter: { x: 3.6, y: 0.8, z: -7.6 },
-  creator: { x: 7.45, y: 0.8, z: 2.95 },
+  inbox: { x: -11.62, y: 0.98, z: MAIL_SLOT_Z },
+  triage: { x: -8.05, y: 0.86, z: 3.35 },
+  fixer: { x: -4.15, y: 0.92, z: 4.5 },
+  checker: { x: 2.91, y: 0.95, z: 4.4 },
+  analyst: { x: -7, y: 0.82, z: -6.05 },
+  reporter: { x: 2.2, y: 0.8, z: -6.48 },
+  creator: { x: 8.45, y: 0.8, z: -2.05 },
 };
 
-function square(x: number, z: number, half: number): Box {
-  return { x0: x - half, z0: z - half, x1: x + half, z1: z + half };
-}
-
-const props: Placement[] = [
-  // the middle of the hall
-  { build: () => P.rug(4.4, 3), x: -1.2, y: 0, z: -2.2 },
-  // inbox: the brass mail slot by the front door
-  { build: P.inboxStand, x: -11.7, y: 0, z: MAIL_SLOT_Z, rotY: Q },
-  // triage corner
-  { build: () => P.rug(2.4, 2.8), x: -10.2, y: 0, z: -3 },
-  { build: P.pigeonholeDesk, x: -11.5, y: 0, z: -3, rotY: Q },
-  { build: P.plant, x: -11.55, y: 0, z: -4.6 },
-  { build: P.bookshelf, x: -11.75, y: 0, z: -6.2, rotY: Q },
-  // analyst corner
-  { build: () => P.rug(3, 2), x: -6, y: 0, z: -6.4 },
-  { build: P.corkBoard, x: -6, y: 1.25, z: -7.78 },
-  { build: P.mapChest, x: -6, y: 0, z: -7.575 },
-  { build: P.floorLamp, x: -4.5, y: 0, z: -7.5, glow: 1.6 },
-  { build: P.plant, x: -7.7, y: 0, z: -7.55 },
-  // fixer corner
-  { build: () => P.rug(3.4, 2.4), x: -5.5, y: 0, z: 0.6 },
-  { build: P.workbench, x: -5.5, y: 0, z: 0.55 },
-  { build: P.floorLamp, x: -7.2, y: 0, z: 1.3, glow: 1.6 },
-  { build: P.plant, x: -7.1, y: 0, z: -0.2 },
-  // checker corner
-  { build: () => P.rug(2.6, 2.2), x: 0.8, y: 0, z: 3.6 },
-  { build: P.inspectionStand, x: 1.05, y: 0, z: 3.5 },
-  { build: P.plant, x: 2.5, y: 0, z: 2.6 },
-  // reporter corner, under the round window
-  { build: () => P.rug(3, 2), x: 3.2, y: 0, z: -6.4 },
-  { build: P.writingDesk, x: 3, y: 0, z: -7.52 },
-  { build: P.bookshelf, x: 1, y: 0, z: -7.7 },
-  { build: P.plant, x: 5, y: 0, z: -7.55 },
-  // the Product Creator's desk
-  { build: () => P.rug(2.8, 2.4), x: 7, y: 0, z: 2.9 },
-  { build: P.creatorDesk, x: 7, y: 0, z: 3, glow: 1.6 },
-  { build: P.plant, x: 7.85, y: 0, z: 4.45 },
-  { build: P.floorLamp, x: 8.4, y: 0, z: 2.4, glow: 1.6 },
-  // the reading nook by the door
-  { build: () => P.rug(2.2, 1.8), x: -10.4, y: 0, z: 6.9 },
-  { build: P.bookshelf, x: -11.75, y: 0, z: 7, rotY: Q },
-  { build: P.armchair, x: -10.5, y: 0, z: 6.9, rotY: Q },
-  { build: P.floorLamp, x: -11.4, y: 0, z: 7.8, glow: 1.6 },
-  // the kitchen: counter with the teapot and mugs, the stove, and the baby dragon asleep in front of it
-  { build: P.kitchenCounter, x: 7.5, y: 0, z: -7.6 },
-  { build: P.stove, x: 9.2, y: 0, z: -7.55, glow: 1.8 },
-  { build: P.dragon, x: 9, y: 0, z: -6.7, rotY: -0.4 },
-  // fantasy touches
-  { build: P.mushrooms, x: -11.5, y: 0, z: -7.4, glow: 1.8 },
-  { build: P.crystalCluster, x: -8.6, y: 0, z: -7.5, glow: 1.8 },
-  { build: P.owl, x: 4.6, y: 2.96, z: -7.78 },
-  { build: P.jadeRabbit, x: 3.5, y: 1.3, z: -7.75, glow: 0.9, scale: 2 },
-  // wall lanterns
-  ...[-6, -1, 1.5].map((z) => ({ build: P.lantern, x: -11.82, y: 1.6, z, rotY: Q, glow: 1.6, scale: 2 })),
-  ...[-9, -3, 0.5, 5.6].map((x) => ({ build: P.lantern, x, y: 1.6, z: -7.82, glow: 1.6, scale: 2 })),
+/** The signboards over each zone (bottom edge of the board at y). */
+export const HALL_SIGNS: readonly ZoneSign[] = [
+  { id: "reception", label: { zh: "前台 · 登记与分诊", en: "Reception & triage" }, x: -8.6, y: 2.25, z: 1.3 },
+  { id: "workbench", label: { zh: "工作台", en: "Workbench" }, x: -3.6, y: 2.2, z: 2.9 },
+  { id: "inspection", label: { zh: "检查站", en: "Inspection" }, x: 2.6, y: 2.2, z: 3.4 },
+  { id: "meeting", label: { zh: "会议桌", en: "Meeting table" }, x: -3, y: 2.3, z: -2.6 },
+  { id: "analysis", label: { zh: "分析墙", en: "Analysis wall" }, x: -7.2, y: 2.65, z: -7.6 },
+  { id: "report", label: { zh: "晨报编辑部", en: "Morning report" }, x: 4, y: 2.4, z: -7.5 },
+  { id: "pantry", label: { zh: "茶水间", en: "Pantry" }, x: 7, y: 2.5, z: -7.5 },
+  { id: "lounge", label: { zh: "休息角", en: "Lounge" }, x: 8, y: 2.2, z: 3.4 },
+  { id: "creator", label: { zh: "产品主创办公室", en: "Product Creator's office" }, x: 8, y: 2.3, z: -3.4 },
 ];
 
 export const HALL: RoomModule<HallHotspot> = {
@@ -105,47 +63,23 @@ export const HALL: RoomModule<HallHotspot> = {
   open: true,
   door: { space: "hall", wall: "left", at: FRONT_DOOR_Z, width: 1.2 },
   hotspots: [
-    { id: "INBOX", at: { x: -11.65, z: MAIL_SLOT_Z }, stand: { x: -10.9, z: MAIL_SLOT_Z } },
-    { id: "TRIAGE", at: { x: -11.5, z: -3 }, stand: { x: -10.2, z: -2.5 } },
-    { id: "FIXER", at: { x: -5.5, z: 0.55 }, stand: { x: -5.5, z: 1.6 } },
-    { id: "CHECKER", at: { x: 1, z: 3.5 }, stand: { x: 1, z: 4.45 } },
-    { id: "ANALYST", at: { x: -6, z: -7.7 }, stand: { x: -5, z: -6.6 } },
-    { id: "REPORTER", at: { x: 3, z: -7.65 }, stand: { x: 4, z: -6.6 } },
-    { id: "CREATOR_DESK", at: { x: 7, z: 3 }, stand: { x: 7, z: 4 } },
+    { id: "INBOX", at: { x: -11.6, z: MAIL_SLOT_Z }, stand: { x: -10.6, z: MAIL_SLOT_Z } },
+    { id: "TRIAGE", at: { x: -8.6, z: 3.6 }, stand: { x: -8.6, z: 4.5 } },
+    { id: "FIXER", at: { x: -4.8, z: 4.5 }, stand: { x: -4.8, z: 5.4 } },
+    { id: "CHECKER", at: { x: 2.6, z: 4.4 }, stand: { x: 2.6, z: 5.3 } },
+    { id: "ANALYST", at: { x: -7.2, z: -6.3 }, stand: { x: -7.2, z: -5.3 } },
+    { id: "REPORTER", at: { x: 1.6, z: -6.4 }, stand: { x: 2.85, z: -5.9 } },
+    { id: "CREATOR_DESK", at: { x: 8, z: -2 }, stand: { x: 8, z: -1.1 } },
   ],
-  blockers: [
-    { x0: -12, z0: 3, x1: -11.4, z1: 3.8 }, // mail slot shelf and in-tray
-    { x0: -12, z0: -3.9, x1: -11, z1: -2.1 }, // pigeonhole sorting desk
-    { x0: -7, z0: -8, x1: -5, z1: -7.4 }, // map chest under the cork board
-    { x0: -6.6, z0: 0.1, x1: -4.4, z1: 1 }, // workbench
-    { x0: 0.5, z0: 3.2, x1: 1.6, z1: 3.8 }, // magnifying-glass stand
-    { x0: 2.1, z0: -8, x1: 3.9, z1: -7.3 }, // writing desk under the round window
-    { x0: 6.2, z0: 2.6, x1: 7.8, z1: 3.4 }, // the Product Creator's desk
-    square(7.85, 4.45, 0.25), // her plant
-    square(-11.55, -4.6, 0.35), // plants
-    { x0: -8.05, z0: -8, x1: -7.35, z1: -7.2 },
-    { x0: 4.65, z0: -8, x1: 5.35, z1: -7.2 },
-    square(-7.1, -0.2, 0.35),
-    square(2.5, 2.6, 0.35),
-    { x0: 0.4, z0: -8, x1: 1.6, z1: -7.5 }, // bookshelves
-    { x0: -12, z0: 6.4, x1: -11.5, z1: 7.6 },
-    { x0: -12, z0: -6.8, x1: -11.5, z1: -5.6 },
-    square(-4.5, -7.5, 0.2), // floor lamps
-    square(-7.2, 1.3, 0.2),
-    { x0: -11.6, z0: 7.6, x1: -11.2, z1: 8 },
-    square(8.4, 2.4, 0.2),
-    { x0: -11, z0: 6.45, x1: -10, z1: 7.35 }, // armchair
-    { x0: 6.3, z0: -8, x1: 8.7, z1: -7.2 }, // kitchen counter
-    { x0: 8.75, z0: -8, x1: 9.65, z1: -7.05 }, // stove
-    { x0: 8.6, z0: -7, x1: 9.4, z1: -6.4 }, // the sleeping baby dragon
-    { x0: -11.9, z0: -7.8, x1: -11.1, z1: -7 }, // glowing mushrooms
-    { x0: -8.9, z0: -7.8, x1: -8.3, z1: -7.2 }, // crystals
-  ],
-  props,
-  wallFeatures: { door: FRONT_DOOR_Z, mailSlot: MAIL_SLOT_Z, window: WINDOW_X },
+  layout: HALL_LAYOUT.items,
+  blockers: layoutBlockers(HALL_LAYOUT.items),
+  props: layoutPlacements(HALL_LAYOUT.items),
+  signs: HALL_SIGNS,
+  beams: [-8.6, -3.3, 2.4, 8],
+  wallFeatures: { door: FRONT_DOOR_Z, mailSlot: MAIL_SLOT_Z, windows: [-10, 2], sideWindows: [-4.4, -1] },
   lights: [
-    { x: -6.5, y: 2.6, z: -2.5, color: 0xffb866, intensity: 8, distance: 13 },
-    { x: 4, y: 2.6, z: 0, color: 0xffb866, intensity: 8, distance: 13 },
-    { x: 9, y: 1, z: -6.6, color: 0xff9a50, intensity: 2.5, distance: 3.5 },
+    { x: -6.5, y: 3, z: 0.5, color: 0xffb866, intensity: 9, distance: 14 },
+    { x: 4, y: 3, z: 0, color: 0xffb866, intensity: 9, distance: 14 },
+    { x: 8.9, y: 1, z: -6.6, color: 0xff9a50, intensity: 2.5, distance: 3.5 },
   ],
 };

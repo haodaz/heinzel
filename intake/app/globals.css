@@ -985,6 +985,32 @@ a {
   max-width: 620px;
 }
 
+/* zone names over the hanging signboards, following their point in the room */
+.zone-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.zone-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 8px;
+  border: 1px solid rgb(226 176 74 / 55%);
+  border-radius: 4px;
+  background: rgb(58 36 20 / 88%);
+  color: #fff3d6;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 60%);
+  will-change: transform;
+}
+
 .world-loading {
   position: absolute;
   inset: 0;

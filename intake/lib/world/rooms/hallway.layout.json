@@ -1,0 +1,9 @@
+{
+  "items": [
+    {"kind": "rug", "x": 13.5, "z": -5.9, "variant": "runner"},
+    {"kind": "plant", "x": 16.4, "z": -7.6},
+    {"kind": "lantern", "x": 13.5, "z": -7.93},
+    {"kind": "pictureFrame", "x": 10.8, "z": -7.95, "variant": "map"},
+    {"kind": "hangingLantern", "x": 13.5, "z": -5.9}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "items": [
+    {"kind": "rug", "x": 19.6, "z": -3.3, "variant": "small"},
+    {"kind": "bed", "x": 20.5, "z": -6.88},
+    {"kind": "bedsideTable", "x": 21.45, "z": -7.6},
+    {"kind": "fox", "x": 20.75, "z": -6.3, "y": 0.6},
+    {"kind": "plant", "x": 22.4, "z": -1.6},
+    {"kind": "pictureFrame", "x": 18.4, "z": -7.95, "variant": "moon"},
+    {"kind": "lantern", "x": 17.18, "z": -2.5, "rotation": 1},
+    {"kind": "hangingStar", "x": 17.9, "z": -7.2, "variant": "10", "y": 2.6},
+    {"kind": "hangingStar", "x": 19, "z": -4.5, "variant": "6", "y": 2.85},
+    {"kind": "hangingStar", "x": 21.5, "z": -3.8, "variant": "12", "y": 2.5},
+    {"kind": "hangingStar", "x": 22.2, "z": -2.2, "variant": "8", "y": 2.75}
+  ]
+}

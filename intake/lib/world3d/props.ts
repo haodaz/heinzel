@@ -684,8 +684,8 @@ export interface WallOptions {
   door?: number;
   /** Centre of the brass mail slot. */
   mailSlot?: number;
-  /** Centre of the round moon window. */
-  window?: number;
+  /** Centres of the round moon windows. */
+  windows?: readonly number[];
   /** Centres of closed doors to rooms that open later. */
   closedDoors?: readonly number[];
   /** The bedroom: night sky painted above the wainscot, no braces or string lights. */
@@ -721,7 +721,7 @@ export function wall(L: number, H: number, opts: WallOptions = {}) {
   }
   if (opts.door !== undefined) frontDoor(g, u(opts.door));
   if (opts.mailSlot !== undefined) mailSlot(g, u(opts.mailSlot));
-  if (opts.window !== undefined) moonWindow(g, u(opts.window));
+  for (const at of opts.windows ?? []) moonWindow(g, u(at));
   for (const at of opts.closedDoors ?? []) closedDoor(g, u(at));
   if (!opts.starry) stringLights(w, h, (a, y, c, glow) => g.set(a, y, 3, c, glow));
   return g;

@@ -45,6 +45,10 @@ import { CARD_URL, sheetBase, type CharacterId, type VisitorLook } from "../worl
 import { arrivals, planTransfers, type Transfer } from "../world/transfers";
 import { Actor, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
 import * as P from "./props";
+import * as Q from "./props2";
+import type { Placement } from "../world/building";
+import { layoutPlacements, type LayoutItem } from "../world/furniture";
+import { labelOpacity, labelScreen, labelText } from "../world/labels";
 import { CATS, FOUNTAIN_AT, HOUSES, LANTERNS, STREET_VIEW, TOWN, groundMesh, makeSign, skyTexture } from "./street";
 
 export interface WorkshopEvents {
@@ -183,6 +187,10 @@ export class Workshop {
   private readonly drops: Drop[] = [];
   private readonly zees: THREE.Sprite[] = [];
   private readonly signs: THREE.Sprite[] = [];
+  private readonly labels: { element: HTMLElement; at: THREE.Vector3 }[] = [];
+  private labelLayer: HTMLElement | null = null;
+  /** Each room's furniture meshes, so the place mode can rebuild one room. */
+  private readonly furniture = new Map<string, VoxelHandle[]>();
   private sky: THREE.Texture | null = null;
   private ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
   private stationCounts: Partial<Record<StationId, number>> = {};
@@ -368,18 +376,27 @@ export class Workshop {
         const doors = closed
           .filter((other) => other.door.space === room.id && other.door.wall === "back" && within(other.door.at) !== undefined)
           .map((other) => other.door.at - segment.from);
-        const windowAt = within(features.window);
-        const grid = P.wall(length, H, {
-          window: windowAt === undefined ? undefined : windowAt - segment.from,
-          closedDoors: doors,
-          starry: features.starry,
-        });
+        const windows = (features.windows ?? []).filter((at) => within(at) !== undefined).map((at) => at - segment.from);
+        const grid = P.wall(length, H, { windows, closedDoors: doors, starry: features.starry });
         this.place(grid, mid, 0, f.z0 + 1 / 16);
       } else {
         // a left wall runs along −z once turned: its start is at the front (z = to)
         const local = (at: number | undefined) => (within(at) === undefined ? undefined : segment.to - (at as number));
-        const grid = P.wall(length, H, { door: local(features.door), mailSlot: local(features.mailSlot) });
+        const windows = (features.sideWindows ?? []).filter((at) => within(at) !== undefined).map((at) => segment.to - at);
+        const grid = P.wall(length, H, { door: local(features.door), mailSlot: local(features.mailSlot), windows });
         this.place(grid, f.x0 + 1 / 16, 0, mid, quarter);
+      }
+    }
+    // ceiling beams across each room at the top of its walls, and the signboards over its work zones
+    for (const room of BUILDING_ROOMS) {
+      if (!room.open) continue;
+      const f = room.footprint;
+      for (const x of room.beams ?? []) {
+        this.place(Q.beamStub(f.z1 - f.z0), x, H - 0.25, (f.z0 + f.z1) / 2, 0, 1, 2);
+      }
+      for (const sign of room.signs ?? []) {
+        this.place(Q.signBoard(), sign.x, sign.y, sign.z);
+        this.addLabel(labelText(sign.label), sign.x, sign.y + 0.2, sign.z + 0.1);
       }
     }
     for (const room of closed) {
@@ -396,8 +413,57 @@ export class Workshop {
   private buildFurniture(): void {
     for (const room of BUILDING_ROOMS) {
       if (!room.open) continue;
-      for (const placed of room.props) {
-        this.place(placed.build(), placed.x, placed.y + FLOOR, placed.z, placed.rotY ?? 0, placed.glow ?? 1.3, placed.scale ?? 1);
+      this.placeFurniture(room.id, room.props);
+    }
+  }
+
+  /** Places a room's furniture, replacing what was there (the place mode calls this on every change). */
+  private placeFurniture(roomId: string, props: readonly Placement[]): void {
+    for (const handle of this.furniture.get(roomId) ?? []) {
+      this.root.remove(handle.group);
+      handle.dispose();
+      const at = this.handles.indexOf(handle);
+      if (at >= 0) this.handles.splice(at, 1);
+    }
+    const handles: VoxelHandle[] = [];
+    for (const placed of props) {
+      this.place(placed.build(), placed.x, placed.y + FLOOR, placed.z, placed.rotY ?? 0, placed.glow ?? 1.3, placed.scale ?? 1);
+      handles.push(this.handles[this.handles.length - 1]);
+    }
+    this.furniture.set(roomId, handles);
+  }
+
+  /** The place mode: shows a room's furniture as laid out now (not yet saved anywhere). */
+  setRoomLayout(roomId: string, items: readonly LayoutItem[]): void {
+    if (this.furniture.size === 0) return;
+    this.placeFurniture(roomId, layoutPlacements(items));
+  }
+
+  /** A crisp HTML label over a signboard, moved every frame to follow its point in the room. */
+  private addLabel(text: string, x: number, y: number, z: number): void {
+    if (!this.labelLayer) {
+      this.labelLayer = document.createElement("div");
+      this.labelLayer.className = "zone-labels";
+      this.labelLayer.setAttribute("aria-hidden", "true");
+      this.el.appendChild(this.labelLayer);
+    }
+    const element = document.createElement("span");
+    element.className = "zone-label";
+    element.textContent = text;
+    this.labelLayer.appendChild(element);
+    this.labels.push({ element, at: new THREE.Vector3(x, y, z) });
+  }
+
+  private placeLabels(): void {
+    if (this.labels.length === 0 || !this.labelLayer) return;
+    this.labelLayer.style.opacity = String(this.preview ? 0.85 : labelOpacity(this.zoom, maxZoom(this.view)));
+    const point = new THREE.Vector3();
+    for (const label of this.labels) {
+      point.copy(label.at).project(this.camera);
+      const placed = labelScreen(point, this.size);
+      label.element.style.visibility = placed.visible ? "visible" : "hidden";
+      if (placed.visible) {
+        label.element.style.transform = `translate(${placed.x.toFixed(1)}px, ${placed.y.toFixed(1)}px) translate(-50%, -50%)`;
       }
     }
   }
@@ -1149,6 +1215,7 @@ export class Workshop {
     this.stepDrops(dt);
     this.stepAmbient(dt, t);
     this.aim(false);
+    this.placeLabels();
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
   };
@@ -1190,6 +1257,7 @@ export class Workshop {
     this.cardMaterial.dispose();
     clearSheetCache();
     for (const sign of this.signs) disposeSprite(sign);
+    this.labelLayer?.remove();
     this.sky?.dispose();
     if (this.ground) {
       this.ground.geometry.dispose();
