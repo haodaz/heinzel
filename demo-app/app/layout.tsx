@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getI18n } from "@/lib/i18n/server";
 import "./globals.css";
@@ -17,7 +18,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body>
         <SiteHeader locale={locale} t={t} />
         <main className="page">{children}</main>
-        <footer className="site-footer">{t("footerNote")}</footer>
+        <SiteFooter t={t} />
       </body>
     </html>
   );

@@ -190,6 +190,71 @@ describe("RequestForm", () => {
     expect(screen.getByText("shot.png")).toBeTruthy();
   });
 
+  it("starts the text with the demo page in both languages until the sender edits it", () => {
+    render(
+      <LanguageProvider>
+        <LanguageSwitch />
+        <RequestForm source="https://demo.aiyeban.com/query?store=3" />
+      </LanguageProvider>,
+    );
+
+    expect(screen.getByLabelText("What should the night crew do?")).toHaveProperty(
+      "value",
+      "Page: https://demo.aiyeban.com/query?store=3\n\n",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "中文" }));
+    const textarea = screen.getByLabelText("要夜班做什么？");
+    expect(textarea).toHaveProperty("value", "页面: https://demo.aiyeban.com/query?store=3\n\n");
+
+    fireEvent.change(textarea, { target: { value: "页面: https://demo.aiyeban.com/query?store=3\n\n合计不对" } });
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(screen.getByLabelText("What should the night crew do?")).toHaveProperty(
+      "value",
+      "页面: https://demo.aiyeban.com/query?store=3\n\n合计不对",
+    );
+  });
+
+  it("sends the page line with the request", async () => {
+    const fetchMock = respondWith(201);
+    render(
+      <LanguageProvider>
+        <RequestForm source="https://demo.aiyeban.com/" />
+      </LanguageProvider>,
+    );
+    const textarea = screen.getByLabelText("What should the night crew do?");
+
+    fireEvent.change(textarea, { target: { value: `${(textarea as HTMLTextAreaElement).value}Totals look wrong` } });
+    fireEvent.click(screen.getByRole("button", { name: "Send request" }));
+
+    await screen.findByRole("status");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).text).toBe("Page: https://demo.aiyeban.com/\n\nTotals look wrong");
+    expect(textarea).toHaveProperty("value", "");
+  });
+
+  it("shows the page only as text, never as markup", () => {
+    const { container } = render(
+      <LanguageProvider>
+        <RequestForm source='https://demo.aiyeban.com/"><img src=x onerror=alert(1)>' />
+      </LanguageProvider>,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect((screen.getByLabelText("What should the night crew do?") as HTMLTextAreaElement).value).toContain("<img");
+  });
+
+  it("keeps the demo page when the session has expired", async () => {
+    respondWith(401);
+    render(
+      <LanguageProvider>
+        <RequestForm source="https://demo.aiyeban.com/" />
+      </LanguageProvider>,
+    );
+
+    typeAndSend("Fix it");
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/?from=https%3A%2F%2Fdemo.aiyeban.com%2F"));
+  });
+
   it("returns to the gate when the session has expired", async () => {
     respondWith(401);
     renderForm();

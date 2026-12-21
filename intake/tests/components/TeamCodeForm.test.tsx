@@ -45,6 +45,21 @@ describe("TeamCodeForm", () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ code: "night-crew" });
   });
 
+  it("keeps the demo page when opening the inbox", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200 })));
+    render(
+      <LanguageProvider>
+        <TeamCodeForm source="https://demo.aiyeban.com/query?store=3" />
+      </LanguageProvider>,
+    );
+
+    submitCode("night-crew");
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/inbox?from=https%3A%2F%2Fdemo.aiyeban.com%2Fquery%3Fstore%3D3"),
+    );
+  });
+
   it("shows a translated message for a wrong code", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
     renderForm();

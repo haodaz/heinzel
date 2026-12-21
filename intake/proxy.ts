@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readGateConfig } from "@/lib/env";
+import { FEEDBACK_SOURCE_PARAM, parseFeedbackSource, withFeedbackSource } from "@/lib/feedbackSource";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 const SIGN_IN_API = "/api/session";
@@ -22,8 +23,10 @@ export function proxy(request: NextRequest) {
   }
 
   const signedIn = hasValidSession(request);
+  // Keep the demo page a visitor came from across the gate; anything else in `from` is dropped.
+  const source = parseFeedbackSource(request.nextUrl.searchParams.get(FEEDBACK_SOURCE_PARAM));
   if (pathname === "/") {
-    return signedIn ? NextResponse.redirect(new URL("/inbox", request.url)) : NextResponse.next();
+    return signedIn ? NextResponse.redirect(new URL(withFeedbackSource("/inbox", source), request.url)) : NextResponse.next();
   }
   if (signedIn) {
     return NextResponse.next();
@@ -31,7 +34,7 @@ export function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  return NextResponse.redirect(new URL("/", request.url));
+  return NextResponse.redirect(new URL(withFeedbackSource("/", source), request.url));
 }
 
 export const config = {

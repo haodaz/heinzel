@@ -3,6 +3,7 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ACCEPTED_EXTENSIONS, checkFiles, type AttachmentProblem } from "@/lib/attachments";
+import { feedbackPrefill, withFeedbackSource } from "@/lib/feedbackSource";
 import { formatBytes } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n/dictionary";
 import { htmlLang } from "@/lib/i18n/locale";
@@ -45,16 +46,19 @@ function fileKey(file: File): string {
 }
 
 interface RequestFormProps {
+  /** The demo page the request is about (already checked); it starts the text until the sender edits it. */
+  source?: string | null;
   /** Called after sending, with the saved request when the server returned it. */
   onSubmitted?: (request: IntakeRequest | null) => void;
 }
 
-export function RequestForm({ onSubmitted }: Readonly<RequestFormProps>) {
+export function RequestForm({ source = null, onSubmitted }: Readonly<RequestFormProps>) {
   const { t, locale } = useLanguage();
   const { name } = useSenderName();
   const router = useRouter();
   const filesInputId = useId();
-  const [text, setText] = useState("");
+  // null until the sender types, so the prefilled page line follows a language switch.
+  const [edited, setEdited] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -63,6 +67,7 @@ export function RequestForm({ onSubmitted }: Readonly<RequestFormProps>) {
     return <p className="card hint form-needs-name">{t("formNeedsName")}</p>;
   }
   const sender = name;
+  const text = edited ?? feedbackPrefill(source, t("formSourcePage"));
 
   function addFiles(event: ChangeEvent<HTMLInputElement>) {
     const known = new Set(files.map(fileKey));
@@ -87,14 +92,14 @@ export function RequestForm({ onSubmitted }: Readonly<RequestFormProps>) {
     setFeedback(null);
     try {
       const created = await submitRequest({ sender, text, language: locale, files });
-      setText("");
+      setEdited("");
       setFiles([]);
       setFeedback({ kind: "sent" });
       onSubmitted?.(created);
     } catch (error) {
       const reason = failureOf(error);
       if (reason === "unauthorized") {
-        router.replace("/");
+        router.replace(withFeedbackSource("/", source));
       } else {
         setFeedback({ kind: "error", message: FAILURE_MESSAGES[reason] });
       }
@@ -121,7 +126,7 @@ export function RequestForm({ onSubmitted }: Readonly<RequestFormProps>) {
           maxLength={MAX_TEXT_LENGTH}
           placeholder={t("formTextPlaceholder")}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => setEdited(event.target.value)}
         />
       </label>
       <div className="file-picker">

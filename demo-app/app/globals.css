@@ -91,6 +91,25 @@ h2 {
   gap: 0.25rem;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.button.feedback-button {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+
+.button.feedback-button:hover {
+  background: var(--highlight);
+  text-decoration: underline;
+}
+
 button,
 .button {
   font: inherit;
@@ -123,6 +142,15 @@ button.primary {
   padding: 1rem 1.5rem 2rem;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+.site-footer p {
+  margin: 0 0 0.4rem;
+}
+
+.site-footer a {
+  color: var(--brand);
+  font-weight: 600;
 }
 
 .card {

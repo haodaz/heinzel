@@ -10,7 +10,12 @@ import { SignOutButton } from "./SignOutButton";
 import { useLanguage } from "./LanguageProvider";
 import { useRequests } from "./useRequests";
 
-export function InboxView() {
+interface InboxViewProps {
+  /** The demo page the request is about (already checked), if the visitor came from one. */
+  source?: string | null;
+}
+
+export function InboxView({ source = null }: Readonly<InboxViewProps>) {
   const { t } = useLanguage();
   const { state, refreshing, reload } = useRequests();
   const [receipt, setReceipt] = useState<IntakeRequest | null>(null);
@@ -30,7 +35,7 @@ export function InboxView() {
         {t("inboxTitle")}
       </h2>
       <NamePrompt />
-      <RequestForm onSubmitted={handleSubmitted} />
+      <RequestForm source={source} onSubmitted={handleSubmitted} />
       <RequestList state={state} refreshing={refreshing} onRefresh={reload} onViewReceipt={setReceipt} />
       <div className="sign-out">
         <SignOutButton />

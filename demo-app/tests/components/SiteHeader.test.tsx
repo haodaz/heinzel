@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SiteHeader } from "@/components/SiteHeader";
 import { translator } from "@/lib/i18n/dictionary";
@@ -19,6 +19,15 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: "首页" })).toBeTruthy();
     expect(screen.getByRole("form", { name: "语言" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "中文" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("has a feedback button to the intake app in both languages", () => {
+    render(<SiteHeader locale="en" t={translator("en")} />);
+    expect(screen.getByRole("link", { name: "Send feedback" }).getAttribute("href")).toBe("https://www.aiyeban.com/inbox");
+    cleanup();
+
+    render(<SiteHeader locale="zh" t={translator("zh")} />);
+    expect(screen.getByRole("link", { name: "提需求" }).getAttribute("href")).toBe("https://www.aiyeban.com/inbox");
   });
 
   it("sends the chosen language with each button", () => {

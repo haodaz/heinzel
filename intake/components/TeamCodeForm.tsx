@@ -2,10 +2,16 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { withFeedbackSource } from "@/lib/feedbackSource";
 import type { MessageKey } from "@/lib/i18n/dictionary";
 import { useLanguage } from "./LanguageProvider";
 
-export function TeamCodeForm() {
+interface TeamCodeFormProps {
+  /** The demo page the visitor came from (already checked), kept for the inbox. */
+  source?: string | null;
+}
+
+export function TeamCodeForm({ source = null }: Readonly<TeamCodeFormProps>) {
   const { t } = useLanguage();
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -21,7 +27,7 @@ export function TeamCodeForm() {
       body: JSON.stringify({ code }),
     });
     if (response.ok) {
-      router.replace("/inbox");
+      router.replace(withFeedbackSource("/inbox", source));
       return;
     }
     setError(response.status === 401 ? "gateWrongCode" : "gateFailed");

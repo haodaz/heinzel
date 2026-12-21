@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ANALYSES, analysisHref } from "@/lib/analyses/registry";
 import type { Translate } from "@/lib/i18n/dictionary";
 import type { Locale } from "@/lib/i18n/locale";
+import { FeedbackLink } from "./FeedbackLink";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 interface SiteHeaderProps {
@@ -16,7 +17,10 @@ export function SiteHeader({ locale, t }: Readonly<SiteHeaderProps>) {
         <Link href="/" className="brand-name">
           {t("appName")}
         </Link>
-        <LanguageSwitch locale={locale} label={t("languageLabel")} />
+        <div className="header-actions">
+          <FeedbackLink className="button feedback-button">{t("feedbackButton")}</FeedbackLink>
+          <LanguageSwitch locale={locale} label={t("languageLabel")} />
+        </div>
       </div>
       <nav aria-label={t("appName")}>
         <ul>

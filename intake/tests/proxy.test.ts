@@ -52,6 +52,23 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBe("http://localhost/inbox");
   });
 
+  it("keeps the demo page across the gate", () => {
+    const from = encodeURIComponent("https://demo.aiyeban.com/query?store=3");
+    const toGate = proxy(request(`/inbox?from=${from}`));
+    expect(toGate.headers.get("location")).toBe(`http://localhost/?from=${from}`);
+
+    const toInbox = proxy(request(`/?from=${from}`, createSessionToken(SECRET)));
+    expect(toInbox.headers.get("location")).toBe(`http://localhost/inbox?from=${from}`);
+  });
+
+  it("drops a from that is not a demo page", () => {
+    const from = encodeURIComponent("https://evil.example/");
+    expect(proxy(request(`/inbox?from=${from}`)).headers.get("location")).toBe("http://localhost/");
+    expect(proxy(request(`/?from=${from}`, createSessionToken(SECRET))).headers.get("location")).toBe(
+      "http://localhost/inbox",
+    );
+  });
+
   it("rejects expired and tampered cookies", () => {
     const expired = createSessionToken(SECRET, Date.now() - 120_000, 60);
     const foreign = createSessionToken("some-other-secret-that-is-long-enough");
