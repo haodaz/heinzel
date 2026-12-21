@@ -6,6 +6,7 @@ import { Crew } from "../src/agents.ts";
 import type { ClaudeCreate, ClaudeCreateParams, ClaudeMessage } from "../src/claude.ts";
 import { scrubError } from "../src/claude.ts";
 import { loadConfig } from "../src/config.ts";
+import { fakeAnswer } from "../src/fakeBrain.ts";
 import { dataOf, createCrewModel } from "../src/model.ts";
 import { FakeTools } from "../src/tools.ts";
 import { openNight, testConfig } from "./helpers.ts";
@@ -16,12 +17,19 @@ const USAGE_USD = (2000 * 3 + 500 * 15) / 1e6;
 
 const reply = (json: unknown, usage = USAGE): ClaudeMessage => ({ content: [{ type: "text", text: JSON.stringify(json) }], stop_reason: "end_turn", usage });
 
-/** A mock Claude that answers like the real analyst and reporter would, from the DATA in the prompt. */
+/** A mock Claude that answers like the real agents would, from the DATA in the prompt (the rules for triage, dispatcher, checker). */
 function mockClaude(): ClaudeCreate & { calls: ClaudeCreateParams[] } {
   const calls: ClaudeCreateParams[] = [];
   const create = vi.fn(async (params: ClaudeCreateParams) => {
     calls.push(params);
     const data = dataOf({ messages: params.messages } as never) as { requests?: { hz: string }[]; details?: { hz: string }[] };
+    const roles = [
+      ["triage elf", "triage"],
+      ["dispatcher of Heinzel", "dispatcher"],
+      ["checker of Heinzel", "checker"],
+    ] as const;
+    const short = roles.find(([marker]) => params.system?.includes(marker));
+    if (short) return reply(fakeAnswer(short[1], data as Record<string, unknown>).json);
     if (params.system?.includes("analyst of Heinzel")) {
       const hzs = (data.requests ?? []).map((r) => r.hz);
       return reply({
@@ -123,13 +131,19 @@ describe("Claude analyst and reporter", () => {
     const { night, state, log } = openNight(config, { claudeCreate: claude });
     await night.start(1);
     const report = await night.loop({ once: true });
-    expect(claude.calls).toHaveLength(2);
+    // Every agent writes with Claude now: triage, dispatcher and checker per request, analyst and reporter once.
+    const roleOf = (c: ClaudeCreateParams) => ["triage elf", "dispatcher of", "checker of", "analyst of", "reporter of"].find((m) => c.system?.includes(m));
+    expect(new Set(claude.calls.map(roleOf))).toEqual(new Set(["triage elf", "dispatcher of", "checker of", "analyst of", "reporter of"]));
+    expect(claude.calls.filter((c) => roleOf(c) === "analyst of")).toHaveLength(1);
+    expect(claude.calls.filter((c) => roleOf(c) === "triage elf")).toHaveLength(11);
     expect(report.summary.models?.analyst).toMatchObject({ model: "Claude claude-sonnet-5-5", note: null });
     expect(report.summary.models?.reporter).toMatchObject({ model: "Claude claude-sonnet-5-5", note: null });
-    expect(report.summary.claudeCostUsd).toBeCloseTo(2 * USAGE_USD, 6);
-    expect(report.summary.costUsd).toBeGreaterThan(2 * USAGE_USD);
+    // All of the night's model spend is Claude's here, and every call is in the budget.
+    expect(report.summary.claudeCostUsd).toBeCloseTo(claude.calls.length * USAGE_USD, 6);
+    expect(report.summary.costUsd).toBeCloseTo(claude.calls.length * USAGE_USD, 6);
     const steps = await state.listSteps();
     expect(steps.reduce((n, s) => n + s.costUsd, 0)).toBeCloseTo(report.summary.costUsd, 4);
+    expect(steps.filter((s) => s.step === "triage").every((s) => (s.output as { use: { model: string } }).use.model === "Claude claude-sonnet-5-5")).toBe(true);
 
     // Needs from the analyst, checked against the data: the invented HZ-9999 is dropped, every request counted once.
     expect(report.insight.grouping).toBe("needs");
@@ -147,7 +161,7 @@ describe("Claude analyst and reporter", () => {
     expect(md).toContain("今早请你 / For you this morning");
     expect(md).toContain("Claude API $");
     expect(md).toContain("按假设单价估算");
-    expect(log.lines.some((l) => l.includes("writes with Claude claude-sonnet-5-5"))).toBe(true);
+    expect(log.lines.some((l) => l.includes("models: Claude claude-sonnet-5-5 → fake model → rules"))).toBe(true);
     expect(JSON.stringify(steps)).not.toContain("sk-ant");
   });
 

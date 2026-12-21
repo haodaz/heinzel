@@ -35,8 +35,11 @@ export interface Config {
   metaModel: string;
   priceInputPerM: number;
   priceOutputPerM: number;
-  /** Claude API key for the analyst and the reporter (process env, crew/.env.local, then the intake env file). */
+  /** Claude API key, the first model of every agent (process env, crew/.env.local, then the intake env file). */
   anthropicApiKey: string | null;
+  triageModel: string;
+  dispatcherModel: string;
+  checkerModel: string;
   analystModel: string;
   reporterModel: string;
   /** USD per million tokens for Claude in the spend budget (assumed defaults: check the Anthropic console). */
@@ -44,7 +47,7 @@ export interface Config {
   claudePriceOutputPerM: number;
   /** Timeout of one Claude API request (the SDK retries twice on top). */
   claudeTimeoutMs: number;
-  /** Alibaba Qwen through DashScope's OpenAI-compatible endpoint: the last fallback of every model call. */
+  /** Alibaba Qwen through DashScope's OpenAI-compatible endpoint: the second model of every agent, after Claude. */
   qwenApiKey: string | null;
   qwenBaseUrl: string;
   qwenModel: string;
@@ -101,6 +104,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     priceOutputPerM: num(pick("META_PRICE_OUTPUT_PER_M"), 15),
     // An explicit empty ANTHROPIC_API_KEY switches Claude off; unset falls through to the intake env file.
     anthropicApiKey: (pick("ANTHROPIC_API_KEY") ?? intakeEnv.ANTHROPIC_API_KEY) || null,
+    // Every agent tries Claude first; one model per agent (CREW_<AGENT>_MODEL), Sonnet by default.
+    triageModel: pick("CREW_TRIAGE_MODEL") || "claude-sonnet-5-5",
+    dispatcherModel: pick("CREW_DISPATCHER_MODEL") || "claude-sonnet-5-5",
+    checkerModel: pick("CREW_CHECKER_MODEL") || "claude-sonnet-5-5",
     analystModel: pick("CREW_ANALYST_MODEL") || "claude-sonnet-5-5",
     reporterModel: pick("CREW_REPORTER_MODEL") || "claude-sonnet-5-5",
     // ASSUMED prices (Sonnet-class list prices): set the real ones from the Anthropic console.

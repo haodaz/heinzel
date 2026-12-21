@@ -1,6 +1,6 @@
-// The models behind the Omega agents: Meta's OpenAI-compatible API (triage, dispatcher, checker; the analyst's and
-// reporter's fallback), Claude via the Claude API (analyst, reporter) and Alibaba Qwen through DashScope's
-// OpenAI-compatible endpoint (the last fallback of every call), or a fake for dry runs and tests.
+// The models behind the Omega agents. Every agent tries Claude first (Claude API, one model per agent, Sonnet by
+// default), then Alibaba Qwen through DashScope's OpenAI-compatible endpoint, then Meta's OpenAI-compatible API
+// (or the fake for dry runs and tests), then the crew's rules.
 // All of them go through one Omega hard spend budget ledger for the night.
 
 import {
@@ -17,6 +17,10 @@ import { claudeProvider, sdkCreate, type ClaudeCreate } from "./claude.ts";
 import type { Config } from "./config.ts";
 import { fakeAnswer } from "./fakeBrain.ts";
 
+/** The agents that call a model (the fixer is Claude Code, not a model call). */
+export const MODEL_ROLES = ["triage", "dispatcher", "checker", "analyst", "reporter"] as const;
+export type ModelRole = (typeof MODEL_ROLES)[number];
+
 /** Claude for one role: the budgeted provider and the model name, or why it is off. */
 export interface ClaudeRole {
   provider: ModelProvider | null;
@@ -25,11 +29,12 @@ export interface ClaudeRole {
   off: string | null;
 }
 
-/** Qwen, the last hop of every chain: budgeted providers (short answers, and the two writers' caps), or why it is off. */
+/** Qwen, the second hop of every chain: budgeted providers (short answers, and the two writers' caps), or why it is off. */
 export interface QwenRoute {
-  /** For triage, dispatcher and checker (the ledger's 1500-token reserve). */
+  /** For triage and checker (the ledger's 1500-token reserve). */
   provider: ModelProvider | null;
-  writers: { analyst: ModelProvider | null; reporter: ModelProvider | null };
+  /** With the role's own output allowance (dispatcher, analyst, reporter). */
+  writers: { dispatcher: ModelProvider | null; analyst: ModelProvider | null; reporter: ModelProvider | null };
   /** "Qwen qwen-plus". */
   label: string;
   /** Why Qwen is not used (null when it is, or in a fake run where nobody expects it). */
@@ -40,7 +45,7 @@ export interface CrewModel {
   provider: ModelProvider;
   /** Human name of the Meta route ("Meta muse-ember-1.0", or the fake). */
   metaLabel: string;
-  claude: { analyst: ClaudeRole; reporter: ClaudeRole };
+  claude: Record<ModelRole, ClaudeRole>;
   qwen: QwenRoute;
   ledger: ReturnType<typeof createSpendBudgetLedger>;
   fake: boolean;
@@ -85,7 +90,14 @@ export function fakeProvider({ id = "fake-muse", delayMs = 0 }: { id?: string; d
 }
 
 /** Output allowance per Claude call: the hard budget reserves exactly this before the call (and can lower it near the cap). */
-export const WRITER_MAX_OUTPUT_TOKENS = { analyst: 8000, reporter: 3000 } as const;
+export const MAX_OUTPUT_TOKENS: Record<ModelRole, number> = { triage: 1500, dispatcher: 2500, checker: 1500, analyst: 8000, reporter: 3000 };
+/** The allowance of the long writers on Qwen too (the ledger's 1500-token reserve would cut them short). */
+export const WRITER_MAX_OUTPUT_TOKENS = { dispatcher: MAX_OUTPUT_TOKENS.dispatcher, analyst: MAX_OUTPUT_TOKENS.analyst, reporter: MAX_OUTPUT_TOKENS.reporter } as const;
+
+/** The Claude model of each agent (CREW_<AGENT>_MODEL). */
+export function claudeModelOf(config: Config, role: ModelRole): string {
+  return { triage: config.triageModel, dispatcher: config.dispatcherModel, checker: config.checkerModel, analyst: config.analystModel, reporter: config.reporterModel }[role];
+}
 
 /**
  * The ledger's per-call reserve (1500 tokens, sized for the short Meta answers) would cut the insight brief short.
@@ -144,7 +156,11 @@ export function createCrewModel(config: Config, { fake, spentSoFarUsd = 0, claud
     claudeCreate ?? (!fake && config.anthropicApiKey ? sdkCreate({ apiKey: config.anthropicApiKey, timeoutMs: config.claudeTimeoutMs }) : null);
   const offReason = create ? null : fake ? null : "ANTHROPIC_API_KEY is not set (CREW_INTAKE_ENV or crew/.env.local)";
   const claudeBases = new Map<string, ModelProvider>();
-  if (create) for (const model of [config.analystModel, config.reporterModel]) if (!claudeBases.has(model)) claudeBases.set(model, claudeProvider({ model, create }));
+  if (create)
+    for (const role of MODEL_ROLES) {
+      const model = claudeModelOf(config, role);
+      if (!claudeBases.has(model)) claudeBases.set(model, claudeProvider({ model, create }));
+    }
 
   const claudePrice = { inputPerMillionUsd: config.claudePriceInputPerM, outputPerMillionUsd: config.claudePriceOutputPerM };
   const ledger = createSpendBudgetLedger({
@@ -161,9 +177,10 @@ export function createCrewModel(config: Config, { fake, spentSoFarUsd = 0, claud
     initialSpend: { inputTokens: 0, outputTokens: 0, totalTokens: 0, usd: spentSoFarUsd },
   });
   const budgeted = new Map([...claudeBases].map(([model, p]) => [model, createSpendBudgetedModelProvider(p, ledger)]));
-  const role = (name: keyof typeof WRITER_MAX_OUTPUT_TOKENS, model: string): ClaudeRole => {
+  const role = (name: ModelRole): ClaudeRole => {
+    const model = claudeModelOf(config, name);
     const inner = budgeted.get(model);
-    return { provider: inner ? withOutputCap(`claude-${name}`, inner, WRITER_MAX_OUTPUT_TOKENS[name]) : null, model, off: offReason };
+    return { provider: inner ? withOutputCap(`claude-${name}`, inner, MAX_OUTPUT_TOKENS[name]) : null, model, off: offReason };
   };
   const qwenBudgeted = qwenBase ? createSpendBudgetedModelProvider(qwenBase, ledger) : null;
   const qwenWriter = (name: keyof typeof WRITER_MAX_OUTPUT_TOKENS) =>
@@ -171,10 +188,10 @@ export function createCrewModel(config: Config, { fake, spentSoFarUsd = 0, claud
   return {
     provider: createSpendBudgetedModelProvider(base, ledger),
     metaLabel: fake && !metaProvider ? "fake model" : `Meta ${config.metaModel}`,
-    claude: { analyst: role("analyst", config.analystModel), reporter: role("reporter", config.reporterModel) },
+    claude: Object.fromEntries(MODEL_ROLES.map((r) => [r, role(r)])) as Record<ModelRole, ClaudeRole>,
     qwen: {
       provider: qwenBudgeted,
-      writers: { analyst: qwenWriter("analyst"), reporter: qwenWriter("reporter") },
+      writers: { dispatcher: qwenWriter("dispatcher"), analyst: qwenWriter("analyst"), reporter: qwenWriter("reporter") },
       label: `Qwen ${config.qwenModel}`,
       off: qwenOff,
     },

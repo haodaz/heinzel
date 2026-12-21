@@ -1,38 +1,64 @@
 // The crew as Omega agents in one app. Work moves between them with Omega's omega_handoff tool:
 //   triage -> dispatcher -> fixer -> checker -> (fixer again | done)
-// analyst and reporter close the night, on Claude (Claude API, inside the spend budget). Every model call runs down a
-// chain of hops, the same agent on the next model when a call fails or its answer is unusable, and says so:
-//   analyst, reporter:           Claude -> Meta ("<role>-meta") -> Qwen ("<role>-qwen")
-//   triage, dispatcher, checker: Meta -> Qwen ("<role>-qwen")
-// Qwen (DashScope) is the last hop of each chain when DASHSCOPE_API_KEY is set. The fixer is Claude
-// Code, plugged in as its own Omega model provider, so it is a crew member like the others (and outside the spend
-// budget: it runs on the owner's subscription).
-// Every agent answers in JSON; an unusable answer falls back to the deterministic rules and says so.
+// analyst and reporter close the night. Every model call runs down one chain of hops, the same agent on the next
+// model when a call fails or its answer is unusable, and says so:
+//   Claude ("<role>", Claude API, CREW_<ROLE>_MODEL) -> Qwen ("<role>-qwen", DashScope) -> Meta ("<role>-meta") -> rules
+// A hop whose model is off (no key) is left out. All of them are inside the night's hard spend budget. The fixer is
+// Claude Code, plugged in as its own Omega model provider, so it is a crew member like the others (and outside the
+// spend budget: it runs on the owner's subscription).
+// Every agent answers in JSON. The triage and the dispatcher answer strictly: the answer is checked against a schema
+// and, when it fails, sent back to the same model once with the errors before the next hop takes over; an answer
+// still unusable at the end of the chain falls back to the deterministic rules and says so.
 
 import { agent, createOmega, type ModelProvider, type ModelRequest } from "@future-agi/omega-core";
+import { composeBrief, ruleBriefFields } from "./brief.ts";
 import { scrubError } from "./claude.ts";
-import type { CrewModel } from "./model.ts";
-import { dataOf } from "./model.ts";
+import type { CrewModel, ModelRole } from "./model.ts";
+import { MODEL_ROLES, dataOf } from "./model.ts";
 import { classifyText, isCopyFix } from "./fakeBrain.ts";
-import { KINDS, type Brief, type CheckOutcome, type FixOutcome, type ForYou, type Kind, type ModelUse, type TriageResult } from "./types.ts";
+import { productRef, type ProductRef } from "./projects.ts";
+import { type Brief, type CheckOutcome, type FixOutcome, type ForYou, type Kind, type ModelUse, type TriageResult } from "./types.ts";
+import { briefFieldsOf, parseStrictJson, validateBrief, validateTriage } from "./validate.ts";
+
+export type { ModelRole } from "./model.ts";
 
 const JSON_ONLY = "Answer with one JSON object only, no prose around it.";
+const STRICT_JSON = "Answer with exactly one JSON object and nothing else: no prose, no code fence, every key present.";
 
 export const INSTRUCTIONS = {
-  triage:
-    "You are the triage elf of Heinzel's night crew. Read one request a teammate dropped in the inbox (Chinese or English). " +
-    "Classify its kind: bug (something is broken or wrong), iteration (a change or addition; small=true if one focused change can do it tonight), " +
-    "taste (a matter of look and feel), vague (not clear where, what, or when it is done), question (asks something), message (a note to the owner 好大壮). " +
-    "Set copy=true when it is only a copy or translation fix (wording, typo, a wrong translation). " +
-    "Confirm or correct the product with an id from `projects` (use `suggestedProject` unless the text clearly says otherwise; 'other' if none fits). " +
-    "Give a one-sentence reason. For vague, write a short follow-up question in the requester's language asking where, what it means, and how we know it is done. " +
-    "For taste, say it is a matter of taste for the Product Creator 好大壮 and ask for references. Otherwise question is null. " +
-    "If it is a bug or a small iteration on a known product, hand off to the dispatcher with omega_handoff. " +
-    `${JSON_ONLY} Shape: {"kind":"bug|iteration|taste|vague|question|message","projectId":"...","small":true,"copy":false,"reason":"...","question":null}`,
-  dispatcher:
-    "You are the dispatcher of Heinzel's night crew. Write a task brief in English for a coding agent who will make one focused change in one project folder. " +
-    "Say what is wrong or wanted, where to look if the request says, what not to touch, and how we know it is done. Ask for a test that shows the change. " +
-    `Then hand off to the fixer with omega_handoff. ${JSON_ONLY} Shape: {"title":"short title","brief":"...","doneWhen":["..."]}`,
+  triage: [
+    "You are the triage elf of Heinzel's night crew. Read one request a teammate dropped in the inbox (Chinese or English) about one of our products " +
+      "(`products`: id, current Chinese and English name, live URL).",
+    "Classify its kind:",
+    "- bug: something is broken, wrong, or missing that the product clearly should already have. A filter that lacks a weekday " +
+      '("星期筛选里没有周五"), a button that does nothing, a wrong number, a page that errors, a missing or wrong translation: all bugs, ' +
+      "even when the fix means adding the missing option.",
+    "- iteration: something genuinely new or a change of how it is meant to work (small=true if one focused change can do it tonight).",
+    "- taste: a matter of look and feel. vague: not clear where, what, or when it is done. question: asks something. message: a note to the owner 好大壮.",
+    "Set copy=true when it is only a copy or translation fix (wording, typo, a wrong translation). small is about the size of the change for every kind.",
+    "projectId: an id from `projects` (use `suggestedProject` unless the text clearly says otherwise; 'other' if none fits).",
+    "reason: one sentence, naming the product by its current name.",
+    "question: for vague, a short follow-up question in the requester's language asking where, what it means, and how we know it is done; " +
+      "for taste, say it is a matter of taste for the Product Creator 好大壮 and ask for references; otherwise null.",
+    "If it is a bug or a small iteration on a known product, hand off to the dispatcher with omega_handoff when you can call tools.",
+    'Examples: "星期筛选里没有周五" -> {"kind":"bug","small":true,"copy":false}; "学校对比页面能不能加一个按出勤率排序？" -> ' +
+      '{"kind":"iteration","small":true}; "整个看板重做" -> {"kind":"iteration","small":false}.',
+    `${STRICT_JSON} Shape: {"kind":"bug|iteration|taste|vague|question|message","projectId":"...","small":true,"copy":false,"reason":"...","question":null}`,
+  ].join("\n"),
+  dispatcher: [
+    "You are the dispatcher of Heinzel's night crew. You get one request (verbatim), its kind, the product (`product`: id, current Chinese and English " +
+      "name, live URL, folder) and the branch. Write a brief in English for a coding agent (Claude Code) who will make one focused change in that " +
+      "product's folder and nowhere else. Name the product by its current name. Be concrete; no placeholders.",
+    "- title: what changes, as an action ('Add Friday to the weekday filter on the course list'), never only 'Fix HZ-…'.",
+    "- problem: what is wrong (or wanted), in your words, quoting the request where it helps.",
+    "- where: the page, route, component or file; map a page URL from the request to its route in the folder; if unsure, say how to find it.",
+    "- expected: the behaviour after the change, as a user would see it.",
+    "- acceptanceTest: the automated test to add or update (setup, action, assertion); it fails before the change and passes after it.",
+    "- doNotTouch: what must stay as it is.",
+    "- doneWhen: 2 to 4 checks, including that lint, typecheck and tests pass.",
+    "Then hand off to the fixer with omega_handoff when you can call tools.",
+    `${STRICT_JSON} Shape: {"title":"...","problem":"...","where":"...","expected":"...","acceptanceTest":"...","doNotTouch":"...","doneWhen":["..."]}`,
+  ].join("\n"),
   checker:
     "You are the checker of Heinzel's night crew. You get the brief, the results of lint, typecheck and tests, a code review by Tirion and SonarQube's status. " +
     "Pass only if every command passed and the review found the brief done without new problems. If not, list concrete reasons the fixer can act on " +
@@ -131,7 +157,40 @@ export interface AgentCall<T> {
   use?: ModelUse;
 }
 
-export type ModelRole = "triage" | "dispatcher" | "checker" | "analyst" | "reporter";
+/**
+ * How a role's answers are judged. `check` returns what is wrong with an answer (empty: usable). Strict roles parse the
+ * answer as exactly one JSON object and ask the same model once more with the errors before the next hop; `attempt`
+ * is 0 for the first answer of a hop and 1 for its retry.
+ */
+export interface AnswerSpec {
+  strict: boolean;
+  check: (json: Record<string, unknown> | null, attempt: number) => string[];
+}
+
+export interface ChainResult {
+  /** The usable answer, or the last hop's unusable one (the caller's rules fill in). */
+  json: Record<string, unknown> | null;
+  usable: boolean;
+  costUsd: number;
+  handoff: AgentCall<unknown>["handoff"];
+  use: ModelUse;
+}
+
+/** A role whose first JSON object in the answer is used as it is, when `usable` accepts it (no retry). */
+export const lenient = (usable: (json: Record<string, unknown> | null) => boolean): AnswerSpec => ({
+  strict: false,
+  check: (json) => (usable(json) ? [] : ["no usable JSON answer"]),
+});
+
+/** The task again, with what was wrong with the previous answer (the DATA stays last, where the agents read it). */
+export function retryTask(task: string, errors: string[], previous: string): string {
+  const start = previous.trim().slice(0, 600);
+  return (
+    `${task}\n\nYour previous answer was rejected:\n${errors.map((e) => `- ${e}`).join("\n")}\n` +
+    `It began: ${start || "(empty)"}\n` +
+    "Answer again with exactly one JSON object in the asked shape, every key present, fixing each point above. No prose, no code fence."
+  );
+}
 
 /** One hop of a role's fallback chain: the Omega agent to run, the model's human name, and whose cost it is. */
 export interface Hop {
@@ -157,46 +216,41 @@ export class Crew {
   constructor(model: CrewModel, fixRunner: FixRunner) {
     this.model = model;
     const id = model.provider.id;
-    const extra = [
-      model.claude.analyst.provider,
-      model.claude.reporter.provider,
-      model.qwen.provider,
-      model.qwen.writers.analyst,
-      model.qwen.writers.reporter,
-    ].filter((p): p is ModelProvider => p !== null);
     const qwen = model.qwen;
-    const qwenAgents = qwen.provider
-      ? [
-          agent({ id: "triage-qwen", name: "Triage (Qwen fallback)", instructions: INSTRUCTIONS.triage, model: qwen.provider.id, handoffs: ["dispatcher"] }),
-          agent({ id: "dispatcher-qwen", name: "Dispatcher (Qwen fallback)", instructions: INSTRUCTIONS.dispatcher, model: qwen.provider.id, handoffs: ["fixer"] }),
-          agent({ id: "checker-qwen", name: "Checker (Qwen fallback)", instructions: INSTRUCTIONS.checker, model: qwen.provider.id, handoffs: ["fixer"] }),
-          agent({ id: "analyst-qwen", name: "Analyst (Qwen fallback)", instructions: INSTRUCTIONS.analyst, model: qwen.writers.analyst?.id ?? qwen.provider.id }),
-          agent({ id: "reporter-qwen", name: "Reporter (Qwen fallback)", instructions: INSTRUCTIONS.reporter, model: qwen.writers.reporter?.id ?? qwen.provider.id }),
-        ]
-      : [];
+    const extra = [...MODEL_ROLES.map((r) => model.claude[r].provider), qwen.provider, qwen.writers.dispatcher, qwen.writers.analyst, qwen.writers.reporter].filter(
+      (p): p is ModelProvider => p !== null,
+    );
+    const HANDOFFS: Record<ModelRole, string[]> = { triage: ["dispatcher"], dispatcher: ["fixer"], checker: ["fixer"], analyst: [], reporter: [] };
+    const NAMES: Record<ModelRole, string> = { triage: "Triage", dispatcher: "Dispatcher", checker: "Checker", analyst: "Analyst", reporter: "Reporter" };
+    const qwenModelOf = (role: ModelRole): string | null =>
+      qwen.provider ? ((role === "dispatcher" || role === "analyst" || role === "reporter" ? qwen.writers[role]?.id : null) ?? qwen.provider.id) : null;
+    const roleAgents = MODEL_ROLES.flatMap((role) => {
+      const base = { instructions: INSTRUCTIONS[role], ...(HANDOFFS[role].length ? { handoffs: HANDOFFS[role] } : {}) };
+      const qwenModel = qwenModelOf(role);
+      return [
+        // "<role>" is the Claude hop (on Meta's provider when Claude is off: then the chain never runs it).
+        agent({ id: role, name: NAMES[role], model: model.claude[role].provider?.id ?? id, ...base }),
+        ...(qwenModel ? [agent({ id: `${role}-qwen`, name: `${NAMES[role]} (Qwen fallback)`, model: qwenModel, ...base })] : []),
+        agent({ id: `${role}-meta`, name: `${NAMES[role]} (Meta fallback)`, model: id, ...base }),
+      ];
+    });
     this.app = createOmega({
       providers: [model.provider, claudeCodeProvider(fixRunner), ...extra.filter((p, i) => extra.findIndex((q) => q.id === p.id) === i)],
-      agents: [
-        ...qwenAgents,
-        agent({ id: "triage", name: "Triage", instructions: INSTRUCTIONS.triage, model: id, handoffs: ["dispatcher"] }),
-        agent({ id: "dispatcher", name: "Dispatcher", instructions: INSTRUCTIONS.dispatcher, model: id, handoffs: ["fixer"] }),
-        agent({ id: "fixer", name: "Fixer (Claude Code)", instructions: INSTRUCTIONS.fixer, model: "claude-code", handoffs: ["checker"] }),
-        agent({ id: "checker", name: "Checker", instructions: INSTRUCTIONS.checker, model: id, handoffs: ["fixer"] }),
-        agent({ id: "analyst", name: "Analyst", instructions: INSTRUCTIONS.analyst, model: model.claude.analyst.provider?.id ?? id }),
-        agent({ id: "reporter", name: "Reporter", instructions: INSTRUCTIONS.reporter, model: model.claude.reporter.provider?.id ?? id }),
-        agent({ id: "analyst-meta", name: "Analyst (Meta fallback)", instructions: INSTRUCTIONS.analyst, model: id }),
-        agent({ id: "reporter-meta", name: "Reporter (Meta fallback)", instructions: INSTRUCTIONS.reporter, model: id }),
-      ],
+      agents: [...roleAgents, agent({ id: "fixer", name: "Fixer (Claude Code)", instructions: INSTRUCTIONS.fixer, model: "claude-code", handoffs: ["checker"] })],
     });
   }
 
   /** Runs one agent turn (handoffs are reported, not routed: the crew saves the step, then starts the next agent). */
-  private async call(agentId: string, task: string, data: unknown): Promise<{ json: Record<string, unknown> | null; costUsd: number; handoff: AgentCall<unknown>["handoff"] }> {
+  private async call(
+    agentId: string,
+    task: string,
+    data: unknown,
+  ): Promise<{ json: Record<string, unknown> | null; content: unknown; costUsd: number; handoff: AgentCall<unknown>["handoff"] }> {
     const before = this.model.spentUsd();
     try {
       const result = await this.app.run(agentId, `${task}\n\nDATA:${JSON.stringify(data)}`, { maxHandoffs: 0 });
       const handoff = result.handoff ? { toAgentId: result.handoff.toAgentId, reason: result.handoff.reason ?? "" } : null;
-      return { json: extractJson(result.content), costUsd: this.model.spentUsd() - before, handoff };
+      return { json: extractJson(result.content), content: result.content, costUsd: this.model.spentUsd() - before, handoff };
     } catch (error) {
       withCost(error, this.model.spentUsd() - before);
       throw error;
@@ -205,94 +259,125 @@ export class Crew {
 
   /** The fallback chain of a role, in order: only the hops whose model is on. */
   hops(role: ModelRole): Hop[] {
-    const meta: Hop = { agentId: role, label: this.model.metaLabel, kind: "meta" };
-    const qwen: Hop | null = this.model.qwen.provider ? { agentId: `${role}-qwen`, label: this.model.qwen.label, kind: "qwen" } : null;
-    if (role === "analyst" || role === "reporter") {
-      const claude = this.model.claude[role];
-      return [
-        ...(claude.provider ? [{ agentId: role, label: `Claude ${claude.model}`, kind: "claude" as const }] : []),
-        { ...meta, agentId: `${role}-meta` },
-        ...(qwen ? [qwen] : []),
-      ];
-    }
-    return [meta, ...(qwen ? [qwen] : [])];
+    const claude = this.model.claude[role];
+    return [
+      ...(claude.provider ? [{ agentId: role, label: `Claude ${claude.model}`, kind: "claude" as const }] : []),
+      ...(this.model.qwen.provider ? [{ agentId: `${role}-qwen`, label: this.model.qwen.label, kind: "qwen" as const }] : []),
+      { agentId: `${role}-meta`, label: this.model.metaLabel, kind: "meta" as const },
+    ];
   }
 
   /**
    * One model call down the role's chain: a hop whose call fails (API error, timeout, budget refusal) or whose answer is
-   * unusable hands the same task to the next hop, and `use.note` says why. The last hop's answer is returned even if
-   * unusable (the caller's rules fill in), and its error propagates (a budget refusal stops model work for the night).
+   * unusable hands the same task to the next hop, and `use.note` says why. A strict role's invalid answer is first sent
+   * back to the same model once with the validation errors (`use.retried`). When no hop gave a usable answer, the last
+   * one is returned with `usable: false` and `use.model` "rules" (the caller's rules fill in); the last hop's error
+   * propagates (a budget refusal stops model work for the night). Every attempt's cost is counted, by provider.
    */
-  private async chain(
-    role: ModelRole,
-    task: string,
-    data: unknown,
-    usable: (json: Record<string, unknown> | null) => boolean,
-  ): Promise<{ json: Record<string, unknown> | null; costUsd: number; handoff: AgentCall<unknown>["handoff"]; use: ModelUse }> {
+  private async chain(role: ModelRole, task: string, data: unknown, spec: AnswerSpec): Promise<ChainResult> {
     const hops = this.hops(role);
     const notes: string[] = [];
-    if (role === "analyst" || role === "reporter") {
-      const off = this.model.claude[role].off;
-      if (off) notes.push(`Claude is off: ${off}`);
-    }
+    const retried: string[] = [];
+    const off = this.model.claude[role].off;
+    if (off) notes.push(`Claude is off: ${off}`);
     const cost = { total: 0, claude: 0, qwen: 0 };
     const add = (hop: Hop, usd: number) => {
       cost.total += usd;
       if (hop.kind === "claude") cost.claude += usd;
       if (hop.kind === "qwen") cost.qwen += usd;
     };
+    const useOf = (model: string): ModelUse => ({
+      model,
+      note: notes.length ? notes.join("; ") : null,
+      claudeCostUsd: cost.claude,
+      qwenCostUsd: cost.qwen,
+      ...(retried.length ? { retried: [...retried] } : {}),
+    });
     for (const [i, hop] of hops.entries()) {
       const last = i === hops.length - 1;
-      try {
-        const r = await this.call(hop.agentId, task, data);
+      let hopTask = task;
+      for (let attempt = 0; attempt < (spec.strict ? 2 : 1); attempt++) {
+        let r: Awaited<ReturnType<Crew["call"]>>;
+        try {
+          r = await this.call(hop.agentId, hopTask, data);
+        } catch (error) {
+          add(hop, (error as { costUsd?: number } | null)?.costUsd ?? 0);
+          if (last) {
+            withCost(error, cost.total);
+            throw error;
+          }
+          notes.push(`${hop.label} failed: ${scrubError(error)}`);
+          break;
+        }
         add(hop, r.costUsd);
-        if (last || usable(r.json)) {
-          const use: ModelUse = { model: hop.label, note: notes.length ? notes.join("; ") : null, claudeCostUsd: cost.claude, qwenCostUsd: cost.qwen };
-          return { json: r.json, costUsd: cost.total, handoff: r.handoff, use };
+        const parsed = spec.strict ? parseStrictJson(r.content) : { json: r.json, error: null };
+        const errors = parsed.error ? [parsed.error] : spec.check(parsed.json, attempt);
+        if (errors.length === 0) return { json: parsed.json, usable: true, costUsd: cost.total, handoff: r.handoff, use: useOf(hop.label) };
+        if (spec.strict && attempt === 0) {
+          retried.push(`${hop.label}: ${errors.join("; ").slice(0, 300)}`);
+          hopTask = retryTask(task, errors, typeof r.content === "string" ? r.content : JSON.stringify(r.content ?? ""));
+          continue;
         }
-        notes.push(`${hop.label} gave no usable JSON answer`);
-      } catch (error) {
-        add(hop, (error as { costUsd?: number } | null)?.costUsd ?? 0);
-        if (last) {
-          withCost(error, cost.total);
-          throw error;
-        }
-        notes.push(`${hop.label} failed: ${scrubError(error)}`);
+        notes.push(spec.strict ? `${hop.label} gave no valid answer after one retry (${errors.join("; ").slice(0, 200)})` : `${hop.label} gave no usable JSON answer`);
+        if (last) return { json: parsed.json, usable: false, costUsd: cost.total, handoff: r.handoff, use: useOf("rules") };
       }
     }
     throw new Error(`no model is on for ${role}`);
   }
 
-  async triage(input: { hz: string; request: unknown; text: string; suggestedProject: string; projects: string[] }): Promise<AgentCall<TriageResult>> {
-    const known = (j: Record<string, unknown> | null) => KINDS.includes(j?.kind as Kind);
-    const { json, costUsd, handoff, use } = await this.chain("triage", `Triage request ${input.hz}.`, input, known);
-    const kind = known(json) ? (json?.kind as Kind) : null;
+  /**
+   * Triage, strictly: the answer must match the schema (kind, projectId, small, copy, reason, question); an invalid one
+   * is retried once with the errors on the same model, then the next model, then the rules decide.
+   */
+  async triage(input: {
+    hz: string;
+    request: unknown;
+    text: string;
+    suggestedProject: string;
+    projects: string[];
+    /** The products by their current names (default: from the registry). */
+    products?: ProductRef[];
+  }): Promise<AgentCall<TriageResult>> {
+    const data = { ...input, products: input.products ?? input.projects.map((id) => productRef(id)) };
+    const spec: AnswerSpec = { strict: true, check: (j, attempt) => validateTriage(j, input.projects, input.text, attempt === 0) };
+    const { json, usable, costUsd, handoff, use } = await this.chain("triage", `Triage request ${input.hz}.`, data, spec);
     const rules = classifyText(input.text);
-    const value: TriageResult = {
-      kind: kind ?? rules.kind,
-      projectId: typeof json?.projectId === "string" && input.projects.includes(json.projectId) ? json.projectId : input.suggestedProject,
-      small: typeof json?.small === "boolean" ? json.small : rules.small,
-      copy: typeof json?.copy === "boolean" ? json.copy : isCopyFix(input.text),
-      reason: typeof json?.reason === "string" && json.reason ? json.reason.slice(0, 500) : `rules: ${rules.kind}`,
-      question: typeof json?.question === "string" && json.question.trim() ? json.question.slice(0, 1000) : null,
-    };
-    return { value, costUsd, handoff, fallback: kind === null, use };
+    const value: TriageResult =
+      usable && json
+        ? {
+            kind: json.kind as Kind,
+            projectId: json.projectId as string,
+            small: json.small as boolean,
+            copy: json.copy as boolean,
+            reason: (json.reason as string).trim().slice(0, 500),
+            question: typeof json.question === "string" && json.question.trim() ? json.question.slice(0, 1000) : null,
+          }
+        : { kind: rules.kind, projectId: input.suggestedProject, small: rules.small, copy: isCopyFix(input.text), reason: `rules: ${rules.kind}`, question: null };
+    return { value, costUsd, handoff, fallback: !usable, use };
   }
 
-  async dispatch(input: { hz: string; kind: Kind; projectId: string; folder: string; request: unknown; branch: string }): Promise<AgentCall<Brief>> {
-    const good = (j: Record<string, unknown> | null) => typeof j?.brief === "string" && j.brief.length > 20;
-    const { json, costUsd, handoff, use } = await this.chain("dispatcher", `Write the brief for ${input.hz}.`, input, good);
-    const ok = good(json);
+  /**
+   * The brief, strictly: what is wrong, where, the expected behaviour and the acceptance test, checked against the schema
+   * (retried once with the errors, then the next model); with no valid answer the rules write it from the request.
+   */
+  async dispatch(input: {
+    hz: string;
+    kind: Kind;
+    projectId: string;
+    folder: string;
+    request: unknown;
+    branch: string;
+    /** The product by its current name (default: from the registry). */
+    product?: ProductRef;
+  }): Promise<AgentCall<Brief>> {
+    const product = input.product ?? { ...productRef(input.projectId), folder: input.folder };
+    const spec: AnswerSpec = { strict: true, check: (j) => validateBrief(j) };
+    const { json, usable, costUsd, handoff, use } = await this.chain("dispatcher", `Write the brief for ${input.hz}.`, { ...input, product }, spec);
     const req = input.request as { text?: string; sender?: string };
-    const value: Brief = {
-      branch: input.branch,
-      title: typeof json?.title === "string" ? json.title.slice(0, 120) : `Fix ${input.hz}`,
-      brief: ok
-        ? (json?.brief as string).slice(0, 6000)
-        : `Request ${input.hz} (${input.kind}) from ${req.sender}:\n${req.text ?? ""}\n\nMake one focused change that resolves it, with a test.`,
-      doneWhen: strings(json?.doneWhen).length ? strings(json?.doneWhen) : ["The request is resolved", "lint, typecheck and tests pass"],
-    };
-    return { value, costUsd, handoff, fallback: !ok, use };
+    const ctx = { hz: input.hz, kind: input.kind, product, sender: req.sender ?? "?", text: req.text ?? "" };
+    const fields = usable && json ? briefFieldsOf(json) : ruleBriefFields(ctx);
+    const value: Brief = { branch: input.branch, title: fields.title, brief: composeBrief(fields, ctx).slice(0, 8000), doneWhen: fields.doneWhen };
+    return { value, costUsd, handoff, fallback: !usable, use };
   }
 
   async fix(input: { hz: string; worktree: string; folder: string; brief: string; previousReasons: string[] }): Promise<AgentCall<FixOutcome>> {
@@ -310,7 +395,7 @@ export class Crew {
     brief: string;
     check: Omit<CheckOutcome, "pass" | "reasons">;
   }): Promise<AgentCall<{ pass: boolean; confident: boolean; reasons: string[]; summary: string }>> {
-    const { json, costUsd, handoff, use } = await this.chain("checker", `Check the work on ${input.hz}.`, { brief: input.brief, ...input.check }, (j) => j !== null);
+    const { json, costUsd, handoff, use } = await this.chain("checker", `Check the work on ${input.hz}.`, { brief: input.brief, ...input.check }, lenient((j) => j !== null));
     // The commands and the review decide; the checker can only add reasons, never pass a failed command.
     const hardReasons = [
       ...input.check.commands.filter((c) => !c.ok).map((c) => `${c.name} failed: ${c.tail.slice(-300)}`),
@@ -338,7 +423,7 @@ export class Crew {
 
   async analyze(data: unknown): Promise<WriterCall<Record<string, unknown>>> {
     const usable = (j: Record<string, unknown> | null) => j !== null && (Array.isArray(j.needs) || Array.isArray(j.insights) || Array.isArray(j.recommendations));
-    const { json, costUsd, handoff, use } = await this.chain("analyst", "Write the insight brief from all requests so far.", data, usable);
+    const { json, costUsd, handoff, use } = await this.chain("analyst", "Write the insight brief from all requests so far.", data, lenient(usable));
     return { value: usable(json) ? (json as Record<string, unknown>) : {}, costUsd, handoff, fallback: !usable(json), use };
   }
 
@@ -354,7 +439,7 @@ export class Crew {
         .map((f) => ({ hz: typeof f.hz === "string" && known.has(f.hz) ? f.hz : null, zh: String(f.zh).slice(0, 400), en: String(f.en).slice(0, 400) }));
       return { headline: { zh: h.zh.slice(0, 600), en: h.en.slice(0, 600) }, forYou };
     };
-    const { json, costUsd, handoff, use } = await this.chain("reporter", "Write the top of the morning report.", data, (j) => parse(j) !== null);
+    const { json, costUsd, handoff, use } = await this.chain("reporter", "Write the top of the morning report.", data, lenient((j) => parse(j) !== null));
     const value = parse(json);
     return { value, costUsd, handoff, fallback: value === null, use };
   }

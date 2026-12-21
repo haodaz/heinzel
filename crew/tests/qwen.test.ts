@@ -105,7 +105,7 @@ const CHECK = {
   sonar: "OK",
 };
 
-describe("Qwen as the last fallback", () => {
+describe("Qwen as the second hop (Claude → Qwen → Meta → rules)", () => {
   it("reads DASHSCOPE_API_KEY and DASHSCOPE_BASE_URL from the intake env file, QWEN_MODEL default qwen-plus, assumed prices", () => {
     const dir = mkdtempSync(join(tmpdir(), "crew-qwen-"));
     const intake = join(dir, "intake.env");
@@ -124,47 +124,67 @@ describe("Qwen as the last fallback", () => {
     expect(loadConfig({ CREW_INTAKE_ENV: intake, DASHSCOPE_API_KEY: "" }).qwenApiKey).toBeNull();
   });
 
-  it("triage: Meta answers, Qwen is not called", async () => {
+  it("triage without Claude: Qwen answers first through DashScope's OpenAI-compatible endpoint, Meta is not called", async () => {
     const qwen = mockQwen();
-    const { crew } = crewWith(qwenConfig(), { qwenFetch: qwen });
-    const r = await crew.triage(TRIAGE_INPUT);
-    expect(qwen.calls).toHaveLength(0);
-    expect(r.use).toMatchObject({ model: "fake model", note: null, qwenCostUsd: 0 });
-    expect(r.fallback).toBe(false);
-  });
-
-  it("triage: Meta fails → Qwen answers through DashScope's OpenAI-compatible endpoint, priced in the budget", async () => {
-    const qwen = mockQwen();
-    const meta = mockMeta("fail");
+    const meta = mockMeta("prose");
     const { crew, model } = crewWith(qwenConfig(), { metaProvider: meta.provider, qwenFetch: qwen });
     const r = await crew.triage(TRIAGE_INPUT);
-    expect(meta.calls).toEqual(["triage"]);
+    expect(meta.calls).toEqual([]);
     expect(qwen.calls).toHaveLength(1);
     expect(qwen.calls[0]).toMatchObject({ url: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", authorization: `Bearer ${QWEN_KEY}`, role: "triage" });
     expect(qwen.calls[0].body.model).toBe("qwen-plus");
-    expect(r.use).toMatchObject({ model: "Qwen qwen-plus", claudeCostUsd: 0 });
-    expect(r.use?.note).toMatch(/^Meta muse-ember-1.0 failed: Error: 503 Meta is down$/);
+    expect(r.use).toMatchObject({ model: "Qwen qwen-plus", note: null, claudeCostUsd: 0 });
+    expect(r.use?.qwenCostUsd).toBeCloseTo(QWEN_USD, 8);
+    expect(model.spentUsd()).toBeCloseTo(r.costUsd, 8);
     expect(r.value.kind).toBe("bug");
     expect(r.fallback).toBe(false);
-    // Meta's failed call keeps its reservation (it may have been billed); Qwen's is settled at its usage.
+  });
+
+  it("triage: Claude fails → Qwen answers, priced in the budget next to Claude's reservation", async () => {
+    const qwen = mockQwen();
+    const meta = mockMeta("fail");
+    const { crew, model } = crewWith(qwenConfig(), { claudeCreate: failingClaude, metaProvider: meta.provider, qwenFetch: qwen });
+    const r = await crew.triage(TRIAGE_INPUT);
+    expect(meta.calls).toEqual([]);
+    expect(qwen.calls.map((c) => c.role)).toEqual(["triage"]);
+    expect(r.use?.model).toBe("Qwen qwen-plus");
+    expect(r.use?.note).toMatch(/^Claude claude-sonnet-5-5 failed: Error: 529 overloaded$/);
+    // Claude's failed call keeps its reservation (it may have been billed); Qwen's is settled at its usage.
+    expect(r.use?.claudeCostUsd).toBeGreaterThan(0);
     expect(r.use?.qwenCostUsd).toBeCloseTo(QWEN_USD, 8);
-    expect(r.costUsd).toBeGreaterThan(QWEN_USD);
+    expect(r.costUsd).toBeCloseTo((r.use?.claudeCostUsd ?? 0) + QWEN_USD, 8);
     expect(model.spentUsd()).toBeCloseTo(r.costUsd, 8);
   });
 
-  it("dispatcher: Meta answers without a usable brief → Qwen writes it", async () => {
-    const qwen = mockQwen();
-    const { crew } = crewWith(qwenConfig(), { metaProvider: mockMeta("prose").provider, qwenFetch: qwen });
-    const r = await crew.dispatch({ hz: "HZ-0101", kind: "bug", projectId: "edu-dashboard", folder: "demo-app", request: { text: "成绩页面显示错误", sender: "王老师" }, branch: "heinzel/hz-0101" });
-    expect(qwen.calls.map((c) => c.role)).toEqual(["dispatcher"]);
-    expect(r.use).toMatchObject({ model: "Qwen qwen-plus", note: "Meta muse-ember-1.0 gave no usable JSON answer" });
+  it("triage: Qwen fails → Meta answers", async () => {
+    const qwen = mockQwen({ status: 400 });
+    const { crew } = crewWith(qwenConfig(), { qwenFetch: qwen });
+    const r = await crew.triage(TRIAGE_INPUT);
+    expect(qwen.calls).toHaveLength(1);
+    expect(r.use?.model).toBe("fake model");
+    expect(r.use?.note).toMatch(/^Qwen qwen-plus failed: /);
+    expect(r.use?.note).not.toContain(QWEN_KEY);
     expect(r.fallback).toBe(false);
-    expect(r.value.brief.length).toBeGreaterThan(20);
   });
 
-  it("checker: Meta fails → Qwen gives the verdict", async () => {
+  it("dispatcher: Claude answers prose twice (first answer and its retry) → Qwen writes the brief", async () => {
     const qwen = mockQwen();
-    const { crew } = crewWith(qwenConfig(), { metaProvider: mockMeta("fail").provider, qwenFetch: qwen });
+    const claude = vi.fn(proseClaude);
+    const { crew } = crewWith(qwenConfig(), { claudeCreate: claude, qwenFetch: qwen });
+    const r = await crew.dispatch({ hz: "HZ-0101", kind: "bug", projectId: "edu-dashboard", folder: "demo-app", request: { text: "成绩页面显示错误", sender: "王老师" }, branch: "heinzel/hz-0101" });
+    expect(claude).toHaveBeenCalledTimes(2);
+    expect(qwen.calls.map((c) => c.role)).toEqual(["dispatcher"]);
+    expect(qwen.calls[0].body.max_tokens ?? qwen.calls[0].body.max_completion_tokens).toBe(2500);
+    expect(r.use?.model).toBe("Qwen qwen-plus");
+    expect(r.use?.note).toMatch(/^Claude claude-sonnet-5-5 gave no valid answer after one retry \(the answer is not valid JSON/);
+    expect(r.use?.retried).toHaveLength(1);
+    expect(r.fallback).toBe(false);
+    expect(r.value.brief).toContain("云溪学情雷达 / Yunxi Learning Radar");
+  });
+
+  it("checker: Claude fails → Qwen gives the verdict", async () => {
+    const qwen = mockQwen();
+    const { crew } = crewWith(qwenConfig(), { claudeCreate: failingClaude, metaProvider: mockMeta("fail").provider, qwenFetch: qwen });
     const r = await crew.verdict({ hz: "HZ-0101", brief: "Fix the grade page.", check: CHECK });
     expect(qwen.calls.map((c) => c.role)).toEqual(["checker"]);
     expect(r.use?.model).toBe("Qwen qwen-plus");
@@ -172,38 +192,38 @@ describe("Qwen as the last fallback", () => {
     expect(r.fallback).toBe(false);
   });
 
-  it("analyst: Claude fails → Meta answers, Qwen is not called", async () => {
-    const qwen = mockQwen();
-    const { crew } = crewWith(qwenConfig(), { claudeCreate: failingClaude, qwenFetch: qwen });
-    const r = await crew.analyze({ requests: [] });
-    expect(qwen.calls).toHaveLength(0);
-    expect(r.use).toMatchObject({ model: "fake model", qwenCostUsd: 0 });
-    expect(r.use.note).toMatch(/Claude claude-sonnet-5-5 failed: Error: 529 overloaded/);
-  });
-
-  it("analyst: Claude fails, Meta fails → Qwen writes the brief with the analyst's output allowance", async () => {
+  it("analyst: Claude fails → Qwen writes the brief with the analyst's output allowance, Meta is not called", async () => {
     const qwen = mockQwen();
     const meta = mockMeta("fail");
     const { crew, model } = crewWith(qwenConfig(), { claudeCreate: failingClaude, metaProvider: meta.provider, qwenFetch: qwen });
     const r = await crew.analyze({ requests: [{ hz: "HZ-0101", text: "成绩不对" }], themes: [] });
-    expect(meta.calls).toEqual(["analyst-meta"]);
+    expect(meta.calls).toEqual([]);
     expect(qwen.calls.map((c) => c.role)).toEqual(["analyst"]);
     expect(qwen.calls[0].body.max_tokens ?? qwen.calls[0].body.max_completion_tokens).toBe(8000);
     expect(r.use.model).toBe("Qwen qwen-plus");
-    expect(r.use.note).toBe("Claude claude-sonnet-5-5 failed: Error: 529 overloaded; Meta muse-ember-1.0 failed: Error: 503 Meta is down");
+    expect(r.use.note).toBe("Claude claude-sonnet-5-5 failed: Error: 529 overloaded");
     expect(r.use.claudeCostUsd).toBeGreaterThan(0);
     expect(r.use.qwenCostUsd).toBeCloseTo(QWEN_USD, 8);
     expect(r.fallback).toBe(false);
     expect(model.spentUsd()).toBeCloseTo(r.costUsd, 8);
   });
 
-  it("reporter: Claude answers prose, Meta answers prose → Qwen writes the top", async () => {
+  it("analyst: Claude fails, Qwen fails → Meta writes the brief", async () => {
+    const qwen = mockQwen({ status: 400 });
+    const { crew } = crewWith(qwenConfig(), { claudeCreate: failingClaude, qwenFetch: qwen });
+    const r = await crew.analyze({ requests: [] });
+    expect(qwen.calls.map((c) => c.role)).toEqual(["analyst"]);
+    expect(r.use.model).toBe("fake model");
+    expect(r.use.note).toMatch(/^Claude claude-sonnet-5-5 failed: Error: 529 overloaded; Qwen qwen-plus failed: /);
+  });
+
+  it("reporter: Claude answers prose → Qwen writes the top with the reporter's allowance", async () => {
     const qwen = mockQwen();
     const { crew } = crewWith(qwenConfig(), { claudeCreate: proseClaude, metaProvider: mockMeta("prose").provider, qwenFetch: qwen });
     const r = await crew.report({ summary: { done: 2 }, details: [] });
     expect(qwen.calls.map((c) => c.role)).toEqual(["reporter"]);
     expect(qwen.calls[0].body.max_tokens ?? qwen.calls[0].body.max_completion_tokens).toBe(3000);
-    expect(r.use.note).toBe("Claude claude-sonnet-5-5 gave no usable JSON answer; Meta muse-ember-1.0 gave no usable JSON answer");
+    expect(r.use.note).toBe("Claude claude-sonnet-5-5 gave no usable JSON answer");
     expect(r.value?.headline.en).toMatch(/released 2/);
   });
 
@@ -216,17 +236,18 @@ describe("Qwen as the last fallback", () => {
     expect(error.costUsd).toBeCloseTo(model.spentUsd(), 8);
   });
 
-  it("Qwen off: a failing Meta call propagates as before", async () => {
+  it("Claude and Qwen off: a failing Meta call propagates as before", async () => {
     const { crew } = crewWith(testConfig(), { metaProvider: mockMeta("fail").provider });
-    expect(crew.hops("triage").map((h) => h.agentId)).toEqual(["triage"]);
+    expect(crew.hops("triage").map((h) => h.agentId)).toEqual(["triage-meta"]);
     await expect(crew.triage(TRIAGE_INPUT)).rejects.toThrow(/503 Meta is down/);
   });
 
-  it("the chains: Claude → Meta → Qwen for the writers, Meta → Qwen for the others", () => {
+  it("the chains: Claude → Qwen → Meta for every agent", () => {
     const { crew } = crewWith(qwenConfig(), { claudeCreate: proseClaude, qwenFetch: mockQwen() });
-    expect(crew.hops("analyst").map((h) => h.label)).toEqual(["Claude claude-sonnet-5-5", "fake model", "Qwen qwen-plus"]);
-    expect(crew.hops("reporter").map((h) => h.agentId)).toEqual(["reporter", "reporter-meta", "reporter-qwen"]);
-    for (const role of ["triage", "dispatcher", "checker"] as const) expect(crew.hops(role).map((h) => h.agentId)).toEqual([role, `${role}-qwen`]);
+    for (const role of ["triage", "dispatcher", "checker", "analyst", "reporter"] as const) {
+      expect(crew.hops(role).map((h) => h.label)).toEqual(["Claude claude-sonnet-5-5", "Qwen qwen-plus", "fake model"]);
+      expect(crew.hops(role).map((h) => h.agentId)).toEqual([role, `${role}-qwen`, `${role}-meta`]);
+    }
   });
 
   it("budget: Qwen prices come from the env (CREW_QWEN_PRICE_*)", async () => {
@@ -240,7 +261,7 @@ describe("Qwen as the last fallback", () => {
     expect(scrubError(new Error("sent Authorization: Bearer abc.def-123 to the server"))).toBe("Error: sent Authorization: Bearer … to the server");
   });
 
-  it("a whole night with Claude and Meta down: Qwen answers every call, the log says so and the report counts it", async () => {
+  it("a whole night with Claude down: Qwen answers every call, the log says so and the report counts it", async () => {
     const qwen = mockQwen();
     const config = qwenConfig();
     const { night, state, log } = openNight(config, { claudeCreate: failingClaude, metaProvider: mockMeta("fail").provider, qwenFetch: qwen });
@@ -248,8 +269,8 @@ describe("Qwen as the last fallback", () => {
     const report = await night.loop({ once: true });
     const roles = new Set(qwen.calls.map((c) => c.role));
     for (const role of ["triage", "dispatcher", "checker", "analyst", "reporter"]) expect(roles.has(role)).toBe(true);
-    expect(log.lines.some((l) => l.includes("triage, dispatcher, checker: Meta muse-ember-1.0 → Qwen qwen-plus"))).toBe(true);
-    expect(log.lines.some((l) => l.includes("by Qwen qwen-plus (fallback: Meta muse-ember-1.0 failed"))).toBe(true);
+    expect(log.lines.some((l) => l.includes("models: Claude claude-sonnet-5-5 → Qwen qwen-plus → Meta muse-ember-1.0 → rules"))).toBe(true);
+    expect(log.lines.some((l) => l.includes("by Qwen qwen-plus (fallback: Claude claude-sonnet-5-5 failed"))).toBe(true);
     expect(report.summary.models?.analyst.model).toBe("Qwen qwen-plus");
     expect(report.summary.models?.reporter.model).toBe("Qwen qwen-plus");
     expect(report.summary.qwenCostUsd).toBeCloseTo(qwen.calls.length * QWEN_USD, 4);

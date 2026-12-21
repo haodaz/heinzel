@@ -13,12 +13,29 @@ export interface RegistryProject {
   keywords: string[];
 }
 
+/**
+ * The products' current names, as the demo apps now call themselves (demo reworks 1-3): briefs, status notes and
+ * reports use these. They win over older names still in the registry, which stay keywords, so a request that
+ * uses either name is still routed.
+ */
+export const CURRENT_NAMES: Record<string, { zh: string; en: string; keywords: string[] }> = {
+  "edu-dashboard": { zh: "云溪学情雷达", en: "Yunxi Learning Radar", keywords: ["学情雷达", "learning radar"] },
+  notice: { zh: "云溪家校信使", en: "Yunxi Parent Messenger", keywords: ["家校信使", "parent messenger"] },
+  afterschool: { zh: "云溪课后伙伴", en: "Yunxi After-school Buddy", keywords: ["课后伙伴", "after-school buddy"] },
+};
+
 let cached: RegistryProject[] | null = null;
 
 export function loadProjects(path = join(REPO_DIR, "projects.json")): RegistryProject[] {
   if (cached && path === join(REPO_DIR, "projects.json")) return cached;
   const parsed = JSON.parse(readFileSync(path, "utf8")) as { projects: RegistryProject[] };
-  const list = parsed.projects.map((p) => ({ id: p.id, name: p.name, url: p.url, folder: p.folder, keywords: p.keywords ?? [] }));
+  const list = parsed.projects.map((p) => {
+    const current = CURRENT_NAMES[p.id];
+    const keywords = p.keywords ?? [];
+    if (!current) return { id: p.id, name: p.name, url: p.url, folder: p.folder, keywords };
+    const extra = [current.zh, current.en, p.name.zh, p.name.en, ...current.keywords].filter((k) => !keywords.includes(k));
+    return { id: p.id, name: { zh: current.zh, en: current.en }, url: p.url, folder: p.folder, keywords: [...keywords, ...extra] };
+  });
   if (path === join(REPO_DIR, "projects.json")) cached = list;
   return list;
 }
@@ -35,6 +52,20 @@ export function projectFolder(id: string | null | undefined, projects = loadProj
 
 export function projectName(id: string | null | undefined, lang: "zh" | "en" = "en", projects = loadProjects()): string {
   return projects.find((p) => p.id === id)?.name[lang] ?? id ?? "?";
+}
+
+/** What the triage and the dispatcher are told about a product: id, current names, live URL and folder. */
+export interface ProductRef {
+  id: string;
+  zh: string;
+  en: string;
+  url: string | null;
+  folder: string | null;
+}
+
+export function productRef(id: string, projects = loadProjects()): ProductRef {
+  const p = projects.find((x) => x.id === id);
+  return { id, zh: p?.name.zh ?? id, en: p?.name.en ?? id, url: p?.url ?? null, folder: p?.folder ? p.folder.replace(/\/+$/, "") : null };
 }
 
 /** The product a request text points at: a page line's host, else keywords naming exactly one product, else null. */

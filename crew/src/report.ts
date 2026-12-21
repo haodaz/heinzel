@@ -80,9 +80,9 @@ export interface MorningReport {
     untouched: number;
     /** Everything the night's model calls cost (Meta, Claude and Qwen), inside the budget. */
     costUsd: number;
-    /** The Claude API part of costUsd (analyst and reporter). */
+    /** The Claude API part of costUsd (every call a Claude hop answered or tried, all agents). */
     claudeCostUsd?: number;
-    /** The Qwen (DashScope) part of costUsd: every call that fell through to the last hop. */
+    /** The Qwen (DashScope) part of costUsd: every call a Qwen hop answered or tried. */
     qwenCostUsd?: number;
     /** The prices behind the cost are the built-in assumptions (not set from the consoles). */
     pricesAssumed?: boolean;

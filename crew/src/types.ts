@@ -89,6 +89,8 @@ export interface ModelUse {
   claudeCostUsd: number;
   /** The Qwen (DashScope) part of the call's cost (absent in rows written before Qwen was added). */
   qwenCostUsd?: number;
+  /** Answers that failed validation and were asked again on the same model, with the validation errors. */
+  retried?: string[];
 }
 
 export interface Brief {
