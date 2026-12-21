@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { AppHeader } from "@/components/AppHeader";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 
 function renderHeader() {
   render(
@@ -12,7 +13,7 @@ function renderHeader() {
 }
 
 beforeEach(() => {
-  vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
 });
 
 describe("AppHeader", () => {

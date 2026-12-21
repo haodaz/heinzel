@@ -4,6 +4,7 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { SignOutButton } from "@/components/SignOutButton";
 import { TeamCodeForm } from "@/components/TeamCodeForm";
+import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -24,7 +25,7 @@ function submitCode(code: string) {
 
 beforeEach(() => {
   router.replace.mockReset();
-  vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
 });
 
 describe("TeamCodeForm", () => {

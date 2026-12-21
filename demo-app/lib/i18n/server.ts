@@ -1,4 +1,4 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { translator, type Translate } from "./dictionary";
 import { LOCALE_COOKIE, languageTag, pickLocale, type Locale } from "./locale";
 
@@ -9,9 +9,9 @@ export interface I18n {
   t: Translate;
 }
 
-/** The visitor's language: the saved cookie, else the browser's Accept-Language. */
+/** The visitor's language: the saved cookie, else Chinese. */
 export async function getI18n(): Promise<I18n> {
-  const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
-  const locale = pickLocale(cookieStore.get(LOCALE_COOKIE)?.value, headerList.get("accept-language"));
+  const cookieStore = await cookies();
+  const locale = pickLocale(cookieStore.get(LOCALE_COOKIE)?.value);
   return { locale, tag: languageTag(locale), t: translator(locale) };
 }

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import Home from "@/app/page";
 import InboxPage from "@/app/inbox/page";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
@@ -16,7 +17,7 @@ async function renderInbox(searchParams: Record<string, string | string[] | unde
 
 beforeEach(() => {
   router.replace.mockReset();
-  vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
   window.localStorage.setItem(SENDER_NAME_STORAGE_KEY, "Ada");
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
 });

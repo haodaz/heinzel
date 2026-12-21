@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { RequestForm } from "@/components/RequestForm";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
@@ -31,7 +32,7 @@ function respondWith(status: number) {
 
 beforeEach(() => {
   router.replace.mockReset();
-  vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
   window.localStorage.setItem(SENDER_NAME_STORAGE_KEY, "Ada");
 });
 

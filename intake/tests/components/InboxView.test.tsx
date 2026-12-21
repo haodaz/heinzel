@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InboxView } from "@/components/InboxView";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { formatReceiptTime } from "@/lib/receipt";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
@@ -60,7 +61,7 @@ function list() {
 
 beforeEach(() => {
   router.replace.mockReset();
-  vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
   window.localStorage.setItem(SENDER_NAME_STORAGE_KEY, "Ada");
 });
 

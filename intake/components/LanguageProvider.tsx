@@ -15,7 +15,7 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 function getClientLocale(): Locale {
-  return resolveLocale(readDeviceValue(LOCALE_STORAGE_KEY), window.navigator.language);
+  return resolveLocale(readDeviceValue(LOCALE_STORAGE_KEY));
 }
 
 function getServerLocale(): Locale {

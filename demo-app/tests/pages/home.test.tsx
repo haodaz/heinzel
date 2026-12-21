@@ -14,8 +14,8 @@ describe("home page", () => {
     expect(screen.getByText("Daily sales from 2025-01-01 to 2025-12-31.")).toBeTruthy();
   });
 
-  it("shows the key figures in Chinese", async () => {
-    useLocale("zh");
+  it("shows the key figures in Chinese when no language is saved", async () => {
+    useLocale();
     render(await HomePage());
     expect(screen.getByRole("heading", { name: "概览" })).toBeTruthy();
     expect(screen.getByText("商品品类").previousElementSibling?.textContent).toBe("6");

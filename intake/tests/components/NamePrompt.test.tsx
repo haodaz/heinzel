@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { NamePrompt } from "@/components/NamePrompt";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
@@ -20,7 +21,7 @@ function typeAndSave(value: string) {
 }
 
 beforeEach(() => {
-  vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
 });
 
 describe("NamePrompt", () => {

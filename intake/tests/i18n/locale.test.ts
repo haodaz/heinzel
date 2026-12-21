@@ -11,20 +11,15 @@ describe("isLocale", () => {
 });
 
 describe("resolveLocale", () => {
-  it("prefers the saved choice", () => {
-    expect(resolveLocale("en", "zh-CN")).toBe("en");
-    expect(resolveLocale("zh", "en-US")).toBe("zh");
+  it("uses the saved choice", () => {
+    expect(resolveLocale("en")).toBe("en");
+    expect(resolveLocale("zh")).toBe("zh");
   });
 
-  it("falls back to the browser language", () => {
-    expect(resolveLocale(null, "zh-TW")).toBe("zh");
-    expect(resolveLocale(null, "ZH")).toBe("zh");
-    expect(resolveLocale(null, "fr-FR")).toBe("en");
-  });
-
-  it("ignores an unknown saved value", () => {
-    expect(resolveLocale("klingon", "zh-CN")).toBe("zh");
-    expect(resolveLocale("klingon", undefined)).toBe("en");
+  it("defaults to Chinese without a choice or with an unknown one", () => {
+    expect(resolveLocale(null)).toBe("zh");
+    expect(resolveLocale("")).toBe("zh");
+    expect(resolveLocale("klingon")).toBe("zh");
   });
 });
 

@@ -1,12 +1,12 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { StatusBadge } from "@/components/StatusBadge";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import type { RequestStatus } from "@/lib/types";
 
 beforeEach(() => {
-  vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
 });
 
 describe("StatusBadge", () => {

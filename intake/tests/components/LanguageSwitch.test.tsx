@@ -17,21 +17,24 @@ afterEach(() => {
 });
 
 describe("LanguageSwitch", () => {
-  it("starts in English for an English browser", () => {
+  it("starts in Chinese without a saved choice, even for an English browser", () => {
     vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+    renderHeader();
+    expect(screen.getByRole("group", { name: "语言" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "中文" }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.documentElement.lang).toBe("zh-CN");
+  });
+
+  it("starts in English when English was saved, even for a Chinese browser", () => {
+    vi.spyOn(window.navigator, "language", "get").mockReturnValue("zh-CN");
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
     renderHeader();
     expect(screen.getByRole("group", { name: "Language" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("starts in Chinese for a Chinese browser", () => {
-    vi.spyOn(window.navigator, "language", "get").mockReturnValue("zh-CN");
-    renderHeader();
-    expect(screen.getByRole("group", { name: "语言" })).toBeTruthy();
-  });
-
   it("switches language, saves the choice and updates html lang", () => {
-    vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
     renderHeader();
 
     fireEvent.click(screen.getByRole("button", { name: "中文" }));
@@ -43,15 +46,15 @@ describe("LanguageSwitch", () => {
   });
 
   it("remembers the saved choice on the next visit", () => {
-    vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
     window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh");
     renderHeader();
     expect(screen.getByRole("group", { name: "语言" })).toBeTruthy();
   });
 
   it("follows a change made in another tab", () => {
-    vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
     renderHeader();
+    expect(screen.getByRole("group", { name: "Language" })).toBeTruthy();
     act(() => {
       window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh");
       window.dispatchEvent(new StorageEvent("storage", { key: LOCALE_STORAGE_KEY }));

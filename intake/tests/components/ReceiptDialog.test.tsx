@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { ReceiptDialog } from "@/components/ReceiptDialog";
 import type { IntakeRequest } from "@/lib/types";
@@ -63,7 +64,7 @@ function stubCanvas() {
 }
 
 beforeEach(() => {
-  vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
 });
 
 describe("ReceiptDialog", () => {
