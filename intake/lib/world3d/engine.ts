@@ -11,6 +11,7 @@ import type { IntakeRequest } from "../types";
 import { meshVoxelGrid } from "../voxel/VoxelMesher";
 import { createVoxelHandle, type VoxelHandle } from "../voxel/VoxelMaterial";
 import type { VoxelBuilder } from "../voxel/VoxelBuilder";
+import { frameRoom, type Frame, type ViewBounds } from "../world/camera";
 import type { TalkTarget } from "../world/dialogue";
 import { buildGrid, findPath, slide, type WalkGrid } from "../world/grid";
 import {
@@ -53,8 +54,25 @@ const SPEED = 2.4;
 const CREW_SPEED = 1.6;
 const FLOOR = 1 / 16;
 const PROMPT_HEIGHT = 2.05;
-const VIEW = { x0: -6, z0: -4, x1: 7.2, z1: 4 };
-const VIEW_TOP = 3.6;
+/**
+ * The points the camera keeps in view: the floor and plinth corners of the main room and the bedroom, and the top
+ * corners of the back and left walls (the two walls the camera looks at).
+ */
+const ROOM_OUTLINE: readonly [number, number, number][] = (() => {
+  const { main, bedroom, wallHeight } = ROOM;
+  const floor: [number, number][] = [
+    [main.x0, main.z0],
+    [bedroom.x1, bedroom.z0],
+    [bedroom.x1, bedroom.z1],
+    [bedroom.x0, bedroom.z1],
+    [main.x1, main.z1],
+    [main.x0, main.z1],
+  ];
+  const points: [number, number, number][] = [];
+  for (const [x, z] of floor) points.push([x, 0, z], [x, -0.6, z]);
+  points.push([main.x0, wallHeight, main.z0], [bedroom.x1, wallHeight, bedroom.z0], [main.x0, wallHeight, main.z1]);
+  return points;
+})();
 const BACKGROUND = 0xf6efe2;
 
 type Leg = { to: Point; arrive: () => void };
@@ -146,8 +164,8 @@ export class Workshop {
   private readonly drops: Drop[] = [];
   private readonly zees: THREE.Sprite[] = [];
   private readonly keys = new Set<string>();
-  private readonly half = { hw: 1, hh: 1 };
-  private readonly camAt = new THREE.Vector3();
+  private roomView: ViewBounds = { minX: -1, maxX: 1, minY: -1, maxY: 1 };
+  private frame: Frame = { cx: 0, cy: 0, hw: 1, hh: 1 };
   private readonly size = { w: 1, h: 1 };
   private visitor!: Actor;
   private visitorShadow!: THREE.Mesh;
@@ -850,59 +868,48 @@ export class Workshop {
       this.composer.setPixelRatio(this.renderer.getPixelRatio());
       this.composer.setSize(w, h);
     }
-    const target = new THREE.Vector3((VIEW.x0 + VIEW.x1) / 2, 0.9, (VIEW.z0 + VIEW.z1) / 2);
+    // The camera never turns: it looks at the room's middle and the frame slides over the view plane instead.
+    const target = new THREE.Vector3(
+      (ROOM.main.x0 + ROOM.bedroom.x1) / 2,
+      ROOM.wallHeight / 4,
+      (ROOM.main.z0 + ROOM.main.z1) / 2,
+    );
     this.camera.position.copy(target).addScaledVector(this.cameraOffset(), 30);
     this.camera.lookAt(target);
     this.camera.updateMatrixWorld();
-    const inverse = this.camera.matrixWorldInverse;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const x of [VIEW.x0, VIEW.x1]) {
-      for (const z of [VIEW.z0, VIEW.z1]) {
-        for (const y of [0, VIEW_TOP]) {
-          const q = new THREE.Vector3(x, y, z).applyMatrix4(inverse);
-          minX = Math.min(minX, q.x);
-          maxX = Math.max(maxX, q.x);
-          minY = Math.min(minY, q.y);
-          maxY = Math.max(maxY, q.y);
-        }
-      }
+    const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+    for (const [x, y, z] of ROOM_OUTLINE) {
+      const q = new THREE.Vector3(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
+      bounds.minX = Math.min(bounds.minX, q.x);
+      bounds.maxX = Math.max(bounds.maxX, q.x);
+      bounds.minY = Math.min(bounds.minY, q.y);
+      bounds.maxY = Math.max(bounds.maxY, q.y);
     }
-    const aspect = w / h;
-    const bw = maxX - minX;
-    const bh = maxY - minY;
-    if (aspect < 0.9) {
-      const hh = Math.max((bh / 2) * 0.6, bw / 2 / 2.3 / aspect);
-      this.half.hw = hh * aspect;
-      this.half.hh = hh;
-    } else {
-      const fit = Math.max(bw / 2, (bh / 2) * aspect);
-      this.half.hw = fit / 1.12;
-      this.half.hh = this.half.hw / aspect;
-    }
+    this.roomView = bounds;
     this.aim(true);
   };
 
-  /** Follows the visitor gently, stopping short of the room's edges. */
+  /** Frames the whole room; on narrow canvases follows the visitor gently, never past the room's edges. */
   private aim(snap: boolean): void {
-    const pos = this.visitorPos;
-    const mx = (VIEW.x1 - VIEW.x0) * 0.24;
-    const mz = (VIEW.z1 - VIEW.z0) * 0.24;
-    const want = new THREE.Vector3(
-      Math.max(VIEW.x0 + mx, Math.min(VIEW.x1 - mx, pos.x)),
-      0.9,
-      Math.max(VIEW.z0 + mz, Math.min(VIEW.z1 - mz, pos.z)),
+    const focus = new THREE.Vector3(this.visitorPos.x, 0.9, this.visitorPos.z).applyMatrix4(
+      this.camera.matrixWorldInverse,
     );
-    if (snap || this.options.reducedMotion) this.camAt.copy(want);
-    else this.camAt.lerp(want, 0.06);
-    this.camera.position.copy(this.camAt).addScaledVector(this.cameraOffset(), 30);
-    this.camera.lookAt(this.camAt);
-    this.camera.left = -this.half.hw;
-    this.camera.right = this.half.hw;
-    this.camera.top = this.half.hh;
-    this.camera.bottom = -this.half.hh;
+    const want = frameRoom(this.roomView, this.size.w / this.size.h, focus);
+    if (snap || this.options.reducedMotion) {
+      this.frame = want;
+    } else {
+      this.frame = {
+        cx: this.frame.cx + (want.cx - this.frame.cx) * 0.06,
+        cy: this.frame.cy + (want.cy - this.frame.cy) * 0.06,
+        hw: want.hw,
+        hh: want.hh,
+      };
+    }
+    const { cx, cy, hw, hh } = this.frame;
+    this.camera.left = cx - hw;
+    this.camera.right = cx + hw;
+    this.camera.top = cy + hh;
+    this.camera.bottom = cy - hh;
     this.camera.updateProjectionMatrix();
   }
 
