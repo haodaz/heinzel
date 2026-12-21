@@ -322,7 +322,7 @@ export const WorkshopWorld = memo(function WorkshopWorld({
             <button
               type="button"
               className="button button-cta button-small"
-              onClick={() => (banner.action === "send" ? onOpenDesk() : onOpenSide(banner.action))}
+              onClick={() => (banner.action === "reception" ? setTalk({ npc: "reception", node: "root" }) : onOpenSide("requests"))}
             >
               {banner.cta}
             </button>

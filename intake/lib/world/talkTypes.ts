@@ -114,8 +114,8 @@ const T = {
   mine: { zh: "打开我的需求", en: "Open My requests" },
   tellReception: { zh: "去前台说", en: "Tell the reception elf" },
   pointer: {
-    zh: "有新需求、想给好大壮留言，都去前台找前台精灵。她会问清楚、整理成需求单，再交到我们手里。",
-    en: "For anything new, or a message for Hao Dazhuang, go to the reception elf. She asks the right questions, writes it up as a ticket and hands it to us.",
+    zh: "有新需求、想给好大壮留言，都去前台找前台精灵。需求她会交给需求精灵问清楚、写成工单，再到我们手里。",
+    en: "For anything new, or a message for Hao Dazhuang, go to the reception elf. She hands requests to the Requirements elf, who asks the right questions and writes the ticket that reaches us.",
   },
   none: { zh: "{name}，你名下还没有需求。", en: "{name}, there is nothing under your name yet." },
   some: { zh: "{name}，你名下有 {count} 件：{list}。", en: "{name}, you have {count}: {list}." },

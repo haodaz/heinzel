@@ -168,12 +168,23 @@ describe("InboxView: world view and the docked panel", () => {
     expect(aside.classList.contains("is-collapsed")).toBe(false);
   });
 
-  it("shows the live banner and its button opens the request desk", async () => {
-    serve([request(2, "new"), request(1, "in_progress")]);
+  it("shows the visitor's own requests in the banner and its button opens their list", async () => {
+    serve([request(2, "new"), request(1, "in_progress"), request(3, "done", "Grace")]);
     await renderInbox({ source: "https://demo.aiyeban.com/scores" });
-    const banner = await screen.findByText("1 new in the in-tray · the Requirements elf takes yours");
-    fireEvent.click(within(banner.closest(".world-banner") as HTMLElement).getByRole("button", { name: "Drop a request" }));
-    expect(navigation.to).toHaveBeenCalledWith(`/desk?from=${encodeURIComponent("https://demo.aiyeban.com/scores")}`);
+    const banner = await screen.findByText("1 of yours in the in-tray, waiting for the crew");
+    fireEvent.click(within(banner.closest(".world-banner") as HTMLElement).getByRole("button", { name: "See the list" }));
+    expect(navigation.to).not.toHaveBeenCalled();
+    expect(side().getByText("request 2")).toBeTruthy();
+  });
+
+  it("says nothing personal to a newcomer: other people's finished work stays out, the button opens the reception elf", async () => {
+    serve([request(3, "done", "Grace"), request(4, "needs_you", "Grace")]);
+    await renderInbox();
+    const banner = await screen.findByText("The reception elf is waiting for you · ask her anything");
+    expect(screen.queryByText(/done · see the receipts/)).toBeNull();
+    fireEvent.click(within(banner.closest(".world-banner") as HTMLElement).getByRole("button", { name: "Go to reception" }));
+    expect(navigation.to).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Reception elf" })).toBeTruthy();
   });
 
   it("has no stray chips over the world: no look chip, no list or send chips", async () => {
@@ -532,6 +543,6 @@ describe("InboxView: dashboard view", () => {
     expect(zhViews.getByRole("button", { name: "工坊" })).toBeTruthy();
     const zhSide = within(screen.getByRole("complementary", { name: "我的需求", hidden: true }));
     expect(zhSide.getByRole("button", { name: "投递需求", hidden: true })).toBeTruthy();
-    expect(screen.getByText("工坊静悄悄 · 投递第一个需求吧")).toBeTruthy();
+    expect(screen.getByText("前台精灵在等你 · 有事找她")).toBeTruthy();
   });
 });

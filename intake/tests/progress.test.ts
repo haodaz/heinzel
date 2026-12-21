@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseCrewRelease, releaseLinks, ticketStages } from "@/lib/progress";
-import { isOwnerLogin, ownerLogin } from "@/lib/owner.server";
+import { isOwnerLogin, ownerLogin, resetOwnerWarning } from "@/lib/owner.server";
 
 const states = (stages: ReturnType<typeof ticketStages>) => stages.map((s) => `${s.id}:${s.state}`);
 
@@ -54,5 +54,22 @@ describe("the owner", () => {
     expect(isOwnerLogin(" Hao@Example.com ", { OWNER_LOGIN: "hao@example.com" })).toBe(true);
     expect(isOwnerLogin("someone", { OWNER_LOGIN: "hao@example.com" })).toBe(false);
     expect(isOwnerLogin(null, { OWNER_LOGIN: "hao@example.com" })).toBe(false);
+  });
+
+  it("logs once, without any login, when the server's OWNER_LOGIN is missing", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    resetOwnerWarning();
+    vi.stubEnv("OWNER_LOGIN", "");
+    expect(isOwnerLogin("hao@example.com")).toBe(false);
+    expect(isOwnerLogin("hao@example.com")).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toMatch(/OWNER_LOGIN is not set/);
+    vi.stubEnv("OWNER_LOGIN", "Hao@Example.com");
+    resetOwnerWarning();
+    expect(isOwnerLogin("hao@example.com")).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).not.toContain("example.com");
+    vi.unstubAllEnvs();
+    warn.mockRestore();
   });
 });

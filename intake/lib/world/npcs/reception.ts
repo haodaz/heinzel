@@ -38,14 +38,18 @@ const S = {
       en: "We are the Heinzel, the household elves of the old Cologne legend. Long ago, when the town fell asleep, we crept out and finished the carpenters' and bakers' work.",
     },
     {
-      zh: "现在我们在这里给好大壮干活。白天你把需求交给我，好大壮睡觉的时候我们开工，等她早上醒来，大部分活已经做完了。",
-      en: "Now we work here for Hao Dazhuang, the Product Creator. You bring me your requests by day; while she sleeps we get to work, and by morning most of it is done.",
+      zh: "现在我们在这里给好大壮干活。白天你把需求交给我们，好大壮睡觉的时候我们开工，等她早上醒来，大部分活已经做完了。",
+      en: "Now we work here for Hao Dazhuang, the Product Creator. You bring us your requests by day; while she sleeps we get to work, and by morning most of it is done.",
     },
   ],
   crewLines: [
     {
-      zh: "我在前台把你的事问清楚、写成需求单，交给对的精灵。修理精灵修 bug、做小改动，每件都在单独的分支上，出预览给你看。",
-      en: "I ask about your request, write it up as a ticket and hand it to the right elf. The fixer fixes bugs and makes small changes, each on its own branch with a preview.",
+      zh: "我在前台迎接大家、回答关于工坊的问题、替好大壮收留言，也帮你看需求走到哪一步了。",
+      en: "At reception I welcome you, answer questions about the workshop, take messages for Hao Dazhuang and show you how far your requests have got.",
+    },
+    {
+      zh: "有新需求，我就交给需求精灵：她在需求台陪你把想法问清楚、写成工单，交给夜班。修理精灵修 bug、做小改动，每件都在单独的分支上，出预览给你看。",
+      en: "New requests I hand to the Requirements elf: at the request desk she helps you get your idea clear and writes the ticket for the night crew. The fixer fixes bugs and makes small changes, each on its own branch with a preview.",
     },
     RELEASE_RULE,
     {

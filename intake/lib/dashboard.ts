@@ -34,8 +34,8 @@ export type SideTab = (typeof SIDE_TABS)[number];
 
 export interface BannerLine {
   text: string;
-  /** What the orange button does: open the form, or the request list. */
-  action: SideTab;
+  /** What the orange button does: open the visitor's request list, or start a conversation with the reception elf. */
+  action: "requests" | "reception";
   cta: string;
 }
 
@@ -45,24 +45,20 @@ function numbers(requests: readonly IntakeRequest[]): string {
 }
 
 /**
- * The most useful live line for the banner over the world, for the person who brings requests, most urgent first:
- * the visitor's own requests waiting for Hao Dazhuang's decision (never everyone's queue), new letters in the
- * in-tray, work in progress, finished work, then an invitation to send the first one.
+ * The banner over the world, about the visitor's own requests only: `mine` is the same list the side panel shows
+ * (`myRequests`: by account when signed in, by this device's name for a guest), never everyone's. Most urgent first:
+ * waiting for Hao Dazhuang's decision, still in the in-tray, in progress, done; with nothing of their own, an
+ * invitation to talk to the reception elf.
  */
-export function bannerLine(
-  requests: readonly IntakeRequest[],
-  t: Translate,
-  mine: readonly IntakeRequest[] = [],
-): BannerLine {
-  const stacks = cardsByStation(requests);
-  const send = (text: string): BannerLine => ({ text, action: "send", cta: t("bannerSend") });
+export function bannerLine(mine: readonly IntakeRequest[], t: Translate): BannerLine {
+  const stacks = cardsByStation(mine);
   const list = (text: string): BannerLine => ({ text, action: "requests", cta: t("bannerList") });
-  const waiting = [...mine].filter((request) => request.status === "needs_you").sort((a, b) => a.requestNumber - b.requestNumber);
+  const waiting = mine.filter((request) => request.status === "needs_you").sort((a, b) => a.requestNumber - b.requestNumber);
   if (waiting.length > 0) {
     return list(fill(t("bannerNeedsYou"), { count: waiting.length, numbers: numbers(waiting) }));
   }
   if (stacks.inbox.length > 0) {
-    return send(fill(t("bannerInbox"), { count: stacks.inbox.length }));
+    return list(fill(t("bannerInbox"), { count: stacks.inbox.length }));
   }
   const working = [...stacks.fixer, ...stacks.triage, ...stacks.checker, ...stacks.analyst];
   if (working.length > 0) {
@@ -73,7 +69,7 @@ export function bannerLine(
   if (stacks.reporter.length > 0) {
     return list(fill(t("bannerDone"), { count: stacks.reporter.length }));
   }
-  return send(t("bannerEmpty"));
+  return { text: t("bannerEmpty"), action: "reception", cta: t("bannerReception") };
 }
 
 function senderKey(name: string | null | undefined): string | null {

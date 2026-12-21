@@ -55,7 +55,7 @@ describe("the roles", () => {
       expect(ROLE_JOBS[role].zh).toBeTruthy();
       expect(ROLE_JOBS[role].en).toBeTruthy();
     }
-    expect(ROLE_JOBS.reception.zh).toBe("有事都找我：需求、给好大壮的留言、问进度；我问清楚、写成需求单，交给对的精灵");
+    expect(ROLE_JOBS.reception.zh).toBe("迎接大家、回答工坊的问题、给好大壮捎留言、帮你看进度；有新需求，我交给需求精灵");
     expect(ROLE_JOBS.creator.zh).toBe("产品主创，拍板方向和审美");
   });
 

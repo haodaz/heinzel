@@ -140,7 +140,7 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
   const sceneRequests = state.status === "ready" ? state.requests : NO_REQUESTS;
   // memoised so the world (React.memo) only re-renders when what it shows changes, never for panels or dialogs
   const mine = useMemo(() => myRequests(sceneRequests, name, userId), [sceneRequests, name, userId]);
-  const banner = useMemo(() => bannerLine(sceneRequests, t, mine), [sceneRequests, t, mine]);
+  const banner = useMemo(() => bannerLine(mine, t), [t, mine]);
   const owner = account.user?.isOwner === true;
   const worldLook = owner ? OWNER_SHEET : (look ?? account.user?.look ?? "visitor_1");
   const worldColors = owner ? null : (colors ?? account.user?.lookColors ?? null);

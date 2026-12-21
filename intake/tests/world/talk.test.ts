@@ -73,7 +73,8 @@ describe("NPC conversations", () => {
 
   it("talks in the dialogue box with six choices; only 我要提需求 hands over to the 需求精灵's desk", () => {
     const first = buildTalk({ npc: "reception", node: "root" }, ctx("zh", { name: null }));
-    expect(first.lines[0]).toBe("我是前台精灵：有事都找我：需求、给好大壮的留言、问进度；我问清楚、写成需求单，交给对的精灵。");
+    expect(first.lines[0]).toBe("我是前台精灵：迎接大家、回答工坊的问题、给好大壮捎留言、帮你看进度；有新需求，我交给需求精灵。");
+    expect(first.lines.join("")).not.toMatch(/我问清楚|写成需求单/);
     expect(first.lines[1]).toContain("给好大壮留言");
     expect(first.choices).toEqual([
       { label: "你们是谁？", action: { kind: "node", node: "who" } },
@@ -98,6 +99,10 @@ describe("NPC conversations", () => {
     const tour = buildTalk({ npc: "reception", node: "what" }, ctx("zh")).lines.join("");
     expect(tour).not.toContain("铃");
     expect(tour).toContain("意见箱只收对 Heinzel 本身的意见");
+    // she greets, answers, takes messages and shows progress; the 需求精灵 asks the questions and writes the ticket
+    expect(tour).toContain("有新需求，我就交给需求精灵");
+    expect(tour).not.toMatch(/我在前台把你的事问清楚|写成需求单/);
+    expect(buildTalk({ npc: "reception", node: "what" }, ctx("en")).lines.join(" ")).toContain("Requirements elf");
   });
 
   it("has every other elf say its job and what it is doing now, and point to the reception elf for new things", () => {

@@ -43,36 +43,39 @@ describe("view in the address", () => {
   });
 });
 
-describe("banner line over the world", () => {
-  it("puts the visitor's own requests waiting for Hao Dazhuang first, never everyone's queue", () => {
-    const all = [request(1, "new"), request(4, "needs_you"), request(3, "needs_you"), request(5, "needs_you")];
-    const line = bannerLine(all, zh, [all[1], all[2]]);
-    expect(line).toEqual({ text: "你的 2 件在等好大壮决定：HZ-0003, HZ-0004", action: "requests", cta: "看清单" });
-    // someone else's waiting requests are not shown to this visitor as a queue
-    expect(bannerLine(all, zh).text).toBe("收件盘有 1 封新信 · 新需求交给需求精灵");
+describe("banner line over the world (the visitor's own requests only)", () => {
+  it("puts the visitor's requests waiting for Hao Dazhuang first", () => {
+    const mine = [request(1, "new"), request(4, "needs_you"), request(3, "needs_you")];
+    expect(bannerLine(mine, zh)).toEqual({ text: "你的 2 件在等好大壮决定：HZ-0003, HZ-0004", action: "requests", cta: "看清单" });
   });
 
-  it("points at the Requirements elf when new letters wait in the in-tray", () => {
+  it("tells where the visitor's requests are: in the in-tray, in progress, done", () => {
     expect(bannerLine([request(2, "new"), request(5, "in_progress")], zh)).toEqual({
-      text: "收件盘有 1 封新信 · 新需求交给需求精灵",
-      action: "send",
-      cta: "投递",
+      text: "你的 1 件在收件盘里，等夜班来取",
+      action: "requests",
+      cta: "看清单",
     });
-    expect(bannerLine([request(2, "new")], en).text).toBe("1 new in the in-tray · the Requirements elf takes yours");
-  });
-
-  it("tells what the crew is working on, then what is done, then invites the first request", () => {
+    expect(bannerLine([request(2, "new")], en).text).toBe("1 of yours in the in-tray, waiting for the crew");
     expect(bannerLine([request(7, "triaged"), request(6, "in_progress"), request(1, "done")], en)).toEqual({
-      text: "The crew is busy: 2 in progress, HZ-0006 on the bench",
+      text: "2 of yours in progress, HZ-0006 on the bench",
       action: "requests",
       cta: "See the list",
     });
-    expect(bannerLine([request(1, "done"), request(2, "done")], zh).text).toBe("已完成 2 件 · 去看回执");
+    expect(bannerLine([request(1, "done"), request(2, "done")], zh).text).toBe("你的 2 件已完成 · 去看回执");
+  });
+
+  it("invites a newcomer to the reception elf, with nothing personal", () => {
+    expect(bannerLine([], zh)).toEqual({ text: "前台精灵在等你 · 有事找她", action: "reception", cta: "找前台" });
     expect(bannerLine([], en)).toEqual({
-      text: "The workshop is quiet · drop the first request",
-      action: "send",
-      cta: "Drop a request",
+      text: "The reception elf is waiting for you · ask her anything",
+      action: "reception",
+      cta: "Go to reception",
     });
+  });
+
+  it("agrees with My requests: a signed-in owner with no requests of her own gets the invitation", () => {
+    const all = [request(1, "done", { userId: "u-other" }), request(2, "done", { userId: "u-other" })];
+    expect(bannerLine(myRequests(all, "Ada", "u-owner"), zh).text).toBe("前台精灵在等你 · 有事找她");
   });
 });
 
