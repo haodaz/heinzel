@@ -1,0 +1,100 @@
+// Settings: crew/.env.local (META_API_KEY and CREW_*), the intake's env file (Supabase), then process.env.
+// Secrets are kept in memory only and never logged.
+
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const CREW_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const REPO_DIR = resolve(CREW_DIR, "..");
+
+/** Parses KEY=value lines (quotes stripped, # comments skipped). */
+export function parseEnv(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).replace(/^export\s+/, "").trim();
+    let value = line.slice(eq + 1).trim();
+    if (value.length >= 2 && (value[0] === '"' || value[0] === "'") && value.endsWith(value[0])) value = value.slice(1, -1);
+    out[key] = value;
+  }
+  return out;
+}
+
+function readEnvFile(path: string): Record<string, string> {
+  return existsSync(path) ? parseEnv(readFileSync(path, "utf8")) : {};
+}
+
+export interface Config {
+  metaApiKey: string | null;
+  metaBaseUrl: string;
+  metaModel: string;
+  priceInputPerM: number;
+  priceOutputPerM: number;
+  budgetUsd: number;
+  hours: number;
+  pollMinutes: number;
+  supabaseUrl: string | null;
+  supabaseKey: string | null;
+  intakeEnvPath: string;
+  mainCheckout: string;
+  worktreesDir: string;
+  repoDir: string;
+  logsDir: string;
+  stateDir: string;
+  fixTimeoutMs: number;
+  checkTimeoutMs: number;
+  reviewTimeoutMs: number;
+  /** How long one SonarQube check waits for the analysis of a merge commit, and how often it looks. */
+  sonarWaitMs: number;
+  sonarPollMs: number;
+  /** Vercel branch preview pattern: {project} (Vercel project from release-policy.json), {branch} (slug), {team}. */
+  previewPattern: string;
+  githubRepo: string;
+  sonarProject: string;
+  /** Milliseconds the fake model and fake tools wait per call (for the pull-the-plug demo). */
+  fakeDelayMs: number;
+}
+
+function num(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return value !== undefined && value !== "" && Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
+  const crewEnv = readEnvFile(join(CREW_DIR, ".env.local"));
+  const pick = (key: string) => env[key] ?? crewEnv[key];
+  const intakeEnvPath = pick("CREW_INTAKE_ENV") ?? "/Users/aisandbox/Documents/heinzel/intake/.env.local";
+  const intakeEnv = readEnvFile(intakeEnvPath);
+  const supa = (key: string) => env[key] ?? intakeEnv[key] ?? null;
+  return {
+    metaApiKey: pick("META_API_KEY") || null,
+    metaBaseUrl: pick("META_BASE_URL") || "https://api.meta.ai/v1",
+    metaModel: pick("META_MODEL") || "muse-ember-1.0",
+    priceInputPerM: num(pick("META_PRICE_INPUT_PER_M"), 3),
+    priceOutputPerM: num(pick("META_PRICE_OUTPUT_PER_M"), 15),
+    budgetUsd: num(pick("CREW_BUDGET_USD"), 3),
+    hours: num(pick("CREW_HOURS"), 6),
+    pollMinutes: num(pick("CREW_POLL_MINUTES"), 5),
+    supabaseUrl: supa("SUPABASE_URL"),
+    supabaseKey: supa("SUPABASE_SERVICE_ROLE_KEY"),
+    intakeEnvPath,
+    mainCheckout: pick("CREW_MAIN_CHECKOUT") || "/Users/aisandbox/Documents/heinzel",
+    worktreesDir: pick("CREW_WORKTREES") || resolve(REPO_DIR, "..", "heinzel-worktrees"),
+    repoDir: pick("CREW_REPO") || REPO_DIR,
+    logsDir: pick("CREW_LOGS") || join(CREW_DIR, "logs"),
+    stateDir: pick("CREW_STATE_DIR") || join(CREW_DIR, "state"),
+    fixTimeoutMs: num(pick("CREW_FIX_TIMEOUT_MIN"), 25) * 60_000,
+    checkTimeoutMs: num(pick("CREW_CHECK_TIMEOUT_MIN"), 10) * 60_000,
+    reviewTimeoutMs: num(pick("CREW_REVIEW_TIMEOUT_MIN"), 15) * 60_000,
+    sonarWaitMs: num(pick("CREW_SONAR_WAIT_MIN"), 8) * 60_000,
+    sonarPollMs: num(pick("CREW_SONAR_POLL_SEC"), 30) * 1000,
+    previewPattern: pick("CREW_PREVIEW_PATTERN") || "https://{project}-git-{branch}-{team}.vercel.app",
+    githubRepo: pick("CREW_GITHUB_REPO") || "haodaz/heinzel",
+    sonarProject: pick("CREW_SONAR_PROJECT") || "haodaz_heinzel",
+    fakeDelayMs: num(pick("CREW_FAKE_DELAY_MS"), 0),
+  };
+}
