@@ -17,6 +17,7 @@ export function NamePrompt() {
       <p className="sender-name">
         <span>{t("nameSendingAs")}</span> <strong>{name}</strong>{" "}
         <button
+          className="button button-link"
           type="button"
           onClick={() => {
             setDraft(name);
@@ -41,11 +42,12 @@ export function NamePrompt() {
   }
 
   return (
-    <form className="name-prompt" onSubmit={handleSubmit}>
-      <h2>{t("nameTitle")}</h2>
-      <label>
+    <form className="card name-prompt" onSubmit={handleSubmit}>
+      <h2 className="card-title">{t("nameTitle")}</h2>
+      <label className="field">
         {t("nameLabel")}
         <input
+          className="input"
           type="text"
           name="senderName"
           autoComplete="name"
@@ -56,14 +58,22 @@ export function NamePrompt() {
           onChange={(event) => setDraft(event.target.value)}
         />
       </label>
-      <p>{t("nameHint")}</p>
-      <button type="submit">{t("nameSave")}</button>
-      {editing && (
-        <button type="button" onClick={() => setEditing(false)}>
-          {t("nameCancel")}
+      <p className="hint field-hint">{t("nameHint")}</p>
+      <div className="actions">
+        <button className="button button-primary" type="submit">
+          {t("nameSave")}
         </button>
+        {editing && (
+          <button className="button" type="button" onClick={() => setEditing(false)}>
+            {t("nameCancel")}
+          </button>
+        )}
+      </div>
+      {invalid && (
+        <p className="notice notice-error" role="alert">
+          {t("nameInvalid")}
+        </p>
       )}
-      {invalid && <p role="alert">{t("nameInvalid")}</p>}
     </form>
   );
 }

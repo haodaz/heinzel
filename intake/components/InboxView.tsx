@@ -12,12 +12,16 @@ export function InboxView() {
   const { state, refreshing, reload } = useRequests();
 
   return (
-    <section>
-      <h2>{t("inboxTitle")}</h2>
+    <section className="stack" aria-labelledby="inbox-title">
+      <h2 id="inbox-title" className="visually-hidden">
+        {t("inboxTitle")}
+      </h2>
       <NamePrompt />
       <RequestForm onSubmitted={reload} />
       <RequestList state={state} refreshing={refreshing} onRefresh={reload} />
-      <SignOutButton />
+      <div className="sign-out">
+        <SignOutButton />
+      </div>
     </section>
   );
 }

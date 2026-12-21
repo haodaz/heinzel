@@ -37,11 +37,12 @@ export function TeamCodeForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>{t("gateTitle")}</h2>
-      <label>
+    <form className="card gate" onSubmit={handleSubmit}>
+      <h2 className="card-title">{t("gateTitle")}</h2>
+      <label className="field">
         {t("gateCodeLabel")}
         <input
+          className="input"
           type="password"
           name="code"
           autoComplete="current-password"
@@ -50,10 +51,15 @@ export function TeamCodeForm() {
           onChange={(event) => setCode(event.target.value)}
         />
       </label>
-      <button type="submit" disabled={busy || code.trim() === ""}>
+      <p className="hint field-hint">{t("gateIntro")}</p>
+      <button className="button button-primary button-wide" type="submit" disabled={busy || code.trim() === ""}>
         {busy ? t("gateChecking") : t("gateSubmit")}
       </button>
-      {error && <p role="alert">{t(error)}</p>}
+      {error && (
+        <p className="notice notice-error" role="alert">
+          {t(error)}
+        </p>
+      )}
     </form>
   );
 }

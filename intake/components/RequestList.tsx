@@ -14,11 +14,13 @@ function RequestItem({ request }: Readonly<{ request: IntakeRequest }>) {
 
   return (
     <li className="request-item">
-      <StatusBadge status={request.status} />
-      <p className="request-meta">
-        <strong>{request.sender}</strong> ·{" "}
-        <time dateTime={request.createdAt}>{formatDateTime(request.createdAt, lang)}</time>
-      </p>
+      <div className="request-item-top">
+        <p className="request-meta">
+          <strong>{request.sender}</strong> ·{" "}
+          <time dateTime={request.createdAt}>{formatDateTime(request.createdAt, lang)}</time>
+        </p>
+        <StatusBadge status={request.status} />
+      </div>
       <p className="request-text">{request.text}</p>
       {request.statusNote && (
         <p className="status-note">
@@ -50,11 +52,33 @@ export function RequestList({ state, refreshing, onRefresh }: Readonly<RequestLi
 
   let body: ReactNode;
   if (state.status === "loading") {
-    body = <p>{t("listLoading")}</p>;
+    body = (
+      <div className="state">
+        <span className="spinner" aria-hidden="true" />
+        <p>{t("listLoading")}</p>
+      </div>
+    );
   } else if (state.status === "error") {
-    body = <p role="alert">{t("listFailed")}</p>;
+    body = (
+      <div className="state">
+        <span className="state-icon" aria-hidden="true">
+          !
+        </span>
+        <p className="state-title" role="alert">
+          {t("listFailed")}
+        </p>
+      </div>
+    );
   } else if (state.requests.length === 0) {
-    body = <p>{t("listEmpty")}</p>;
+    body = (
+      <div className="state">
+        <span className="state-icon" aria-hidden="true">
+          ☾
+        </span>
+        <p className="state-title">{t("listEmpty")}</p>
+        <p className="hint">{t("listEmptyHint")}</p>
+      </div>
+    );
   } else {
     body = (
       <ul className="request-list-items">
@@ -66,11 +90,20 @@ export function RequestList({ state, refreshing, onRefresh }: Readonly<RequestLi
   }
 
   return (
-    <section className="request-list" aria-labelledby="request-list-title">
-      <h2 id="request-list-title">{t("listTitle")}</h2>
-      <button type="button" onClick={onRefresh} disabled={refreshing || state.status === "loading"}>
-        {refreshing ? t("listRefreshing") : t("listRefresh")}
-      </button>
+    <section className="card request-list" aria-labelledby="request-list-title">
+      <div className="list-header">
+        <h2 id="request-list-title" className="card-title">
+          {t("listTitle")}
+        </h2>
+        <button
+          className="button button-small"
+          type="button"
+          onClick={onRefresh}
+          disabled={refreshing || state.status === "loading"}
+        >
+          {refreshing ? t("listRefreshing") : t("listRefresh")}
+        </button>
+      </div>
       {body}
     </section>
   );

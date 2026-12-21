@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ACCEPTED_EXTENSIONS, checkFiles, type AttachmentProblem } from "@/lib/attachments";
 import { formatBytes } from "@/lib/format";
@@ -26,6 +26,20 @@ const FILE_PROBLEM_MESSAGES: Record<AttachmentProblem, MessageKey> = {
   too_big: "formFilesTooBig",
 };
 
+function PaperclipIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function fileKey(file: File): string {
   return `${file.name}:${file.size}:${file.lastModified}`;
 }
@@ -34,13 +48,14 @@ export function RequestForm({ onSubmitted }: Readonly<{ onSubmitted?: () => void
   const { t, locale } = useLanguage();
   const { name } = useSenderName();
   const router = useRouter();
+  const filesInputId = useId();
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   if (name === null) {
-    return <p className="form-needs-name">{t("formNeedsName")}</p>;
+    return <p className="card hint form-needs-name">{t("formNeedsName")}</p>;
   }
   const sender = name;
 
@@ -89,46 +104,73 @@ export function RequestForm({ onSubmitted }: Readonly<{ onSubmitted?: () => void
   }
 
   return (
-    <form className="request-form" onSubmit={handleSubmit}>
-      <h2>{t("formTitle")}</h2>
-      <label>
+    <form className="card request-form" onSubmit={handleSubmit}>
+      <h2 className="card-title">{t("formTitle")}</h2>
+      <label className="field">
         {t("formTextLabel")}
         <textarea
+          className="textarea"
           name="text"
           required
-          rows={6}
+          rows={7}
           maxLength={MAX_TEXT_LENGTH}
+          placeholder={t("formTextPlaceholder")}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <label>
-        {t("formFilesLabel")}
-        <input type="file" name="files" multiple accept={ACCEPTED_EXTENSIONS} disabled={sending} onChange={addFiles} />
-      </label>
-      <p>{t("formFilesHint")}</p>
-      {files.length > 0 && (
-        <ul className="chosen-files">
-          {files.map((file) => (
-            <li key={fileKey(file)}>
-              <span>{file.name}</span> <span>({formatBytes(file.size, htmlLang(locale))})</span>{" "}
-              <button
-                type="button"
-                aria-label={`${t("formRemoveFile")}: ${file.name}`}
-                disabled={sending}
-                onClick={() => removeFile(file)}
-              >
-                {t("formRemoveFile")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <button type="submit" disabled={sending || text.trim() === ""}>
+      <div className="file-picker">
+        <label className="file-picker-label" htmlFor={filesInputId}>
+          {t("formFilesLabel")}
+        </label>
+        <input
+          id={filesInputId}
+          className="visually-hidden"
+          type="file"
+          name="files"
+          multiple
+          accept={ACCEPTED_EXTENSIONS}
+          disabled={sending}
+          onChange={addFiles}
+        />
+        <label className="file-picker-button" htmlFor={filesInputId}>
+          <PaperclipIcon />
+          {t("formFilesChoose")}
+        </label>
+        <p className="hint">{t("formFilesHint")}</p>
+        {files.length > 0 && (
+          <ul className="chosen-files">
+            {files.map((file) => (
+              <li key={fileKey(file)}>
+                <span className="file-name">{file.name}</span>
+                <span className="file-size">({formatBytes(file.size, htmlLang(locale))})</span>
+                <button
+                  className="button button-small"
+                  type="button"
+                  aria-label={`${t("formRemoveFile")}: ${file.name}`}
+                  disabled={sending}
+                  onClick={() => removeFile(file)}
+                >
+                  {t("formRemoveFile")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <button className="button button-primary button-wide" type="submit" disabled={sending || text.trim() === ""}>
         {sending ? t("formSending") : t("formSubmit")}
       </button>
-      {feedback?.kind === "sent" && <p role="status">{t("formSent")}</p>}
-      {feedback?.kind === "error" && <p role="alert">{t(feedback.message)}</p>}
+      {feedback?.kind === "sent" && (
+        <p className="notice" role="status">
+          {t("formSent")}
+        </p>
+      )}
+      {feedback?.kind === "error" && (
+        <p className="notice notice-error" role="alert">
+          {t(feedback.message)}
+        </p>
+      )}
     </form>
   );
 }

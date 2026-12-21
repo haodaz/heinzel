@@ -8,7 +8,7 @@ export function LanguageSwitch() {
 
   return (
     <fieldset className="language-switch">
-      <legend>{t("languageSwitchLabel")}</legend>
+      <legend className="visually-hidden">{t("languageSwitchLabel")}</legend>
       {LOCALES.map((option) => (
         <button
           key={option}

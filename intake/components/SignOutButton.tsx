@@ -13,7 +13,7 @@ export function SignOutButton() {
   }
 
   return (
-    <button type="button" onClick={() => signOut().catch(() => router.replace("/"))}>
+    <button className="button button-link" type="button" onClick={() => signOut().catch(() => router.replace("/"))}>
       {t("signOut")}
     </button>
   );

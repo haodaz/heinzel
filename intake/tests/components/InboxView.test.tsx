@@ -100,6 +100,20 @@ describe("InboxView request list", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([])));
     renderInbox();
     expect(await list().findByText("No requests yet.")).toBeTruthy();
+    expect(list().getByText("Write the first one above; the night crew picks it up tonight.")).toBeTruthy();
+  });
+
+  it("shows friendly empty and loading states in Chinese", async () => {
+    let finish: (response: Response) => void = () => undefined;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => (finish = resolve))));
+    renderInbox();
+    fireEvent.click(screen.getByRole("button", { name: "中文" }));
+    const zhList = () => within(screen.getByRole("region", { name: "请求列表" }));
+
+    expect(zhList().getByText("正在加载请求…")).toBeTruthy();
+    await act(async () => finish(listResponse([])));
+    expect(zhList().getByText("还没有请求。")).toBeTruthy();
+    expect(zhList().getByText("在上面写下第一个请求，夜班今晚就会处理。")).toBeTruthy();
   });
 
   it("shows an error and recovers on refresh", async () => {
