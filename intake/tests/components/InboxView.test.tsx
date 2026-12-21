@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InboxView } from "@/components/InboxView";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { formatReceiptTime } from "@/lib/receipt";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
 import type { IntakeRequest } from "@/lib/types";
 
@@ -94,6 +95,23 @@ describe("InboxView request list", () => {
     expect(zhList.getByText("需要你处理")).toBeTruthy();
     expect(zhList.getByText("夜班留言：")).toBeTruthy();
     expect(zhList.getByRole("button", { name: "刷新" })).toBeTruthy();
+  });
+
+  it("shows the time on each card in Beijing time, labelled, in another time zone", async () => {
+    vi.stubEnv("TZ", "America/New_York");
+    expect(new Date(first.createdAt).getHours()).toBe(5);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(listResponse([first])));
+    renderInbox();
+    await list().findByText("Fix the login button");
+
+    const meta = () => list().getByText("Ada").closest("p");
+    expect(meta()?.querySelector("time")?.textContent).toBe(formatReceiptTime(first.createdAt, "en"));
+    expect(meta()?.textContent).toMatch(/Dec 20, 2026, 6:00\sPM Beijing time$/);
+
+    fireEvent.click(screen.getByRole("button", { name: "中文" }));
+    const zhMeta = within(screen.getByRole("region", { name: "请求列表" })).getByText("Ada").closest("p");
+    expect(zhMeta?.querySelector("time")?.textContent).toBe(formatReceiptTime(first.createdAt, "zh"));
+    expect(zhMeta?.textContent).toMatch(/2026年12月20日 18:00 北京时间$/);
   });
 
   it("says so when there are no requests", async () => {

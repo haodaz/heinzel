@@ -1,9 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { formatBytes, formatDateTime } from "@/lib/format";
+import { formatBytes } from "@/lib/format";
 import { htmlLang } from "@/lib/i18n/locale";
-import { formatRequestNumber } from "@/lib/receipt";
+import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
 import type { IntakeRequest } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
 import { StatusBadge } from "./StatusBadge";
@@ -26,7 +26,8 @@ function RequestItem({ request, onViewReceipt }: Readonly<RequestItemProps>) {
       </div>
       <p className="request-meta">
         <strong>{request.sender}</strong> ·{" "}
-        <time dateTime={request.createdAt}>{formatDateTime(request.createdAt, lang)}</time>
+        <time dateTime={request.createdAt}>{formatReceiptTime(request.createdAt, locale)}</time>{" "}
+        <span className="time-zone">{t("listTimeZone")}</span>
       </p>
       <p className="request-text">{request.text}</p>
       {request.statusNote && (

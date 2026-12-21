@@ -480,6 +480,10 @@ a {
   font-weight: 600;
 }
 
+.request-meta .time-zone {
+  color: var(--ink-faint);
+}
+
 .request-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
