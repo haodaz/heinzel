@@ -21,9 +21,12 @@ import {
   CREATOR_POSTS,
   CREW_POSTS,
   HOTSPOTS,
+  BUILDING_ROOMS,
   ROOM,
   STATION_HOTSPOTS,
+  WALK_AREAS,
   WALK_MARGIN,
+  WALL_SEGMENTS,
   hotspot,
   nearestTarget,
   type Point,
@@ -32,6 +35,7 @@ import { CARD_URL, sheetBase, type CharacterId, type VisitorLook } from "../worl
 import { arrivals, planTransfers, type Transfer } from "../world/transfers";
 import { Actor, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
 import * as P from "./props";
+import { CATS, FOUNTAIN_AT, HOUSES, LANTERNS, STREET_VIEW, TOWN, groundMesh, makeSign, skyTexture } from "./street";
 
 export interface WorkshopEvents {
   /** The thing the visitor could talk to now changed (null: nothing close enough). */
@@ -50,34 +54,33 @@ export interface WorkshopOptions {
 
 const YAW = 0.66;
 const PITCH = 0.62;
-const SPEED = 2.4;
-const CREW_SPEED = 1.6;
+const SPEED = 4;
+const CREW_SPEED = 2.8;
+/** The top of the one-voxel plank floor (16 voxels per unit). */
 const FLOOR = 1 / 16;
-const PROMPT_HEIGHT = 2.05;
+const PROMPT_HEIGHT = 1.25;
+/** Characters are small next to the room: about 0.9 units, roughly one desk high. */
+const CHAR_SCALE = 0.5;
+/** The plinth the building stands on, above the street. */
+const PLINTH = 0.3;
+/** How far back the fixed camera stands (an orthographic view: only the clipping planes depend on it). */
+const CAMERA_DISTANCE = 90;
 /**
- * The points the camera keeps in view: the floor and plinth corners of the main room and the bedroom, and the top
- * corners of the back and left walls (the two walls the camera looks at).
+ * The points the camera keeps in view by default: the building's floor corners and wall tops, and the street and
+ * square around it.
  */
-const ROOM_OUTLINE: readonly [number, number, number][] = (() => {
-  const { main, bedroom, wallHeight } = ROOM;
-  const floor: [number, number][] = [
-    [main.x0, main.z0],
-    [bedroom.x1, bedroom.z0],
-    [bedroom.x1, bedroom.z1],
-    [bedroom.x0, bedroom.z1],
-    [main.x1, main.z1],
-    [main.x0, main.z1],
-  ];
+const WORLD_OUTLINE: readonly [number, number, number][] = (() => {
+  const b = ROOM.bounds;
+  const s = STREET_VIEW;
   const points: [number, number, number][] = [];
-  for (const [x, z] of floor) points.push([x, 0, z], [x, -0.6, z]);
-  points.push([main.x0, wallHeight, main.z0], [bedroom.x1, wallHeight, bedroom.z0], [main.x0, wallHeight, main.z1]);
+  for (const x of [s.x0, s.x1]) for (const z of [s.z0, s.z1]) points.push([x, -PLINTH, z]);
+  points.push([b.x0, ROOM.wallHeight, b.z0], [b.x1, ROOM.wallHeight, b.z0], [b.x0, ROOM.wallHeight, b.z1]);
   return points;
 })();
-const BACKGROUND = 0xf6efe2;
 /** Where the Product Creator lies asleep: a little left of the bed's middle, so her head lands on the pillow. */
-const SLEEP_SPOT = { x: CREATOR_POSTS.bed.x - 0.12, z: CREATOR_POSTS.bed.z };
+const SLEEP_SPOT = { x: CREATOR_POSTS.bed.x - 0.06, z: CREATOR_POSTS.bed.z };
 /** Height of the lying figure's middle: just above the quilt, so most of her shows. */
-const SLEEP_HEIGHT = 0.92;
+const SLEEP_HEIGHT = 0.74;
 
 type Leg = { to: Point; arrive: () => void };
 
@@ -151,10 +154,10 @@ function nextFrame(): Promise<void> {
 export class Workshop {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 220);
   private readonly root = new THREE.Group();
   private readonly composer: EffectComposer | null = null;
-  private readonly grid: WalkGrid = buildGrid(ROOM.bounds, BLOCKERS, CELL, WALK_MARGIN);
+  private readonly grid: WalkGrid = buildGrid(ROOM.bounds, BLOCKERS, CELL, WALK_MARGIN, WALK_AREAS);
   private readonly clock = new THREE.Clock();
   private readonly ray = new THREE.Raycaster();
   private readonly handles: VoxelHandle[] = [];
@@ -167,6 +170,9 @@ export class Workshop {
   private readonly stackBadges = new Map<StationId, THREE.Sprite>();
   private readonly drops: Drop[] = [];
   private readonly zees: THREE.Sprite[] = [];
+  private readonly signs: THREE.Sprite[] = [];
+  private sky: THREE.Texture | null = null;
+  private ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
   private stationCounts: Partial<Record<StationId, number>> = {};
   private readonly keys = new Set<string>();
   private roomView: ViewBounds = { minX: -1, maxX: 1, minY: -1, maxY: 1 };
@@ -215,7 +221,7 @@ export class Workshop {
     canvas.style.cssText = "width:100%;height:100%;display:block;touch-action:none";
     canvas.setAttribute("aria-hidden", "true");
     el.appendChild(canvas);
-    this.scene.background = new THREE.Color(BACKGROUND);
+    this.scene.background = new THREE.Color(0x0e0c16);
     this.scene.add(this.root);
     if (!options.mobile) {
       this.composer = new EffectComposer(this.renderer);
@@ -257,6 +263,7 @@ export class Workshop {
     await nextFrame();
     if (this.disposed) return;
     this.buildFantasy();
+    this.buildStreet();
     this.buildPeople();
     this.buildHits();
     for (const station of STATION_IDS) {
@@ -274,10 +281,10 @@ export class Workshop {
 
   // ---------- building ----------
 
-  private place(grid: VoxelBuilder, x: number, y: number, z: number, rotY = 0, glow = 1.3): THREE.Group {
+  private place(grid: VoxelBuilder, x: number, y: number, z: number, rotY = 0, glow = 1.3, scale = 1): THREE.Group {
     const { stdBuf, emiBuf } = meshVoxelGrid(grid);
     const handle = createVoxelHandle(stdBuf, emiBuf, !this.options.mobile);
-    handle.group.scale.setScalar(P.MODEL_SCALE);
+    handle.group.scale.setScalar(P.MODEL_SCALE * scale);
     handle.group.position.set(x, y, z);
     handle.group.rotation.y = rotY;
     handle.setEmissiveStrength(glow);
@@ -287,94 +294,110 @@ export class Workshop {
   }
 
   private lights(): void {
-    this.root.add(new THREE.HemisphereLight(0xfff3e0, 0xb07a4a, 1.3));
-    this.root.add(new THREE.AmbientLight(0xfff0dc, 0.55));
-    const sun = new THREE.DirectionalLight(0xffe6c4, 1.5);
-    sun.position.set(5, 10, 7);
-    sun.target.position.set(0, 0, -1);
-    this.root.add(sun.target);
+    // cool moonlight over the sleeping town; the warmth inside comes from the rooms' own lamps
+    this.root.add(new THREE.HemisphereLight(0xe8dcff, 0x3a2c2a, 0.95));
+    this.root.add(new THREE.AmbientLight(0xfff0dc, 0.35));
+    const moon = new THREE.DirectionalLight(0xc8d4ff, 1.05);
+    moon.position.set(8, 16, 12);
+    moon.target.position.set(2, 0, -2);
+    this.root.add(moon.target);
     if (!this.options.mobile) {
-      sun.castShadow = true;
-      sun.shadow.mapSize.set(2048, 2048);
-      Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.5, far: 30 });
-      sun.shadow.bias = -0.0008;
+      moon.castShadow = true;
+      moon.shadow.mapSize.set(2048, 2048);
+      Object.assign(moon.shadow.camera, { left: -26, right: 26, top: 20, bottom: -20, near: 0.5, far: 60 });
+      moon.shadow.bias = -0.0008;
     }
-    this.root.add(sun);
-    const room = new THREE.PointLight(0xffb866, 7, 10, 1.4);
-    room.position.set(-1.2, 2.9, -0.6);
-    this.root.add(room);
-    const bedroom = new THREE.PointLight(0xffc98a, 3, 4.5, 1.5);
-    bedroom.position.set(6.6, 1.5, -3.2);
-    this.root.add(bedroom);
-    if (!this.options.mobile) {
-      const lamp = new THREE.PointLight(0xffe0a0, 2, 3, 1.6);
-      lamp.position.set(2.5, 1.4, 1.1);
-      this.root.add(lamp);
+    this.root.add(moon);
+    for (const room of BUILDING_ROOMS) {
+      if (!room.open) continue;
+      for (const spec of room.lights ?? []) {
+        if (this.options.mobile && spec.intensity < 3) continue;
+        const light = new THREE.PointLight(spec.color, spec.intensity, spec.distance, 1.4);
+        light.position.set(spec.x, spec.y, spec.z);
+        this.root.add(light);
+      }
     }
   }
 
+  /** Floors, walls (or archways where two rooms meet), closed doors with their signs, all from the room list. */
   private buildRoom(): void {
-    const main = ROOM.main;
-    const width = main.x1 - main.x0;
-    const depth = main.z1 - main.z0;
-    const cx = (main.x0 + main.x1) / 2;
-    const cz = (main.z0 + main.z1) / 2;
-    this.place(P.plinth(width + 0.3, depth + 0.3, 0.6), cx, -0.6, cz);
-    this.place(P.workshopShell(width, depth, ROOM.wallHeight, ROOM.door.z - main.z0, 1.4 - main.x0), cx, 0, cz);
-    const bed = ROOM.bedroom;
-    const bw = bed.x1 - bed.x0;
-    const bd = bed.z1 - bed.z0;
-    const bx = (bed.x0 + bed.x1) / 2;
-    const bz = (bed.z0 + bed.z1) / 2;
-    this.place(P.plinth(bw + 0.15, bd + 0.15, 0.6), bx + 0.07, -0.6, bz);
-    this.place(P.bedroomShell(bw, bd, ROOM.wallHeight), bx, 0, bz);
+    const H = ROOM.wallHeight;
+    const quarter = Math.PI / 2;
+    for (const room of BUILDING_ROOMS) {
+      if (!room.open) continue;
+      const f = room.footprint;
+      const w = f.x1 - f.x0;
+      const d = f.z1 - f.z0;
+      this.place(P.plinth(w + 0.2, d + 0.2, PLINTH), (f.x0 + f.x1) / 2, -PLINTH, (f.z0 + f.z1) / 2, 0, 1, 4);
+      this.place(P.floorSlab(w, d), (f.x0 + f.x1) / 2, 0, (f.z0 + f.z1) / 2, 0, 1, 2);
+    }
+    const closed = BUILDING_ROOMS.filter((room) => !room.open);
+    for (const segment of WALL_SEGMENTS) {
+      const room = BUILDING_ROOMS.find((candidate) => candidate.id === segment.space);
+      if (!room) continue;
+      const f = room.footprint;
+      const length = segment.to - segment.from;
+      const mid = (segment.from + segment.to) / 2;
+      if (segment.kind === "opening") {
+        if (segment.wall === "left") this.place(P.archway(length, H), f.x0, FLOOR, mid, quarter);
+        else this.place(P.archway(length, H), mid, FLOOR, f.z0);
+        continue;
+      }
+      const features = room.wallFeatures ?? {};
+      const within = (at: number | undefined) =>
+        at !== undefined && at > segment.from && at < segment.to ? at : undefined;
+      if (segment.wall === "back") {
+        const doors = closed
+          .filter((other) => other.door.space === room.id && other.door.wall === "back" && within(other.door.at) !== undefined)
+          .map((other) => other.door.at - segment.from);
+        const windowAt = within(features.window);
+        const grid = P.wall(length, H, {
+          window: windowAt === undefined ? undefined : windowAt - segment.from,
+          closedDoors: doors,
+          starry: features.starry,
+        });
+        this.place(grid, mid, 0, f.z0 + 1 / 16);
+      } else {
+        // a left wall runs along −z once turned: its start is at the front (z = to)
+        const local = (at: number | undefined) => (within(at) === undefined ? undefined : segment.to - (at as number));
+        const grid = P.wall(length, H, { door: local(features.door), mailSlot: local(features.mailSlot) });
+        this.place(grid, f.x0 + 1 / 16, 0, mid, quarter);
+      }
+    }
+    for (const room of closed) {
+      const host = BUILDING_ROOMS.find((candidate) => candidate.id === room.door.space)?.footprint;
+      if (!host) continue;
+      const sign = makeSign([`${room.label.zh} · 即将开放`, `${room.label.en} · Coming soon`]);
+      if (room.door.wall === "back") sign.position.set(room.door.at, 2.45, host.z0 + 0.35);
+      else sign.position.set(host.x0 + 0.35, 2.45, room.door.at);
+      this.root.add(sign);
+      this.signs.push(sign);
+    }
   }
 
   private buildFurniture(): void {
-    const quarter = Math.PI / 2;
-    this.place(P.rug(3.2, 2.4), -1.6, FLOOR, -0.9);
-    this.place(P.inboxStand(), -5.7, FLOOR, 1, quarter);
-    this.place(P.pigeonholeDesk(), -5.5, FLOOR, -1.7, quarter);
-    this.place(P.corkBoard(), -2.6, 1.25, -3.78);
-    this.place(P.mapChest(), -2.6, FLOOR, -3.575);
-    this.place(P.workbench(), -1.5, FLOOR, 1.05);
-    this.place(P.inspectionStand(), 0.55, FLOOR, 2);
-    this.place(P.writingDesk(), 1.4, FLOOR, -3.52);
-    this.place(P.creatorDesk(), 2.8, FLOOR, 1.2, 0, 1.6);
-    this.place(P.plant(), 3.65, FLOOR, 2.65);
-    this.place(P.archway(3.6, 3.2), 4, FLOOR, -2.2, quarter);
-    this.place(P.bed(), 5.9, FLOOR, -2.88);
-    this.place(P.bedsideTable(), 6.85, FLOOR, -3.6);
-    for (const z of [-3, -0.1]) this.place(P.lantern(), -5.82, 1.7, z, quarter, 1.6);
-    for (const x of [-4.5, -0.6, 3.1]) this.place(P.lantern(), x, 1.7, -3.82, 0, 1.6);
+    for (const room of BUILDING_ROOMS) {
+      if (!room.open) continue;
+      for (const placed of room.props) {
+        this.place(placed.build(), placed.x, placed.y + FLOOR, placed.z, placed.rotY ?? 0, placed.glow ?? 1.3, placed.scale ?? 1);
+      }
+    }
   }
 
   private buildFantasy(): void {
-    const quarter = Math.PI / 2;
-    this.place(P.mushrooms(), -5.5, FLOOR, 3.6, 0, 1.8);
-    this.place(P.crystalCluster(), -5.55, FLOOR, -3.5, 0, 1.8);
-    this.place(P.dragon(), -5.72, FLOOR + 1.94, -1.75, quarter);
-    this.place(P.owl(), 2.9, 3.56, -3.78);
-    this.place(P.jadeRabbit(), 1.8, 1.44, -3.75, 0, 0.9);
-    this.place(P.fox(), 6.15, 0.69, -2.4, -0.3);
-    const stars: [number, number, number][] = [
-      [4.7, -3.4, 10],
-      [5.5, -1.4, 6],
-      [6.4, -2.2, 12],
-      [6.9, -1.1, 8],
-    ];
-    for (const [x, z, thread] of stars) this.place(P.hangingStar(thread), x, 3.5 - (thread + 5) / 16, z, 0.4, 1.8);
     const spots: [number, number, number][] = [
-      [-3.8, 2.7, -1.8],
-      [-2.2, 3, 0.4],
-      [-0.4, 2.6, -2],
-      [1.2, 2.9, 0.1],
-      [-4.6, 2.8, 1.8],
-      [2.6, 2.7, -1.6],
-      [-1, 3.1, 2.4],
+      [-8.4, 2.4, -3.6],
+      [-4.8, 2.6, 0.8],
+      [-0.9, 2.3, -4],
+      [2.6, 2.5, 0.2],
+      [-10, 2.5, 3.6],
+      [5.7, 2.4, -3.2],
+      [-2.2, 2.7, 4.8],
+      [6.5, 2.6, 5.5],
+      [13.5, 2.3, -6],
     ];
     spots.forEach(([x, y, z], i) => {
-      const group = this.place(P.floatingCandle(), x, y, z, 0, 1.8);
+      const group = this.place(P.floatingCandle(), x, y, z, 0, 1.8, 2);
       this.candles.push({ group, base: y, phase: i * 1.7 });
     });
     if (!this.options.reducedMotion) {
@@ -382,9 +405,62 @@ export class Workshop {
     }
   }
 
+  /** The sleeping town around the building: sky, cobbles, houses, cats, lanterns, the fountain and the snow. */
+  private buildStreet(): void {
+    this.sky = skyTexture();
+    this.scene.background = this.sky;
+    this.ground = groundMesh();
+    this.root.add(this.ground);
+    HOUSES.forEach((spec) => {
+      this.place(P.house(spec.w, spec.d, spec.h, spec.seed), spec.x, -PLINTH, spec.z, 0, 1, 4);
+    });
+    for (const { house, along } of CATS) {
+      const spec = HOUSES[house];
+      const ridge = spec.h + spec.d * 0.6 + 0.1;
+      this.place(P.cat(), spec.x + along, ridge - PLINTH, spec.z, 0.3, 1.6, 2);
+    }
+    for (const at of LANTERNS) this.place(P.streetLantern(), at.x, -PLINTH, at.z, 0, 2, 2);
+    this.place(P.fountain(), FOUNTAIN_AT.x, -PLINTH, FOUNTAIN_AT.z, 0, 1, 2);
+    // a stone step up to the front door
+    this.place(P.plinth(0.8, 1.4, PLINTH / 2), ROOM.main.x0 - 0.45, -PLINTH, ROOM.door.z, 0, 1, 4);
+    if (!this.options.mobile) {
+      for (const at of LANTERNS.slice(0, 2)) {
+        const light = new THREE.PointLight(0xffc070, 3, 7, 1.6);
+        light.position.set(at.x, 2, at.z);
+        this.root.add(light);
+      }
+    }
+    if (!this.options.reducedMotion) this.snow();
+  }
+
+  /** Gentle snow over the whole town (fewer flakes on phones). */
+  private snow(): void {
+    const count = this.options.mobile ? 150 : 500;
+    const points = this.particleCloud(count, 0xffffff, 2.2, 0.75);
+    const rand = P.seeded(31);
+    const base = new Float32Array(count * 3);
+    const speed = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      base[i * 3] = TOWN.x0 + 10 + rand() * (TOWN.x1 - TOWN.x0 - 20);
+      base[i * 3 + 1] = rand() * 9;
+      base[i * 3 + 2] = TOWN.z0 + 8 + rand() * (TOWN.z1 - TOWN.z0 - 12);
+      speed[i] = 0.4 + rand() * 0.5;
+    }
+    this.particles.push({
+      points,
+      step: (positions, _dt, t) => {
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = base[i * 3] + Math.sin(t * 0.6 + i) * 0.4;
+          positions[i * 3 + 1] = 9 - ((9 - base[i * 3 + 1] + t * speed[i]) % 9.3);
+          positions[i * 3 + 2] = base[i * 3 + 2] + Math.cos(t * 0.4 + i * 0.7) * 0.3;
+        }
+      },
+    });
+  }
+
   private buildPeople(): void {
     ELF_ROLES.forEach((role, i) => {
-      const actor = this.addActor(role, i * 0.7, 0.92);
+      const actor = this.addActor(role, i * 0.7, CHAR_SCALE);
       const post = CREW_POSTS[role];
       actor.group.position.set(post.x, FLOOR, post.z);
       const shadow = shadowBlob(0.3);
@@ -406,14 +482,14 @@ export class Workshop {
       }
       this.crew.set(role, member);
     });
-    this.creator = this.addActor("creator", 3.1, 0.95);
+    this.creator = this.addActor("creator", 3.1, CHAR_SCALE);
     this.placeCreator();
-    this.visitor = this.addActor(this.options.look, 1.3, 0.95);
-    this.visitorShadow = shadowBlob(0.34);
+    this.visitor = this.addActor(this.options.look, 1.3, CHAR_SCALE);
+    this.visitorShadow = shadowBlob(0.2);
     this.root.add(this.visitorShadow);
     // "z z" rising from her pillow while she sleeps, outlined so they read against the starry wall
     for (let i = 0; i < 2; i++) {
-      const zee = makeBadge("z", { fill: "rgba(0,0,0,0)", ink: "#4a58a8", outline: "#fffaf1" }, 0.42 + i * 0.12);
+      const zee = makeBadge("z", { fill: "rgba(0,0,0,0)", ink: "#4a58a8", outline: "#fffaf1" }, 0.3 + i * 0.08);
       zee.visible = false;
       this.root.add(zee);
       this.zees.push(zee);
@@ -437,7 +513,7 @@ export class Workshop {
       this.hits.push({ mesh, target: { kind: "spot", id: spot.id }, stand: () => spot.stand });
     }
     for (const member of this.crew.values()) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.6, 0.7), material);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1, 0.55), material);
       mesh.userData.follow = member;
       this.root.add(mesh);
       const station = hotspot(STATION_HOTSPOTS[member.role]);
@@ -475,9 +551,9 @@ export class Workshop {
     const base = new Float32Array(count * 3);
     const rand = P.seeded(17);
     for (let i = 0; i < count; i++) {
-      base[i * 3] = -5.6 + rand() * 12.4;
-      base[i * 3 + 1] = 0.4 + rand() * 2.9;
-      base[i * 3 + 2] = -3.7 + rand() * 7.4;
+      base[i * 3] = ROOM.bounds.x0 + 0.4 + rand() * (ROOM.bounds.x1 - ROOM.bounds.x0 - 0.8);
+      base[i * 3 + 1] = 0.4 + rand() * 2.3;
+      base[i * 3 + 2] = ROOM.main.z0 + 0.3 + rand() * (ROOM.main.z1 - ROOM.main.z0 - 0.6);
     }
     this.particles.push({
       points,
@@ -940,15 +1016,15 @@ export class Workshop {
     }
     // The camera never turns: it looks at the room's middle and the frame slides over the view plane instead.
     const target = new THREE.Vector3(
-      (ROOM.main.x0 + ROOM.bedroom.x1) / 2,
+      (ROOM.bounds.x0 + ROOM.bounds.x1) / 2,
       ROOM.wallHeight / 4,
-      (ROOM.main.z0 + ROOM.main.z1) / 2,
+      (ROOM.bounds.z0 + ROOM.bounds.z1) / 2,
     );
-    this.camera.position.copy(target).addScaledVector(this.cameraOffset(), 30);
+    this.camera.position.copy(target).addScaledVector(this.cameraOffset(), CAMERA_DISTANCE);
     this.camera.lookAt(target);
     this.camera.updateMatrixWorld();
     const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
-    for (const [x, y, z] of ROOM_OUTLINE) {
+    for (const [x, y, z] of WORLD_OUTLINE) {
       const q = new THREE.Vector3(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
       bounds.minX = Math.min(bounds.minX, q.x);
       bounds.maxX = Math.max(bounds.maxX, q.x);
@@ -995,16 +1071,16 @@ export class Workshop {
     }
     // the z's float up from her head and drift to the screen's right
     const right = { x: Math.cos(YAW), z: -Math.sin(YAW) };
-    const head = { x: SLEEP_SPOT.x + right.x * 0.8, z: SLEEP_SPOT.z + right.z * 0.8 };
+    const head = { x: SLEEP_SPOT.x + right.x * 0.42, z: SLEEP_SPOT.z + right.z * 0.42 };
     this.zees.forEach((zee, i) => {
       const life = this.options.reducedMotion ? 0.3 + i * 0.4 : (t * 0.3 + i / 2) % 1;
-      const drift = 0.15 + life * 0.45;
-      zee.position.set(head.x + right.x * drift, SLEEP_HEIGHT + 0.55 + life * 0.85, head.z + right.z * drift);
+      const drift = 0.1 + life * 0.3;
+      zee.position.set(head.x + right.x * drift, SLEEP_HEIGHT + 0.3 + life * 0.55, head.z + right.z * drift);
       zee.material.opacity = this.options.reducedMotion ? 0.95 : Math.min(1, Math.sin(life * Math.PI) * 1.4);
     });
     for (const entry of this.hits) {
       const member = entry.mesh.userData.follow as CrewMember | undefined;
-      if (member) entry.mesh.position.set(member.pos.x, 0.8, member.pos.z);
+      if (member) entry.mesh.position.set(member.pos.x, 0.5, member.pos.z);
     }
   }
 
@@ -1060,6 +1136,13 @@ export class Workshop {
     this.cardMaterial.map?.dispose();
     this.cardMaterial.dispose();
     clearSheetCache();
+    for (const sign of this.signs) disposeSprite(sign);
+    this.sky?.dispose();
+    if (this.ground) {
+      this.ground.geometry.dispose();
+      this.ground.material.map?.dispose();
+      this.ground.material.dispose();
+    }
     this.composer?.dispose();
     this.renderer.dispose();
     canvas.remove();

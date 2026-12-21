@@ -49,7 +49,7 @@ describe("workshop camera framing", () => {
     expect(contains(frame, room)).toBe(true);
   });
 
-  it("shows most of the width on a phone and pans with the visitor, never past the room's edges", () => {
+  it("shows part of the width on a phone and pans with the visitor, never past the room's edges", () => {
     const aspect = 375 / 500;
     const left = frameRoom(room, aspect, { x: -10, y: 2 });
     const right = frameRoom(room, aspect, { x: 20, y: 2 });

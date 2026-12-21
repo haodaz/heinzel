@@ -151,7 +151,7 @@ export class Actor {
 }
 
 /** The card art (28 px) lying flat, a little bigger than a hand. */
-const cardGeometry = new THREE.PlaneGeometry(0.34, 0.34).rotateX(-Math.PI / 2).translate(0, 0.012, 0);
+const cardGeometry = new THREE.PlaneGeometry(0.26, 0.26).rotateX(-Math.PI / 2).translate(0, 0.012, 0);
 
 /**
  * The material every request card shares: the card art (`card.png`), kept crisp. Until the art has loaded (or if

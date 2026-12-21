@@ -1,10 +1,12 @@
 // Every model in the workshop is built in code, voxel by voxel (Life RPG's "art is code" rule).
-// 16 voxels per world unit; the engine scales meshes by MODEL_SCALE so 1 voxel = 1/16 unit.
+// 32 voxels per world unit, so furniture has real detail (drawers, handles, book spines, cushions); the mesher
+// emits 1/32 units per voxel, so MODEL_SCALE is 1. Small accents drawn in whole voxels are placed at scale 2, and
+// the street outside is built coarse (8 or 16 voxels per unit) and placed at scale 4 or 2.
 // Props face +z (toward the camera); the engine turns left-wall props by a quarter turn.
 import { VoxelBuilder } from "../voxel/VoxelBuilder";
 
-export const VPU = 16;
-export const MODEL_SCALE = 32 / VPU; // the mesher emits 1/32 units per voxel
+export const VPU = 32;
+export const MODEL_SCALE = 32 / VPU;
 
 /** Cosy timber workshop at night: cream plaster, honey floor, warm brass, a few glowing fantasy colours. */
 export const C = {
@@ -112,8 +114,6 @@ function wallColour(along: number, y: number, h: number): number {
   if (along % u(2.5) < 2 && y > u(0.9)) return C.beam;
   if (y < u(0.9)) return along % 10 === 0 ? C.woodDark : C.wood;
   if (y < u(1)) return C.beamDark;
-  if ((along * 13 + y * 7) % 23 === 0) return C.plasterShade;
-  if ((along * 3 + y * 17) % 37 === 0) return C.plasterLight;
   return C.plaster;
 }
 
@@ -136,154 +136,19 @@ function stringLights(len: number, h: number, set: (a: number, y: number, c: num
   }
 }
 
-/**
- * The main room: honey plank floor, the back wall (−z) with the round moon window, and the left wall (−x) with
- * the front door and the brass mail slot. Width, depth and height in world units.
- */
-export function workshopShell(W: number, D: number, H: number, doorZ: number, windowX: number) {
-  const w = u(W);
-  const d = u(D);
-  const h = u(H);
-  const g = new VoxelBuilder(w, h, d);
-  planks(g, w, d);
-  for (let y = 1; y < h; y++) {
-    for (let x = 0; x < w; x++) for (let z = 0; z < 2; z++) g.set(x, y, z, wallColour(x, y, h));
-    for (let z = 0; z < d; z++) for (let x = 0; x < 2; x++) g.set(x, y, z, wallColour(z, y, h));
-  }
-  for (let post = u(2.5); post < w - u(1); post += u(5)) brace(post, h, (a, y, c) => g.set(a, y, 1, c));
-  for (let post = 0; post < d - u(1); post += u(5)) brace(post, h, (a, y, c) => g.set(1, y, a, c));
-
-  // the front door on the left wall, a brass knob, and the frame standing out a voxel
-  const dz = u(doorZ);
-  const half = u(0.6);
-  for (let y = 1; y < u(2.35); y++) {
-    for (let z = dz - half - 2; z < dz + half + 2; z++) {
-      const frame = z < dz - half || z >= dz + half || y >= u(2.35) - 2;
-      if (frame) {
-        g.set(0, y, z, C.beamDark);
-        g.set(1, y, z, C.beamDark);
-        g.set(2, y, z, C.beamDark);
-      } else {
-        const colour = (z - dz) % 5 === 0 ? C.woodDark : C.wood;
-        g.set(0, y, z, colour);
-        g.set(1, y, z, colour);
-      }
-    }
-  }
-  for (const y of [u(0.6), u(1.7)]) for (let z = dz - half; z < dz + half; z++) g.set(1, y, z, C.woodDark);
-  g.set(2, u(1.05), dz - half + 3, C.brass);
-  g.set(2, u(1.05) + 1, dz - half + 3, C.brassLight);
-
-  // the brass mail slot beside the door (world z = 1 → local doorZ-1.6)
-  const sz = u(doorZ - 1.6);
-  for (let y = u(1.15); y < u(1.4); y++) {
-    for (let z = sz - u(0.25); z < sz + u(0.25); z++) {
-      const slot = y === u(1.27) && Math.abs(z - sz) < u(0.18);
-      g.set(2, y, z, slot ? C.ink : C.brass);
-    }
-  }
-  for (let z = sz - u(0.25); z < sz + u(0.25); z++) g.set(2, u(1.4) - 1, z, C.brassLight);
-
-  // the round window on the back wall: night sky, rooftops, the moon and a few stars, timber mullions
-  const cx = u(windowX);
-  const cy = u(2.2);
-  const r = u(0.72);
-  const sky = seeded(7);
-  for (let y = cy - r - 2; y <= cy + r + 2; y++) {
-    for (let x = cx - r - 2; x <= cx + r + 2; x++) {
-      const dist = Math.hypot(x - cx, y - cy);
-      if (dist > r + 2) continue;
-      if (dist > r - 1) {
-        for (let z = 0; z < 3; z++) g.set(x, y, z, C.beamDark);
-        continue;
-      }
-      const mullion = Math.abs(x - cx) < 1 || Math.abs(y - cy) < 1;
-      const roofLine = cy - r + 5 + Math.abs(((x - cx + 40) % 9) - 4);
-      let colour = y > cy ? C.nightLight : C.night;
-      let glow = false;
-      if (y < roofLine) colour = C.roofs;
-      if (y < roofLine && (x * 7 + y * 3) % 17 === 0) {
-        colour = C.bulb;
-        glow = true;
-      }
-      if (Math.hypot(x - (cx + 5), y - (cy + 5)) < 3.2) {
-        colour = C.moon;
-        glow = true;
-      } else if (y > cy + 1 && sky() < 0.05) {
-        colour = C.star;
-        glow = true;
-      }
-      if (mullion) {
-        colour = C.beamDark;
-        glow = false;
-      }
-      g.set(x, y, 0, colour, glow);
-      g.set(x, y, 1, mullion ? C.beamDark : colour, glow && !mullion);
-    }
-  }
-  g.fillBox(cx - u(0.6), cy - r - 2, 2, cx + u(0.6), cy - r - 1, 5, C.woodDark); // sill
-
-  stringLights(w, h, (a, y, c, glow) => g.set(a, y, 3, c, glow));
-  stringLights(d, h, (a, y, c, glow) => g.set(3, y, a, c, glow));
-  return g;
-}
-
-/** The little bedroom: a back wall painted as a starry night sky, a plank floor and a round rug. */
-export function bedroomShell(W: number, D: number, H: number) {
-  const w = u(W);
-  const d = u(D);
-  const h = u(H);
-  const g = new VoxelBuilder(w, h, d);
-  planks(g, w, d);
-  const stars = seeded(11);
-  for (let y = 1; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let colour: number;
-      let glow = false;
-      if (y > h - 4) colour = C.beam;
-      else if (y < u(0.9)) colour = x % 10 === 0 ? C.woodDark : C.wood;
-      else if (y < u(1)) colour = C.beamDark;
-      else if (y < u(1.5)) colour = C.plaster;
-      else {
-        colour = y > u(2.6) ? C.navy : C.navyLight;
-        if (stars() < 0.045) {
-          colour = C.star;
-          glow = true;
-        }
-        if (Math.hypot(x - u(W * 0.7), y - u(2.9)) < 5 && Math.hypot(x - u(W * 0.7) - 2, y - u(2.9) - 1) > 4) {
-          colour = C.moon;
-          glow = true;
-        }
-      }
-      g.set(x, y, 0, colour, glow);
-      g.set(x, y, 1, colour, glow);
-    }
-  }
-  const rcx = u(W * 0.45);
-  const rcz = u(D * 0.72);
-  for (let z = 0; z < d; z++) {
-    for (let x = 0; x < w; x++) {
-      const dist = Math.hypot(x - rcx, (z - rcz) * 1.3);
-      if (dist < u(0.9)) g.set(x, 1, z, dist > u(0.8) ? C.rugGold : mixC(C.notePink, C.paper, (dist % 6) / 8));
-    }
-  }
-  return g;
-}
-
-/** The thick base the rooms stand on, so the workshop reads as a diorama. */
+/** The thick base the rooms stand on, so the workshop reads as a diorama. Coarse: 8 voxels per unit (scale 4). */
 export function plinth(w: number, d: number, h: number) {
-  const W = u(w);
-  const D = u(d);
-  const H = u(h);
+  const W = Math.round(w * 8);
+  const D = Math.round(d * 8);
+  const H = Math.max(2, Math.round(h * 8));
   const g = new VoxelBuilder(W, H, D);
   for (let y = 0; y < H; y++) {
     for (let z = 0; z < D; z++) {
       for (let x = 0; x < W; x++) {
         const edge = x === 0 || z === 0 || x === W - 1 || z === D - 1;
         if (!edge && y < H - 1) continue;
-        let colour = y % 6 === 0 ? C.beam : C.wood;
-        if (y >= H - 2) colour = C.beamDark;
-        else if (y < H * 0.45) colour = ((x + z) >> 2) % 2 ? 0xc9c0b3 : 0xe0d9cf;
+        let colour = ((x + z + y) >> 1) % 2 ? 0x55576a : 0x62647a;
+        if (y >= H - 1) colour = C.beamDark;
         g.set(x, y, z, colour);
       }
     }
@@ -799,6 +664,439 @@ export function hangingStar(thread: number) {
   g.fillBox(2, 5, 0, 2, thread + 4, 0, C.paperShade);
   for (const [x, y] of [[2, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [2, 4]]) {
     g.set(x, y, 0, C.star, true);
+  }
+  return g;
+}
+
+// ---------- the building: floors and walls as thin slabs (a full room volume would be tens of millions of voxels) ----------
+
+/** A plank floor, one voxel thick. Coarser than the furniture (16 voxels per unit, place at scale 2) to stay cheap. */
+export function floorSlab(W: number, D: number) {
+  const w = Math.round(W * 16);
+  const d = Math.round(D * 16);
+  const g = new VoxelBuilder(w, 1, d);
+  planks(g, w, d);
+  return g;
+}
+
+export interface WallOptions {
+  /** Centre of the front door along the wall (world units from the wall's start). */
+  door?: number;
+  /** Centre of the brass mail slot. */
+  mailSlot?: number;
+  /** Centre of the round moon window. */
+  window?: number;
+  /** Centres of closed doors to rooms that open later. */
+  closedDoors?: readonly number[];
+  /** The bedroom: night sky painted above the wainscot, no braces or string lights. */
+  starry?: boolean;
+}
+
+/**
+ * One stretch of wall along x, facing +z, `L` long and `H` tall (world units): wainscot, timber posts and braces,
+ * cream plaster, string lights; with a door, the mail slot, the moon window or closed doors where asked.
+ */
+export function wall(L: number, H: number, opts: WallOptions = {}) {
+  const w = Math.max(1, u(L));
+  const h = u(H);
+  const g = new VoxelBuilder(w, h, 4);
+  const stars = seeded(11 + w);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let colour = wallColour(x, y, h);
+      let glow = false;
+      if (opts.starry && y >= u(1.5) && y < h - 4) {
+        colour = y > u(2.3) ? C.navy : C.navyLight;
+        if (stars() < 0.025) {
+          colour = C.star;
+          glow = true;
+        }
+      }
+      g.set(x, y, 0, colour, glow);
+      g.set(x, y, 1, colour, glow);
+    }
+  }
+  if (!opts.starry) {
+    for (let post = u(2.5); post < w - u(1); post += u(5)) brace(post, h, (a, y, c) => g.set(a, y, 1, c));
+  }
+  if (opts.door !== undefined) frontDoor(g, u(opts.door));
+  if (opts.mailSlot !== undefined) mailSlot(g, u(opts.mailSlot));
+  if (opts.window !== undefined) moonWindow(g, u(opts.window));
+  for (const at of opts.closedDoors ?? []) closedDoor(g, u(at));
+  if (!opts.starry) stringLights(w, h, (a, y, c, glow) => g.set(a, y, 3, c, glow));
+  return g;
+}
+
+function frontDoor(g: VoxelBuilder, dx: number): void {
+  const half = u(0.6);
+  const top = u(2.35);
+  for (let y = 1; y < top; y++) {
+    for (let x = dx - half - 3; x < dx + half + 3; x++) {
+      const frame = x < dx - half || x >= dx + half || y >= top - 3;
+      if (frame) {
+        for (let z = 0; z < 3; z++) g.set(x, y, z, C.beamDark);
+      } else {
+        const colour = (x - dx) % 8 === 0 ? C.woodDark : C.wood;
+        g.set(x, y, 0, colour);
+        g.set(x, y, 1, colour);
+        g.clear(x, y, 3);
+      }
+    }
+  }
+  for (const y of [u(0.6), u(1.7)]) for (let x = dx - half; x < dx + half; x++) g.set(x, y, 2, C.iron);
+  g.fillBox(dx + half - 6, u(1.05), 2, dx + half - 5, u(1.05) + 1, 2, C.brass);
+}
+
+function mailSlot(g: VoxelBuilder, sx: number): void {
+  for (let y = u(1.15); y < u(1.4); y++) {
+    for (let x = sx - u(0.25); x < sx + u(0.25); x++) {
+      const slot = Math.abs(y - u(1.27)) < 1 && Math.abs(x - sx) < u(0.18);
+      g.set(x, y, 2, slot ? C.ink : C.brass);
+    }
+  }
+  for (let x = sx - u(0.25); x < sx + u(0.25); x++) g.set(x, u(1.4) - 1, 2, C.brassLight);
+}
+
+function moonWindow(g: VoxelBuilder, cx: number): void {
+  const cy = u(1.95);
+  const r = u(0.65);
+  const sky = seeded(7);
+  for (let y = cy - r - 3; y <= cy + r + 3; y++) {
+    for (let x = cx - r - 3; x <= cx + r + 3; x++) {
+      const dist = Math.hypot(x - cx, y - cy);
+      if (dist > r + 3) continue;
+      if (dist > r - 1) {
+        for (let z = 0; z < 3; z++) g.set(x, y, z, C.beamDark);
+        continue;
+      }
+      const mullion = Math.abs(x - cx) < 1.5 || Math.abs(y - cy) < 1.5;
+      const roofLine = cy - r + 10 + Math.abs(((x - cx + 80) % 18) - 8);
+      let colour = y > cy ? C.nightLight : C.night;
+      let glow = false;
+      if (y < roofLine) colour = C.roofs;
+      if (Math.hypot(x - (cx + 9), y - (cy + 9)) < 6) {
+        colour = C.moon;
+        glow = true;
+      } else if (y > cy + 2 && sky() < 0.03) {
+        colour = C.star;
+        glow = true;
+      }
+      if (mullion) {
+        colour = C.beamDark;
+        glow = false;
+      }
+      g.set(x, y, 0, colour, glow);
+      g.set(x, y, 1, mullion ? C.beamDark : colour, glow && !mullion);
+    }
+  }
+  g.fillBox(cx - u(0.55), cy - r - 4, 2, cx + u(0.55), cy - r - 3, 3, C.woodDark); // sill
+}
+
+/** A closed plank door with iron bands and a brass ring: a room that opens later. */
+function closedDoor(g: VoxelBuilder, dx: number): void {
+  const half = u(0.55);
+  const top = u(2.1);
+  for (let y = 1; y < top; y++) {
+    for (let x = dx - half - 3; x < dx + half + 3; x++) {
+      const frame = x < dx - half || x >= dx + half || y >= top - 3;
+      if (frame) {
+        for (let z = 0; z < 3; z++) g.set(x, y, z, C.beamDark);
+      } else {
+        const plank = (x - dx + half) % 7 === 0;
+        g.set(x, y, 0, C.woodDark);
+        g.set(x, y, 1, plank ? C.beamDark : C.woodDark);
+        g.clear(x, y, 3);
+      }
+    }
+  }
+  for (const y of [u(0.45), u(1.6)]) for (let x = dx - half; x < dx + half; x++) g.set(x, y, 2, C.iron);
+  for (let k = -2; k <= 2; k++) {
+    g.set(dx + half - 7 + k, u(1.05) + Math.abs(k) - 2, 2, C.brass);
+    g.set(dx + half - 7 + k, u(1.05) - Math.abs(k) + 2, 2, C.brass);
+  }
+}
+
+// ---------- furniture with real detail ----------
+
+const SPINES = [0x8e3b2f, 0x2f5d7c, 0x4f7a3a, 0xc59b3c, 0x6b3f6f, 0x2c2c3a, 0xb0563a, 0x3d6f6a, 0xe0d2b0, 0x7a2f3d];
+
+/** A tall bookcase: four shelves of books with different spines and heights, a few leaning, a jar and a plant. */
+export function bookshelf() {
+  const w = u(1.2);
+  const h = u(1.8);
+  const d = u(0.4);
+  const g = new VoxelBuilder(w, h, d);
+  g.fillBox(0, 0, 0, w - 1, h - 1, 1, C.woodDark); // back
+  g.fillBox(0, 0, 0, 2, h - 1, d - 1, C.woodDark);
+  g.fillBox(w - 3, 0, 0, w - 1, h - 1, d - 1, C.woodDark);
+  g.fillBox(0, h - 3, 0, w - 1, h - 1, d - 1, C.beamDark);
+  const shelves = [0, u(0.45), u(0.88), u(1.31)];
+  const rand = seeded(23);
+  for (const sy of shelves) {
+    g.fillBox(0, sy, 0, w - 1, sy + 1, d - 1, C.wood);
+    let x = 3;
+    while (x < w - 6) {
+      if (rand() < 0.1) {
+        // a small brass jar or a stack of lying books
+        if (rand() < 0.5) {
+          g.fillBox(x, sy + 2, 4, x + 4, sy + 7, 8, C.brass);
+          g.fillBox(x + 1, sy + 8, 5, x + 3, sy + 8, 7, C.brassLight);
+        } else {
+          for (let k = 0; k < 3; k++) g.fillBox(x, sy + 2 + k * 2, 3, x + 8, sy + 3 + k * 2, d - 3, SPINES[(k * 3 + x) % SPINES.length]);
+        }
+        x += 10;
+        continue;
+      }
+      const width = 2 + Math.floor(rand() * 3);
+      const height = u(0.26) + Math.floor(rand() * u(0.1));
+      const colour = SPINES[Math.floor(rand() * SPINES.length)];
+      g.fillBox(x, sy + 2, 2, x + width - 1, sy + 1 + height, d - 2, colour);
+      // a gold band on some spines
+      if (rand() < 0.4) g.fillBox(x, sy + height - 3, d - 2, x + width - 1, sy + height - 3, d - 2, C.brassLight);
+      x += width + (rand() < 0.15 ? 1 : 0);
+    }
+  }
+  return g;
+}
+
+/** A deep armchair with a seat cushion, a back cushion, rolled arms and little wooden feet. */
+export function armchair() {
+  const w = u(0.9);
+  const h = u(0.9);
+  const d = u(0.85);
+  const g = new VoxelBuilder(w, h, d);
+  const fabric = 0x9a4a3c;
+  const light = 0xb8604c;
+  const dark = 0x7a362c;
+  for (const [x, z] of [[2, 2], [w - 4, 2], [2, d - 4], [w - 4, d - 4]]) g.fillBox(x, 0, z, x + 1, 3, z + 1, C.woodDark);
+  g.fillBox(0, 4, 0, w - 1, u(0.38), d - 1, dark); // base
+  g.fillBox(0, 4, 0, w - 1, h - 1, u(0.22), fabric); // back
+  g.fillBox(3, u(0.4), u(0.22), w - 4, h - 4, u(0.3), light); // back cushion
+  g.fillBox(0, 4, 0, u(0.16), u(0.6), d - 1, fabric); // arms
+  g.fillBox(w - u(0.16), 4, 0, w - 1, u(0.6), d - 1, fabric);
+  g.fillBox(1, u(0.6), 0, u(0.16) - 1, u(0.6) + 2, d - 1, light);
+  g.fillBox(w - u(0.16) + 1, u(0.6), 0, w - 2, u(0.6) + 2, d - 1, light);
+  g.fillBox(u(0.16) + 1, u(0.38), u(0.24), w - u(0.16) - 2, u(0.46), d - 2, light); // seat cushion
+  g.fillBox(w / 2, u(0.39), u(0.24), w / 2, u(0.46), d - 2, dark); // seam
+  // a knitted throw over one arm
+  g.fillBox(w - u(0.16), u(0.3), u(0.3), w - 1, u(0.62), u(0.55), 0xe8b45a);
+  return g;
+}
+
+/** A brass floor lamp with a pleated cream shade glowing at its rim. */
+export function floorLamp() {
+  const s = u(0.4);
+  const h = u(1.55);
+  const g = new VoxelBuilder(s, h, s);
+  const c = s / 2;
+  g.fillCylinderY(c, 0, 1, c, u(0.14), C.brassDark);
+  g.fillBox(c - 1, 2, c - 1, c, h - u(0.3), c, C.brass);
+  for (let y = h - u(0.32); y < h; y++) {
+    const t = (y - (h - u(0.32))) / u(0.32);
+    const r = u(0.19) - t * u(0.08);
+    for (let z = 0; z < s; z++) {
+      for (let x = 0; x < s; x++) {
+        const dist = Math.hypot(x - c + 0.5, z - c + 0.5);
+        if (dist <= r && dist > r - 1.6) {
+          const pleat = Math.round(Math.atan2(z - c, x - c) * 4) % 2 === 0;
+          const rim = y === h - u(0.32);
+          g.set(x, y, z, rim ? C.bulb : pleat ? 0xf6ead0 : 0xeadcc0, rim);
+        }
+      }
+    }
+  }
+  g.fillBox(c - 2, h - u(0.3), c - 2, c + 1, h - u(0.24), c + 1, C.bulb, true);
+  return g;
+}
+
+/** The kitchen counter: cupboards with drawers and handles, a wooden top, the teapot, mugs and a jar of biscuits. */
+export function kitchenCounter() {
+  const w = u(2.4);
+  const d = u(0.6);
+  const top = u(0.88);
+  const g = new VoxelBuilder(w, u(1.3), d);
+  g.fillBox(0, 0, 0, w - 1, 2, d - 3, C.beamDark); // kick plate
+  g.fillBox(0, 3, 0, w - 1, top - 1, d - 2, 0x7d9a8a); // sage cupboards
+  const doors = 4;
+  const dw = Math.floor(w / doors);
+  for (let k = 0; k < doors; k++) {
+    const x0 = k * dw + 1;
+    const x1 = x0 + dw - 3;
+    // drawer on top, door below, each with a brass handle
+    g.fillBox(x0, top - u(0.18), d - 2, x1, top - 3, d - 1, 0x8fae9c);
+    g.fillBox(x0, 5, d - 2, x1, top - u(0.2), d - 1, 0x8fae9c);
+    g.fillBox((x0 + x1) / 2 - 2, top - u(0.11), d - 1, (x0 + x1) / 2 + 2, top - u(0.11), d - 1, C.brass);
+    g.fillBox(k % 2 ? x0 + 3 : x1 - 3, u(0.3), d - 1, k % 2 ? x0 + 3 : x1 - 3, u(0.45), d - 1, C.brass);
+  }
+  g.fillBox(0, top, 0, w - 1, top + 2, d - 1, C.woodLight); // counter top
+  // the teapot: round blue body, spout, handle, lid with a knob
+  const tx = u(0.6);
+  const tz = u(0.3);
+  for (let y = 0; y < 9; y++) {
+    const r = 5.5 - Math.abs(y - 4) * 0.55;
+    g.fillCylinderY(tx, top + 3 + y, top + 3 + y, tz, r, 0x4a6fa5);
+  }
+  g.fillCylinderY(tx, top + 12, top + 12, tz, 3, 0x3a5a8a);
+  g.set(tx, top + 13, tz, C.brassLight);
+  for (let k = 0; k < 5; k++) g.set(tx + 6 + k, top + 5 + k, tz, 0x4a6fa5);
+  g.fillBox(tx - 8, top + 5, tz, tx - 7, top + 9, tz, 0x3a5a8a);
+  // three mugs, each a different colour, and steam-free because it is late
+  [0xd96c6c, 0xf2e2c4, 0x7fb07a].forEach((colour, i) => {
+    const mx = u(1.15) + i * 8;
+    g.fillCylinderY(mx, top + 3, top + 8, u(0.32), 2.6, colour);
+    g.fillCylinderY(mx, top + 8, top + 8, u(0.32), 1.6, 0x5a3a22);
+    g.fillBox(mx + 3, top + 4, u(0.32), mx + 3, top + 6, u(0.32), colour);
+  });
+  // the biscuit jar and a cutting board with bread
+  g.fillCylinderY(u(1.85), top + 3, top + 12, u(0.25), 4, 0xd8e6ea);
+  g.fillCylinderY(u(1.85), top + 13, top + 14, u(0.25), 4.2, C.woodDark);
+  g.fillBox(u(1.95) + 3, top + 3, u(0.18), u(2.3), top + 3, u(0.48), C.woodDark);
+  g.fillBox(u(2.02) + 3, top + 4, u(0.24), u(2.2), top + 7, u(0.4), 0xd9a45a);
+  return g;
+}
+
+/** A little iron stove with a glowing fire window, a chimney pipe and a copper kettle on top. */
+export function stove() {
+  const w = u(0.9);
+  const d = u(0.7);
+  const g = new VoxelBuilder(w, u(2.6), d);
+  g.fillBox(2, 0, 2, w - 3, u(0.9), d - 3, 0x3b3a40);
+  g.fillBox(0, u(0.9), 0, w - 1, u(0.9) + 2, d - 1, 0x2c2b30);
+  for (const [x, z] of [[2, 2], [w - 4, 2], [2, d - 4], [w - 4, d - 4]]) g.fillBox(x, 0, z, x + 1, 2, z + 1, 0x2c2b30);
+  // the fire window: glowing coals behind iron bars
+  for (let y = u(0.2); y < u(0.62); y++) {
+    for (let x = u(0.22); x < w - u(0.22); x++) {
+      const bar = (x - u(0.22)) % 5 === 0;
+      const flame = y < u(0.35) ? 0xff7a2a : y < u(0.5) ? 0xffa84a : 0xffd27a;
+      g.set(x, y, d - 3, bar ? 0x2c2b30 : flame, !bar);
+    }
+  }
+  g.fillBox(w / 2 - 3, u(0.92), d / 2 - 3, w / 2 + 2, u(2.6) - 1, d / 2 + 2, 0x2c2b30); // chimney pipe
+  // copper kettle
+  g.fillCylinderY(u(0.25), u(0.93), u(1.1), u(0.45), 4.5, 0xc0703a);
+  g.fillCylinderY(u(0.25), u(1.11), u(1.12), u(0.45), 2, 0xe09050);
+  return g;
+}
+
+// ---------- the sleeping town outside (coarse) ----------
+
+const N = {
+  plaster: [0x3b3a55, 0x433f5a, 0x37344d, 0x464261],
+  timber: 0x221a18,
+  roof: [0x2a3046, 0x31283a, 0x2b3a42],
+  snow: 0xdfe6f2,
+  snowShade: 0xbac6da,
+  window: 0x161b30,
+  sill: 0x2c2420,
+  stone: 0x55576a,
+  stoneLight: 0x6a6c82,
+  iron: 0x23232b,
+};
+
+/**
+ * A dark, sleeping town house: timber frame on plaster, unlit windows, a steep snowy gable roof and a chimney.
+ * Coarse: 8 voxels per unit (place at scale 4). `w` along x, `d` deep, `h` to the eaves, in world units.
+ */
+export function house(w: number, d: number, h: number, seed: number) {
+  const W = Math.round(w * 8);
+  const D = Math.round(d * 8);
+  const H = Math.round(h * 8);
+  const roofH = Math.round(D * 0.6);
+  const g = new VoxelBuilder(W + 2, H + roofH + 6, D + 2);
+  const rand = seeded(seed);
+  const plaster = N.plaster[seed % N.plaster.length];
+  const roof = N.roof[seed % N.roof.length];
+  // solid inside, so the mesher emits no inner faces
+  g.fillBox(2, 0, 2, W - 1, H - 1, D - 1, plaster);
+  for (let y = 0; y < H; y++) {
+    for (let z = 1; z <= D; z++) {
+      for (let x = 1; x <= W; x++) {
+        const edge = x === 1 || x === W || z === 1 || z === D;
+        if (!edge) continue;
+        const along = z === 1 || z === D ? x : z;
+        const timber = along % 6 === 1 || y % Math.max(4, Math.round(H / 2)) === 0 || y === H - 1;
+        g.set(x, y, z, timber ? N.timber : plaster);
+      }
+    }
+  }
+  // unlit windows with sills, on the front (+z) and the sides
+  for (let floor = 0; floor < 2; floor++) {
+    const wy = 2 + floor * Math.round(H / 2);
+    if (wy + 3 >= H) continue;
+    for (let x = 3; x < W - 2; x += 6) {
+      g.fillBox(x, wy, D, x + 2, wy + 3, D + 1, N.window);
+      g.fillBox(x, wy - 1, D + 1, x + 2, wy - 1, D + 1, N.sill);
+    }
+    for (let z = 3; z < D - 2; z += 6) g.fillBox(W, wy, z, W + 1, wy + 3, z + 2, N.window);
+  }
+  // a door on the front
+  g.fillBox(Math.round(W / 2) - 1, 0, D, Math.round(W / 2) + 1, 5, D + 1, N.timber);
+  // the gable roof, ridge along x, snow on top
+  for (let k = 0; k <= roofH; k++) {
+    const z0 = k;
+    const z1 = D + 1 - k;
+    if (z1 < z0) break;
+    const y = H + k;
+    for (let x = 0; x <= W + 1; x++) {
+      g.set(x, y, z0, k >= roofH - 1 ? N.snow : roof);
+      g.set(x, y, z1, k >= roofH - 1 ? N.snow : roof);
+    }
+    // a strip of snow along every other roof course (whole rows, so the mesher merges them)
+    if (k % 3 === 0) for (let x = 0; x <= W + 1; x++) g.set(x, y + 1, z1, N.snowShade);
+    // the gable ends, solid under the roof
+    if (z1 - z0 > 1) g.fillBox(1, y, z0 + 1, W, y, z1 - 1, plaster);
+  }
+  // chimney with a cap of snow
+  const cx = Math.round(W * (0.25 + rand() * 0.5));
+  g.fillBox(cx, H + Math.round(roofH / 2), Math.round(D / 2) + 1, cx + 1, H + roofH + 3, Math.round(D / 2) + 2, N.stone);
+  g.fillBox(cx, H + roofH + 4, Math.round(D / 2) + 1, cx + 1, H + roofH + 4, Math.round(D / 2) + 2, N.snow);
+  return g;
+}
+
+/** A black cat curled on a ridge, eyes half open and glowing. 16 voxels per unit (scale 2). */
+export function cat() {
+  const g = new VoxelBuilder(8, 6, 4);
+  g.fillBox(1, 0, 0, 6, 2, 3, 0x15141a);
+  g.fillBox(5, 2, 0, 7, 4, 3, 0x15141a);
+  g.set(5, 5, 0, 0x15141a);
+  g.set(7, 5, 0, 0x15141a);
+  g.set(5, 3, 3, 0xf2d24a, true);
+  g.set(7, 3, 3, 0xf2d24a, true);
+  for (let k = 0; k < 4; k++) g.set(0, k % 2, k, 0x15141a); // tail
+  return g;
+}
+
+/** A warm iron street lantern on a post. 16 voxels per unit (scale 2): about 2.4 units tall. */
+export function streetLantern() {
+  const g = new VoxelBuilder(7, 40, 7);
+  g.fillBox(1, 0, 1, 5, 1, 5, N.iron);
+  g.fillBox(3, 2, 3, 3, 32, 3, N.iron);
+  g.fillBox(1, 33, 1, 5, 33, 5, N.iron);
+  g.fillBox(2, 34, 2, 4, 37, 4, 0xffd27a, true);
+  for (const [x, z] of [[1, 1], [5, 1], [1, 5], [5, 5]]) g.fillBox(x, 34, z, x, 37, z, N.iron);
+  g.fillBox(1, 38, 1, 5, 38, 5, N.iron);
+  g.fillBox(2, 39, 2, 4, 39, 4, N.snow);
+  return g;
+}
+
+/** The little stone fountain on the square, its water frozen into blue ice. 16 voxels per unit (scale 2). */
+export function fountain() {
+  const s = 36;
+  const c = s / 2;
+  const g = new VoxelBuilder(s, 22, s);
+  g.fillCylinderY(c, 0, 4, c, 17, N.stone);
+  g.fillCylinderY(c, 1, 4, c, 15, 0x8fb4d8); // ice
+  g.fillCylinderY(c, 4, 4, c, 17, N.stoneLight);
+  g.fillCylinderY(c, 4, 4, c, 15, 0xa9c8e6);
+  g.fillCylinderY(c, 5, 14, c, 3, N.stone);
+  g.fillCylinderY(c, 13, 14, c, 7, N.stoneLight);
+  g.fillCylinderY(c, 14, 14, c, 6, 0xa9c8e6);
+  g.fillCylinderY(c, 15, 19, c, 1.5, N.stoneLight);
+  g.fillCylinderY(c, 20, 21, c, 2.2, N.snow);
+  for (let a = 0; a < 12; a++) {
+    const x = Math.round(c + Math.cos(a) * 16);
+    const z = Math.round(c + Math.sin(a) * 16);
+    g.set(x, 5, z, N.snow);
   }
   return g;
 }

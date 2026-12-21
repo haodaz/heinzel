@@ -7,6 +7,7 @@ import {
   CREW_POSTS,
   HOTSPOTS,
   ROOM,
+  WALK_AREAS,
   WALK_MARGIN,
   type Box,
   type Point,
@@ -92,7 +93,7 @@ describe("walking grid", () => {
 });
 
 describe("the workshop floor plan", () => {
-  const grid = buildGrid(ROOM.bounds, BLOCKERS, CELL, WALK_MARGIN);
+  const grid = buildGrid(ROOM.bounds, BLOCKERS, CELL, WALK_MARGIN, WALK_AREAS);
 
   it("starts the visitor on open floor by the front door", () => {
     expect(isWalkable(grid, ROOM.spawn)).toBe(true);
@@ -115,7 +116,14 @@ describe("the workshop floor plan", () => {
     }
   });
 
-  it("keeps the area in front of the bedroom closed (no walking through the outer wall)", () => {
-    expect(isWalkable(grid, { x: 5.5, z: 1.5 })).toBe(false);
+  it("keeps the outside closed: in front of the hallway and the bedroom, and behind the closed doors", () => {
+    expect(isWalkable(grid, { x: 14, z: 0 })).toBe(false);
+    expect(isWalkable(grid, { x: 20, z: 2 })).toBe(false);
+    expect(isWalkable(grid, { x: 12, z: -9 })).toBe(false);
+  });
+
+  it("walks from the front door through the hallway into the bedroom", () => {
+    expect(isWalkable(grid, { x: 13.5, z: -6 })).toBe(true);
+    expect(findPath(grid, ROOM.spawn, { x: 19, z: -3 })).not.toBeNull();
   });
 });

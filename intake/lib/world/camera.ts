@@ -24,9 +24,9 @@ export const FRAME_PADDING = 1.04;
  * frame shows NARROW_SHARE of the room's width and pans with the visitor.
  */
 export const NARROW_ASPECT = 1;
-export const NARROW_SHARE = 0.8;
-/** How far the visitor can zoom: 0.35 (close up) to 1.6 (wide). */
-export const MIN_ZOOM = 0.35;
+export const NARROW_SHARE = 0.45;
+/** How far the visitor can zoom: 0.2 (close up) to 1.6 (wide). */
+export const MIN_ZOOM = 0.2;
 export const MAX_ZOOM = 1.6;
 
 /** A zoom level kept within MIN_ZOOM..MAX_ZOOM (a broken value is 1). */

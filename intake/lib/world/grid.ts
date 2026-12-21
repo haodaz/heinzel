@@ -1,7 +1,7 @@
 // Walking on the workshop floor: a square grid over the room, cells blocked by furniture, and A* between cells.
 // Pure and deterministic so it can be tested without a browser.
 
-import type { Box, Point } from "./layout";
+import type { Box, Point } from "./layout-types";
 
 export interface WalkGrid {
   bounds: Box;
@@ -16,7 +16,17 @@ function inside(box: Box, x: number, z: number, margin: number): boolean {
   return x > box.x0 - margin && x < box.x1 + margin && z > box.z0 - margin && z < box.z1 + margin;
 }
 
-export function buildGrid(bounds: Box, blockers: readonly Box[], cell: number, margin: number): WalkGrid {
+/**
+ * The grid over `bounds`. A cell is open when its centre is clear of every blocker (plus the margin) and, when
+ * `areas` is given, inside one of them (the rooms of an L-shaped building, without the outside between them).
+ */
+export function buildGrid(
+  bounds: Box,
+  blockers: readonly Box[],
+  cell: number,
+  margin: number,
+  areas?: readonly Box[],
+): WalkGrid {
   const cols = Math.max(1, Math.ceil((bounds.x1 - bounds.x0) / cell));
   const rows = Math.max(1, Math.ceil((bounds.z1 - bounds.z0) / cell));
   const open = new Uint8Array(cols * rows);
@@ -24,7 +34,8 @@ export function buildGrid(bounds: Box, blockers: readonly Box[], cell: number, m
     for (let c = 0; c < cols; c++) {
       const x = bounds.x0 + (c + 0.5) * cell;
       const z = bounds.z0 + (r + 0.5) * cell;
-      open[r * cols + c] = blockers.some((box) => inside(box, x, z, margin)) ? 0 : 1;
+      const inArea = !areas || areas.some((box) => inside(box, x, z, 0));
+      open[r * cols + c] = inArea && !blockers.some((box) => inside(box, x, z, margin)) ? 1 : 0;
     }
   }
   return { bounds, cell, cols, rows, open };
