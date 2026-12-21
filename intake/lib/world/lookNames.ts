@@ -1,8 +1,8 @@
-// Names for the avatar editor: each look, each swatch in both languages, and the eight turns of the rotate button
-// (the sheets have five facings; the other three are side views mirrored).
+// Names for the avatar editor: each look and each swatch in both languages (the rotate button cycles the sheets'
+// five facings, FACINGS in the manifest).
 
 import type { Locale } from "../i18n/locale";
-import type { Facing, VisitorLook } from "./manifest";
+import type { VisitorLook } from "./manifest";
 
 export const LOOK_NAMES: Readonly<Record<VisitorLook, Record<Locale, string>>> = {
   visitor_1: { zh: "夜行者", en: "Night walker" },
@@ -44,20 +44,3 @@ const SWATCH_NAMES: Readonly<Record<string, string>> = {
 export function swatchName(name: string, locale: Locale): string {
   return locale === "zh" ? (SWATCH_NAMES[name] ?? name) : name;
 }
-
-export interface Rotation {
-  facing: Facing;
-  mirror: boolean;
-}
-
-/** The rotate button's eight steps, turning the character all the way round. */
-export const ROTATIONS: readonly Rotation[] = [
-  { facing: "F", mirror: false },
-  { facing: "FS", mirror: false },
-  { facing: "S", mirror: false },
-  { facing: "BS", mirror: false },
-  { facing: "B", mirror: false },
-  { facing: "BS", mirror: true },
-  { facing: "S", mirror: true },
-  { facing: "FS", mirror: true },
-];

@@ -87,13 +87,18 @@ describe("the profile button", () => {
       inviteCode: "night-crew",
     });
 
-    // then the avatar editor opens as its own panel, with all its controls inside
+    // then the avatar editor opens as ONE big panel: looks and colours together, no steps or category switch
     const editor = within(screen.getByRole("dialog", { name: "Your look" }));
-    expect(within(editor.getByRole("group", { name: "Categories" })).getByRole("button", { name: "Look" }).getAttribute("aria-pressed")).toBe("true");
+    expect(editor.queryByRole("group", { name: "Categories" })).toBeNull();
     expect(editor.getByRole("img", { name: "Preview" })).toBeTruthy();
-    fireEvent.click(editor.getByRole("button", { name: "Look 3 · Ember apprentice" }));
-    expect(editor.getByText("Ember apprentice", { selector: ".mp-editor-wearing strong" })).toBeTruthy();
-    expect(editor.getByText("✓ Wearing")).toBeTruthy();
+    // no visible "Preview" caption: only the name tag under the feet
+    expect(editor.queryByText("Preview")).toBeNull();
+    expect(editor.getByText("Ada", { selector: ".mp-editor-tag" })).toBeTruthy();
+    const looks = within(editor.getByRole("group", { name: "Look" }));
+    expect(looks.getAllByRole("button")).toHaveLength(4);
+    fireEvent.click(looks.getByRole("button", { name: "Look 3 · Ember apprentice" }));
+    expect(looks.getByRole("button", { name: "Look 3 · Ember apprentice" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(looks.getByRole("button", { name: "Look 3 · Ember apprentice" })).getByText("✓ Wearing")).toBeTruthy();
     expect(editor.getByRole("button", { name: "Random" })).toBeTruthy();
     fireEvent.click(editor.getByRole("button", { name: "Turn the character" }));
     await act(async () => {

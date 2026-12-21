@@ -12,6 +12,17 @@
   --frame-bg: linear-gradient(180deg, #2b2116 0%, #211a12 100%);
   --teal: #3f9c8f;
   --teal-hover: #4db3a5;
+  /*
+   * Content surfaces: only the big frame is dark (top bar, page chrome, panel borders, the 3D surround); what sits
+   * inside it is warm paper with dark text.
+   */
+  --paper: #fbf3e2;
+  --paper-card: #fffaf0;
+  --paper-2: #f3e6cc;
+  --paper-line: #dcc69c;
+  --paper-ink: #2e2116;
+  --paper-ink-soft: #5b4733;
+  --paper-accent: #a4521f;
 }
 
 .pixel-icon {
@@ -1237,27 +1248,39 @@ main .ticket-card.ticket-card {
   }
 }
 
-/* ---------- avatar editor (Merry Shipmas "Edit") ---------- */
+/* ---------- avatar editor: one big panel (Merry Shipmas "Edit") ---------- */
+.world-panel.is-wide {
+  width: min(1180px, calc(100% - 24px));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 18px 20px 20px;
+}
 .mp-editor {
+  /* the character's pixel scale: whole numbers only, so every sprite pixel is the same size */
+  --px: 4;
+
   display: grid;
-  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 22px;
+  align-items: start;
 }
 .mp-editor-preview {
-  position: relative;
+  position: sticky;
+  top: 0;
   margin: 0;
-  padding: 8px;
-  border: 2px solid var(--brass);
-  border-radius: 12px;
+  padding: 10px;
+  border: 3px solid var(--brass);
+  border-radius: 14px;
   background: #1a140d;
   box-shadow:
-    0 0 0 2px #2a1a0b,
+    0 0 0 3px #2a1a0b,
+    0 0 0 6px var(--brass-dark),
     inset 0 0 0 1px rgb(0 0 0 / 40%);
 }
 .mp-editor-room {
   position: relative;
   display: grid;
-  height: 300px;
+  height: calc(104px * var(--px) + 56px);
   place-items: end center;
   overflow: hidden;
   border-radius: 8px;
@@ -1289,135 +1312,166 @@ main .ticket-card.ticket-card {
   background:
     linear-gradient(90deg, #c9663a 0 10px, transparent 10px 14px, #3f8f84 14px 22px, transparent 22px 26px, #e2b04a 26px 36px, transparent 36px) bottom / 100% 22px no-repeat;
 }
+.mp-editor-rug {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  width: calc(40px * var(--px));
+  height: calc(9px * var(--px));
+  border: 4px solid #8a3b2a;
+  border-radius: 50%;
+  background: repeating-radial-gradient(ellipse, #c9663a 0 6px, #a84f2e 6px 12px);
+  transform: translateX(-50%);
+}
 .mp-editor-figure {
   position: relative;
-  margin-bottom: 18px;
-  filter: drop-shadow(0 6px 4px rgb(0 0 0 / 45%));
+  margin-bottom: 30px;
+  filter: drop-shadow(0 8px 4px rgb(0 0 0 / 45%));
 }
-.mp-editor-figure.is-mirrored {
-  transform: scaleX(-1);
-}
+/* the frame is 128 × 104 sprite pixels, drawn at a whole-number scale with nearest-neighbour filtering */
 .mp-editor-figure .recolored-sprite {
   display: block;
+  width: calc(128px * var(--px));
+  height: calc(104px * var(--px));
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 .mp-editor-tag {
   position: absolute;
-  bottom: 20px;
+  bottom: 10px;
   left: 50%;
-  padding: 2px 12px;
+  padding: 3px 14px;
   border: 2px solid #2a1a0b;
   border-radius: 6px;
   background: var(--gold);
   color: var(--gold-ink);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 800;
   transform: translateX(-50%);
   white-space: nowrap;
 }
 .mp-editor-rotate {
   position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border: 2px solid #2a1a0b;
-  border-radius: 8px;
+  top: 20px;
+  right: 20px;
+  width: 48px;
+  height: 48px;
+  border: 3px solid #2a1a0b;
+  border-radius: 10px;
   background: var(--teal);
   color: #fff;
-  font-size: 18px;
+  font-size: 24px;
   cursor: pointer;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 25%);
 }
+.mp-editor-rotate:hover,
+.mp-editor-rotate:focus-visible {
+  background: var(--teal-hover);
+}
+/* the options: a light paper surface inside the dark frame */
 .mp-editor-side {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
+  padding: 16px 18px 18px;
+  border: 2px solid var(--brass);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--paper-ink);
 }
-.mp-editor-tiles {
+.mp-editor-looks,
+.mp-editor-part {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mp-editor-legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--paper-ink);
+  font-size: 17px;
+  font-weight: 800;
+}
+.mp-editor-look-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
-.mp-editor-tile,
-.mp-editor-option,
+.mp-editor-look,
 .mp-editor-colour {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px 6px;
-  border: 2px solid rgb(201 154 75 / 35%);
-  border-radius: 10px;
-  background: #1a140d;
-  color: var(--ink-soft);
+  gap: 6px;
+  padding: 10px 8px;
+  border: 2px solid var(--paper-line);
+  border-radius: 12px;
+  background: var(--paper-card);
+  color: var(--paper-ink-soft);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
-.mp-editor-tile[aria-pressed="true"],
-.mp-editor-option[aria-pressed="true"],
+.mp-editor-look:hover,
+.mp-editor-colour:hover {
+  border-color: var(--brass);
+}
+.mp-editor-look[aria-pressed="true"],
 .mp-editor-colour[aria-pressed="true"] {
-  border-color: var(--gold);
-  background: rgb(226 176 74 / 14%);
-  color: var(--ink);
+  border-color: #b8862f;
+  background: #fff4d6;
+  color: var(--paper-ink);
+  box-shadow: 0 0 0 2px #e2b04a;
 }
-.mp-editor-tile-swatch {
-  width: 40px;
-  height: 40px;
-  border: 2px solid #2a1a0b;
-  border-radius: 8px;
-  background: var(--swatch);
-  box-shadow: inset 0 3px 0 rgb(255 255 255 / 25%);
+.mp-editor-look .sprite-thumb {
+  image-rendering: pixelated;
 }
-.mp-editor-wearing {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: 17px;
-}
-.mp-editor-options {
+.mp-editor-swatches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.mp-editor-options.is-colours {
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
 }
 .mp-editor-option-name {
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 700;
   text-align: center;
 }
-.mp-editor-check {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  color: var(--gold);
-  font-weight: 800;
+.mp-editor-wearing {
+  font-size: 12px;
+  white-space: nowrap;
 }
 .mp-editor-colour .swatch {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border: 2px solid #2a1a0b;
-  border-radius: 50%;
+  display: block;
+  width: 52px;
+  height: 52px;
+  border: 3px solid #2a1a0b;
+  border-radius: 12px;
   background: var(--swatch);
-  color: #fff;
-  font-weight: 800;
-  text-shadow: 0 1px 2px #000;
+  box-shadow: inset 0 4px 0 rgb(255 255 255 / 28%), inset 0 -4px 0 rgb(0 0 0 / 18%);
 }
 .mp-editor-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: auto;
+  gap: 12px;
+  margin-top: 4px;
+}
+.mp-editor-random {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 16px;
+}
+.mp-editor-done {
+  min-width: 200px;
+  min-height: 56px;
+  font-size: 20px;
+}
+@media (max-width: 1180px) {
+  .mp-editor {
+    --px: 3;
+  }
 }
 
 /* ---------- profile page ---------- */
@@ -1621,11 +1675,19 @@ main .ticket-card.ticket-card {
 }
 
 @media (max-width: 860px) {
+  /* phones: the preview on top, the options below, still big */
   .mp-editor {
     grid-template-columns: minmax(0, 1fr);
   }
-  .mp-editor-room {
-    height: 220px;
+  .mp-editor-preview {
+    position: relative;
+  }
+  .mp-editor-look-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mp-editor-done {
+    flex: 1;
+    min-width: 0;
   }
   .profile-name {
     display: none;

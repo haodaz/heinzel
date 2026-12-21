@@ -59,8 +59,8 @@ interface RecoloredSpriteProps {
   /** A visitor look, or 好大壮's own sheet (never recoloured). */
   look: AvatarSheet;
   colors: LookColors | null;
-  /** Width in CSS pixels; the height follows the frame. */
-  width: number;
+  /** Width in CSS pixels; the height follows the frame. Left out: the stylesheet sizes it (whole-number pixel scale). */
+  width?: number;
   label: string;
   /** Which way the character faces (the editor's rotate button); front by default. */
   facing?: Facing;
@@ -102,5 +102,15 @@ export function RecoloredSprite({ look, colors, width, label, facing = "F" }: Re
     };
   }, [look, chosen, facing]);
 
-  return <canvas ref={canvas} className="recolored-sprite" style={{ width }} role="img" aria-label={label} width={128} height={104} />;
+  return (
+    <canvas
+      ref={canvas}
+      className="recolored-sprite"
+      style={width === undefined ? undefined : { width }}
+      role="img"
+      aria-label={label}
+      width={128}
+      height={104}
+    />
+  );
 }

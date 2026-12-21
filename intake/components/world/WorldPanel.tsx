@@ -7,10 +7,12 @@ interface WorldPanelProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** A big panel (the avatar editor): nearly the whole window. */
+  wide?: boolean;
 }
 
 /** A modal panel over the workshop for the request form or the list (Escape or Close returns to walking). */
-export function WorldPanel({ title, onClose, children }: Readonly<WorldPanelProps>) {
+export function WorldPanel({ title, onClose, children, wide = false }: Readonly<WorldPanelProps>) {
   const { t } = useLanguage();
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -27,7 +29,7 @@ export function WorldPanel({ title, onClose, children }: Readonly<WorldPanelProp
   }, []);
 
   return (
-    <dialog ref={dialog} className="world-panel" aria-labelledby={titleId} onClose={onClose}>
+    <dialog ref={dialog} className={`world-panel${wide ? " is-wide" : ""}`} aria-labelledby={titleId} onClose={onClose}>
       <div className="world-panel-head">
         <h2 id={titleId} className="card-title">
           {title}
