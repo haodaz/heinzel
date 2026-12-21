@@ -21,6 +21,27 @@ export function followUpNote(entry: FollowUp): string {
   return `\n\n${lines.join("\n")}`;
 }
 
+export interface ThreadMessage {
+  id: string;
+  createdAt: string;
+  author: string;
+  askedBy: string;
+  question: string | null;
+  body: string;
+}
+
+/** The thread under a request (empty when there is none yet, or the server could not say). */
+export async function loadThread(requestId: string): Promise<ThreadMessage[]> {
+  try {
+    const response = await fetch(`/api/requests/${requestId}/messages`, { cache: "no-store" });
+    if (!response.ok) return [];
+    const body = (await response.json()) as { messages?: ThreadMessage[] };
+    return Array.isArray(body.messages) ? body.messages : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Sends a follow-up answer; resolves to where it was kept, or rejects. */
 export async function sendFollowUp(
   requestId: string,

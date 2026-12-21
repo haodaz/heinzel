@@ -6,6 +6,8 @@ import { myRequests, type BannerLine, type SideTab } from "@/lib/dashboard";
 import { cardsByStation } from "@/lib/office/stations";
 import type { IntakeRequest } from "@/lib/types";
 import { targetKey, type TalkTarget } from "@/lib/world/dialogue";
+import { featureForSpot, type FeaturePanel } from "@/lib/world/features";
+import type { HotspotId } from "@/lib/world/layout";
 import type { VisitorLook } from "@/lib/world/manifest";
 import { buildTalk, talkFor, targetFor, type NpcId, type TalkChoice, type TalkContext } from "@/lib/world/talk";
 import type { TalkState } from "@/lib/world/talk";
@@ -16,6 +18,7 @@ import { useLanguage } from "../LanguageProvider";
 import { RequestForm, type ProjectPick } from "../RequestForm";
 import { useCreatorAwake } from "../useCreatorAwake";
 import { Joystick } from "./Joystick";
+import { FeaturePanels } from "./FeaturePanels";
 import { PlacePanel } from "./PlacePanel";
 import { AnswerCard, CheckInCard } from "./SystemCards";
 import { TalkView } from "./TalkView";
@@ -111,11 +114,26 @@ export function WorkshopWorld({
     latest.current = { requests, awake, onFailure, preview, look, name };
   }, [requests, awake, onFailure, preview, look, name]);
 
+  /** The panel a feature opened (bell, board, press, archive, cork board, check log), and the hover hint. */
+  const [panel, setPanel] = useState<Exclude<FeaturePanel, "mailslot"> | null>(null);
+  const [hover, setHover] = useState<{ spot: HotspotId; x: number; y: number } | null>(null);
+
   const arrive = useCallback((target: TalkTarget) => {
     const waiting = guide.current;
     guide.current = null;
     setCard(null);
-    setTalk(waiting && targetKey(waiting.target) === targetKey(target) ? waiting.talk : talkFor(target));
+    if (waiting && targetKey(waiting.target) === targetKey(target)) {
+      setTalk(waiting.talk);
+      return;
+    }
+    // a feature opens what it is for; the mail slot keeps its conversation with the request form
+    const feature = target.kind === "spot" ? featureForSpot(target.id) : null;
+    if (feature && feature.panel !== "mailslot") {
+      setHover(null);
+      setPanel(feature.panel);
+      return;
+    }
+    setTalk(talkFor(target));
   }, []);
 
   useEffect(() => {
@@ -138,6 +156,7 @@ export function WorkshopWorld({
             onNear: setNear,
             onInteract: arrive,
             onFailure: () => latest.current.onFailure(),
+            onHover: (spot, at) => setHover(spot && at ? { spot, ...at } : null),
           },
           { mobile: isTouchDevice(), reducedMotion: prefersReducedMotion(), look: latest.current.look },
         );
@@ -185,8 +204,8 @@ export function WorkshopWorld({
   }, [preview, ready]);
 
   useEffect(() => {
-    engine.current?.setPaused(paused || preview || talk !== null);
-  }, [paused, preview, talk, ready]);
+    engine.current?.setPaused(paused || preview || talk !== null || panel !== null);
+  }, [paused, preview, talk, panel, ready]);
 
   /** Walks the visitor to an NPC; the given topic opens on arrival. */
   const walkTo = useCallback((npc: NpcId, node: string) => {
@@ -417,6 +436,28 @@ export function WorkshopWorld({
         </>
       )}
       {hud && editMode && <PlacePanel engine={engine} ready={ready} />}
+      {hud && hover && talk === null && (
+        <p className="feature-hint" role="tooltip" style={{ left: hover.x, top: hover.y }}>
+          {(() => {
+            const feature = featureForSpot(hover.spot);
+            return feature ? feature.hint[locale] : null;
+          })()}
+        </p>
+      )}
+      {hud && panel && (
+        <FeaturePanels
+          panel={panel}
+          requests={requests}
+          name={name}
+          onClose={() => setPanel(null)}
+          onViewReceipt={onViewReceipt}
+          onSubmitted={onSubmitted}
+          onCheckIn={() => {
+            setPanel(null);
+            walkTo("reception", "root");
+          }}
+        />
+      )}
       {preview && (
         <div className="world-preview-bar">
           <p className="caps">{t("dashPreviewTitle")}</p>

@@ -46,6 +46,10 @@ import { arrivals, planTransfers, type Transfer } from "../world/transfers";
 import { Actor, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
 import * as P from "./props";
 import * as Q from "./props2";
+import { createBoardTexture } from "./boardTexture";
+import { FEATURES, featureForSpot, featureLabel } from "../world/features";
+import type { HotspotId } from "../world/layout";
+import { BOARD_PLACE } from "../world/rooms/hall";
 import { beamStubs, type Placement } from "../world/building";
 import { layoutPlacements, type LayoutItem } from "../world/furniture";
 import { labelOpacity, labelScreen, labelText } from "../world/labels";
@@ -70,6 +74,8 @@ export interface WorkshopEvents {
   onInteract: (target: TalkTarget) => void;
   /** WebGL stopped working (context lost): show the flat scene instead. */
   onFailure: () => void;
+  /** The pointer rests on (or left) something that opens a feature: its hotspot, and where on the canvas (px). */
+  onHover?: (spot: HotspotId | null, at: { x: number; y: number } | null) => void;
 }
 
 /** A pointer on the floor, for the place mode (world units). */
@@ -209,6 +215,12 @@ export class Workshop {
   private look: VisitorLook = "visitor_1";
   private readonly labels: { element: HTMLElement; at: THREE.Vector3 }[] = [];
   private labelLayer: HTMLElement | null = null;
+  private board: {
+    mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+    texture: THREE.CanvasTexture;
+    update: (requests: readonly IntakeRequest[]) => void;
+  } | null = null;
+  private hovered: HotspotId | null = null;
   private editHandler: ((pointer: FloorPointer) => void) | null = null;
   private editDown = false;
   private selectionOutline: THREE.Line | null = null;
@@ -307,6 +319,7 @@ export class Workshop {
   async start(): Promise<void> {
     this.lights();
     this.buildRoom();
+    this.buildBoard();
     await nextFrame();
     if (this.disposed) return;
     this.buildFurniture();
@@ -463,7 +476,7 @@ export class Workshop {
   }
 
   /** A crisp HTML label over a signboard, moved every frame to follow its point in the room. */
-  private addLabel(text: string, x: number, y: number, z: number): void {
+  private addLabel(text: string, x: number, y: number, z: number, className = "zone-label"): void {
     if (!this.labelLayer) {
       this.labelLayer = document.createElement("div");
       this.labelLayer.className = "zone-labels";
@@ -471,7 +484,7 @@ export class Workshop {
       this.el.appendChild(this.labelLayer);
     }
     const element = document.createElement("span");
-    element.className = "zone-label";
+    element.className = className;
     element.textContent = text;
     this.labelLayer.appendChild(element);
     this.labels.push({ element, at: new THREE.Vector3(x, y, z) });
@@ -488,6 +501,24 @@ export class Workshop {
       if (placed.visible) {
         label.element.style.transform = `translate(${placed.x.toFixed(1)}px, ${placed.y.toFixed(1)}px) translate(-50%, -50%)`;
       }
+    }
+  }
+
+  /** The project board on the back wall: a wooden frame and the live canvas texture, and the features' labels. */
+  private buildBoard(): void {
+    const { x, y, z, w, h } = BOARD_PLACE;
+    this.place(Q.kanbanFrame(w, h), x, y - 3 / 32, z + 1 / 16 + 0.07);
+    const { texture, update } = createBoardTexture();
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ map: texture, roughness: 0.95, emissive: 0xffffff, emissiveIntensity: 0.22, emissiveMap: texture }),
+    );
+    mesh.position.set(x, y + h / 2, z + 0.24);
+    this.root.add(mesh);
+    this.board = { mesh, texture, update };
+    if (this.requests) update(this.requests);
+    for (const feature of FEATURES) {
+      this.addLabel(featureLabel(feature), feature.labelAt.x, feature.labelAt.y, feature.labelAt.z, "zone-label feature-label");
     }
   }
 
@@ -622,8 +653,9 @@ export class Workshop {
   private buildHits(): void {
     const material = new THREE.MeshBasicMaterial({ visible: false });
     for (const spot of HOTSPOTS) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1.4, 1), material);
-      mesh.position.set(spot.at.x, 0.7, spot.at.z);
+      const box = spot.hit ?? { w: 1, h: 1.4, d: 1, y: 0.7 };
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(box.w, box.h, box.d), material);
+      mesh.position.set(spot.at.x, box.y, spot.at.z);
       this.root.add(mesh);
       this.hits.push({ mesh, target: { kind: "spot", id: spot.id }, stand: () => spot.stand });
     }
@@ -707,6 +739,7 @@ export class Workshop {
   setRequests(next: readonly IntakeRequest[]): void {
     const previous = this.requests;
     this.requests = [...next];
+    this.board?.update(this.requests);
     const present = new Set(next.map((request) => request.id));
     for (const id of [...this.shownAt.keys()]) if (!present.has(id)) this.shownAt.delete(id);
     if (previous !== null && this.stackGroups.size > 0) {
@@ -1086,6 +1119,30 @@ export class Workshop {
     this.root.add(this.selectionOutline);
   }
 
+  /** Shows what a feature is for while the pointer rests on it (the page draws the hint). */
+  private hover(event: PointerEvent): void {
+    let spot: HotspotId | null = null;
+    if (!this.paused && !this.preview) {
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      const pointer = new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      this.ray.setFromCamera(pointer, this.camera);
+      const hit = this.ray.intersectObjects(this.hits.map((entry) => entry.mesh), false)[0];
+      const target = hit ? this.hits.find((candidate) => candidate.mesh === hit.object)?.target : undefined;
+      spot = target?.kind === "spot" && featureForSpot(target.id) ? target.id : null;
+      if (spot !== null || this.hovered !== null) {
+        const rectEl = this.el.getBoundingClientRect();
+        this.events.onHover?.(spot, spot === null ? null : { x: event.clientX - rectEl.left, y: event.clientY - rectEl.top });
+      }
+    } else if (this.hovered !== null) {
+      this.events.onHover?.(null, null);
+    }
+    this.hovered = spot;
+    this.renderer.domElement.style.cursor = spot === null ? "" : "pointer";
+  }
+
   /** Where a pointer meets the floor, or null. */
   private floorPoint(event: PointerEvent): { x: number; z: number } | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -1105,6 +1162,7 @@ export class Workshop {
       if (at) this.editHandler({ type: "move", ...at });
       return;
     }
+    if (event.pointerType !== "touch" && !this.editHandler) this.hover(event);
     if (!this.touches.has(event.pointerId)) return;
     this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (this.touches.size === 2) {
@@ -1370,6 +1428,11 @@ export class Workshop {
     for (const sign of this.signs) disposeSprite(sign);
     this.labelLayer?.remove();
     this.setEditSelection(null);
+    if (this.board) {
+      this.board.mesh.geometry.dispose();
+      this.board.mesh.material.dispose();
+      this.board.texture.dispose();
+    }
     this.sky?.dispose();
     for (const plane of [this.ground, this.canal]) {
       if (!plane) continue;

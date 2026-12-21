@@ -13,6 +13,44 @@ const messageSchema = z.object({
   body: z.string().trim().min(1).max(5000),
 });
 
+/** The thread under a request, oldest first (empty before the request_messages table exists). */
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) {
+    return jsonError("not_found", 404);
+  }
+  const supabase = tryGetSupabase();
+  if (supabase === null) {
+    return jsonError("server_misconfigured", 500);
+  }
+  const { data, error } = await supabase
+    .from("request_messages")
+    .select("id, created_at, author, asked_by, question, body")
+    .eq("request_id", id)
+    .order("created_at", { ascending: true });
+  if (isMissingSchema(error)) {
+    return NextResponse.json({ messages: [] }, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (error) {
+    logDbError("load request messages", error);
+    return jsonError("load_failed", 500);
+  }
+  const rows = (data ?? []) as { id: string; created_at: string; author: string; asked_by: string; question: string | null; body: string }[];
+  return NextResponse.json(
+    {
+      messages: rows.map((row) => ({
+        id: row.id,
+        createdAt: row.created_at,
+        author: row.author,
+        askedBy: row.asked_by,
+        question: row.question,
+        body: row.body,
+      })),
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 /**
  * Adds a follow-up answer to a request's thread. Before migration 0003 has run (no request_messages table) the
  * answer is appended to the request text as a dated note instead, so nothing the visitor wrote is lost.
