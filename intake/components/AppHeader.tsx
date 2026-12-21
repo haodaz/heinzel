@@ -2,9 +2,11 @@
 
 import { LanguageSwitch } from "./LanguageSwitch";
 import { useLanguage } from "./LanguageProvider";
+import { useCreatorAwake } from "./useCreatorAwake";
 
 export function AppHeader() {
   const { t } = useLanguage();
+  const awake = useCreatorAwake();
 
   return (
     <header className="app-header">
@@ -16,7 +18,7 @@ export function AppHeader() {
           <div>
             <h1 className="brand-name">{t("appName")}</h1>
             <p className="brand-tagline">{t("appTagline")}</p>
-            <p className="creator-status">{t("creatorStatus")}</p>
+            <p className="creator-status">{t(awake ? "creatorStatusAwake" : "creatorStatusAsleep")}</p>
           </div>
         </div>
         <LanguageSwitch />

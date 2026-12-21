@@ -1,0 +1,124 @@
+// What is said when the visitor talks to an elf or uses a spot in the 3D workshop: built from live request data,
+// in the current language. Pure, so both languages are tested.
+
+import type { MessageKey } from "../i18n/dictionary";
+import { fill } from "../office/bubbles";
+import type { ElfRole, StationId } from "../office/stations";
+import { formatRequestNumber } from "../receipt";
+import type { IntakeRequest } from "../types";
+import type { HotspotId } from "./layout";
+import type { PortraitRole } from "./manifest";
+
+type Translate = (key: MessageKey) => string;
+
+/** What the visitor can talk to: a spot in the room or one of the crew. */
+export type TalkTarget = { kind: "spot"; id: HotspotId } | { kind: "crew"; role: ElfRole };
+
+export type ChoiceId = "send" | "list" | "leave";
+
+export interface DialogueChoice {
+  id: ChoiceId;
+  label: string;
+}
+
+export interface Dialogue {
+  /** Whose portrait to show; null for things (the mail slot). */
+  portrait: PortraitRole | null;
+  name: string;
+  line: string;
+  choices: DialogueChoice[];
+}
+
+export interface DialogueContext {
+  /** Cards at each station, top of the stack first (cardsByStation). */
+  stacks: Readonly<Record<StationId, readonly IntakeRequest[]>>;
+  creatorAwake: boolean;
+}
+
+const CREW_LINES: Record<ElfRole, { name: MessageKey; work: MessageKey; idle: MessageKey }> = {
+  triage: { name: "elfTriageName", work: "dlgTriageWork", idle: "dlgTriageIdle" },
+  fixer: { name: "elfFixerName", work: "dlgFixerWork", idle: "dlgFixerIdle" },
+  checker: { name: "elfCheckerName", work: "dlgCheckerWork", idle: "dlgCheckerIdle" },
+  analyst: { name: "elfAnalystName", work: "dlgAnalystWork", idle: "dlgAnalystIdle" },
+  reporter: { name: "elfReporterName", work: "dlgReporterWork", idle: "dlgReporterIdle" },
+};
+
+const SPOT_CREW: Partial<Record<HotspotId, ElfRole>> = {
+  TRIAGE: "triage",
+  FIXER: "fixer",
+  CHECKER: "checker",
+  ANALYST: "analyst",
+  REPORTER: "reporter",
+};
+
+/** How many request numbers are read out before "…". */
+export const MAX_NUMBERS_SAID = 3;
+
+/** "HZ-0001、HZ-0002" in Chinese, "HZ-0001, HZ-0002" in English, with "…" past MAX_NUMBERS_SAID. */
+export function sayNumbers(requests: readonly IntakeRequest[], t: Translate): string {
+  const said = requests.slice(0, MAX_NUMBERS_SAID).map((request) => formatRequestNumber(request.requestNumber));
+  const list = said.join(t("dlgListSeparator"));
+  return requests.length > MAX_NUMBERS_SAID ? `${list}…` : list;
+}
+
+function choices(ids: readonly ChoiceId[], t: Translate): DialogueChoice[] {
+  const labels: Record<ChoiceId, MessageKey> = { send: "choiceSend", list: "choiceList", leave: "choiceLeave" };
+  return ids.map((id) => ({ id, label: t(labels[id]) }));
+}
+
+function crewDialogue(role: ElfRole, context: DialogueContext, t: Translate): Dialogue {
+  const lines = CREW_LINES[role];
+  const cards = context.stacks[role];
+  const line =
+    cards.length === 0
+      ? t(lines.idle)
+      : fill(t(lines.work), { count: cards.length, number: formatRequestNumber(cards[0].requestNumber) });
+  return { portrait: role, name: t(lines.name), line, choices: choices(["list", "leave"], t) };
+}
+
+function inboxDialogue(context: DialogueContext, t: Translate): Dialogue {
+  const cards = context.stacks.inbox;
+  const line =
+    cards.length === 0
+      ? t("dlgInboxEmpty")
+      : fill(t("dlgInbox"), { count: cards.length, number: formatRequestNumber(cards[0].requestNumber) });
+  return { portrait: null, name: t("worldInboxName"), line, choices: choices(["send", "list", "leave"], t) };
+}
+
+function creatorLineKey(place: "desk" | "bed", awake: boolean, waiting: number): MessageKey {
+  if (place === "bed" && awake) {
+    return "dlgCreatorBedAwake";
+  }
+  const state = awake ? "Awake" : "Asleep";
+  const where = place === "bed" ? "Bed" : "Desk";
+  return `dlgCreator${where}${state}${waiting === 0 ? "Empty" : ""}` as MessageKey;
+}
+
+function creatorDialogue(place: "desk" | "bed", context: DialogueContext, t: Translate): Dialogue {
+  const waiting = context.stacks.creator;
+  const line = fill(t(creatorLineKey(place, context.creatorAwake, waiting.length)), {
+    count: waiting.length,
+    numbers: sayNumbers(waiting, t),
+  });
+  return { portrait: "creator", name: t("creatorName"), line, choices: choices(["list", "leave"], t) };
+}
+
+/** The dialogue for a target, from the current request stacks and whether the Product Creator is awake. */
+export function buildDialogue(target: TalkTarget, context: DialogueContext, t: Translate): Dialogue {
+  if (target.kind === "crew") {
+    return crewDialogue(target.role, context, t);
+  }
+  const crew = SPOT_CREW[target.id];
+  if (crew) {
+    return crewDialogue(crew, context, t);
+  }
+  if (target.id === "INBOX") {
+    return inboxDialogue(context, t);
+  }
+  return creatorDialogue(target.id === "CREATOR_BED" ? "bed" : "desk", context, t);
+}
+
+/** A stable key for a target (React keys, "is this the same target" checks). */
+export function targetKey(target: TalkTarget): string {
+  return target.kind === "crew" ? `crew:${target.role}` : `spot:${target.id}`;
+}

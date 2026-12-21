@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppHeader } from "@/components/AppHeader";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
@@ -14,6 +14,13 @@ function renderHeader() {
 
 beforeEach(() => {
   window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  // 03:00 in New York: outside the default awake hours (08:00–23:00).
+  vi.setSystemTime(new Date("2026-12-21T08:00:00Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("AppHeader", () => {
@@ -30,5 +37,14 @@ describe("AppHeader", () => {
     expect(screen.getByText("白天放进来，夜里做完")).toBeTruthy();
     expect(screen.getByText("产品主创（瞑目中）")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Heinzel 夜班工坊" })).toBeTruthy();
+  });
+
+  it("shows her on duty during her awake hours, in both languages", () => {
+    // 10:00 in New York.
+    vi.setSystemTime(new Date("2026-12-21T15:00:00Z"));
+    renderHeader();
+    expect(screen.getByText("Product Creator (on duty)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "中文" }));
+    expect(screen.getByText("产品主创（在岗）")).toBeTruthy();
   });
 });
