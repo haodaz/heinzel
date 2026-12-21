@@ -31,7 +31,10 @@
  */
 .paper,
 main .ticket-card,
-.desk-apps-body {
+.desk-apps-body,
+.mp-panel-body,
+.side-panel,
+.profile-hero-inner {
   --panel: #fffaf0;
   --panel-2: #f6ead2;
   --panel-3: #efdfc0;
@@ -46,34 +49,34 @@ main .ticket-card,
   color: var(--ink);
   color-scheme: light;
 }
-:is(.paper, main .ticket-card, .desk-apps-body) :is(.input, .textarea, select) {
+:is(.paper, main .ticket-card, .desk-apps-body, .mp-panel-body, .side-panel, .profile-hero-inner) :is(.input, .textarea, select) {
   background: #fff;
   color: var(--paper-ink);
 }
-:is(.paper, main .ticket-card, .desk-apps-body) :is(.input, .textarea)::placeholder {
+:is(.paper, main .ticket-card, .desk-apps-body, .mp-panel-body, .side-panel, .profile-hero-inner) :is(.input, .textarea)::placeholder {
   color: #8f7a5c;
 }
-:is(.paper, main .ticket-card, .desk-apps-body) .request-number {
+:is(.paper, main .ticket-card, .desk-apps-body, .mp-panel-body, .side-panel, .profile-hero-inner) .request-number {
   color: #8a5a1c;
 }
 /* status badges re-tinted for paper: darker inks, same hues */
-:is(.paper, main .ticket-card, .desk-apps-body) .status-new {
+:is(.paper, main .ticket-card, .desk-apps-body, .mp-panel-body, .side-panel, .profile-hero-inner) .status-new {
   background: rgb(226 176 74 / 26%);
   color: #7a5208;
 }
-:is(.paper, main .ticket-card, .desk-apps-body) .status-triaged {
+:is(.paper, main .ticket-card, .desk-apps-body, .mp-panel-body, .side-panel, .profile-hero-inner) .status-triaged {
   background: rgb(214 140 90 / 22%);
   color: #8e4519;
 }
-:is(.paper, main .ticket-card, .desk-apps-body) :is(.status-in_progress, .status-fixing) {
+:is(.paper, main .ticket-card, .desk-apps-body, .mp-panel-body, .side-panel, .profile-hero-inner) :is(.status-in_progress, .status-fixing) {
   background: rgb(232 100 44 / 18%);
   color: #a63c12;
 }
-:is(.paper, main .ticket-card, .desk-apps-body) .status-checking {
+:is(.paper, main .ticket-card, .desk-apps-body, .mp-panel-body, .side-panel, .profile-hero-inner) .status-checking {
   background: rgb(63 156 143 / 18%);
   color: #1d655d;
 }
-:is(.paper, main .ticket-card, .desk-apps-body) .status-done {
+:is(.paper, main .ticket-card, .desk-apps-body, .mp-panel-body, .side-panel, .profile-hero-inner) .status-done {
   background: rgb(120 160 60 / 20%);
   color: #44611a;
 }
@@ -2045,6 +2048,110 @@ main .ticket-card.ticket-card {
   .mp-card-body {
     padding-left: 14px;
   }
+}
+
+/*
+ * The colour rule: only the big frame is dark (top bar, page chrome, panel borders and heads, the 3D surround). The
+ * bodies of framed panels (/mine, /board, /insights, /reports, /checks, /profile, the dashboard), the side panel and
+ * the desk are warm paper with dark text; the pieces drawn for the dark page are re-tinted here.
+ */
+.mp-panel-body,
+.side-panel {
+  border-radius: 0 0 10px 10px;
+  background: var(--paper);
+}
+.side-panel {
+  border-radius: 0;
+}
+.profile-hero-inner {
+  border-radius: 10px;
+  background: var(--paper);
+}
+.profile-hero-inner .mp-page-title {
+  text-shadow: none;
+}
+.dash-overlay .mp-panel-body {
+  background: rgb(251 243 226 / 96%);
+}
+.mp-panel-body .mp-card,
+.side-panel .mp-card,
+.mp-panel-body .mp-stat,
+.mp-panel-body .badge {
+  border-color: var(--paper-line);
+  background: var(--paper-card);
+  box-shadow: 0 1px 0 rgb(91 71 51 / 10%);
+}
+.mp-panel-body .mp-card:hover,
+.side-panel .mp-card:hover,
+.mp-panel-body .mp-card.is-open,
+.mp-panel-body .mp-card.is-selected {
+  border-color: #b8862f;
+}
+.mp-panel-body .mp-card.is-selected {
+  background: #fff4d6;
+  box-shadow: inset 3px 0 0 #d89f32;
+}
+.mp-panel-body .board-col {
+  border-color: var(--paper-line);
+  background: var(--paper-2);
+}
+:is(.mp-panel-body, .side-panel, .profile-hero-inner, .paper) .mp-chip {
+  border-color: var(--paper-line);
+  background: #fff;
+  color: var(--paper-ink-soft);
+}
+:is(.mp-panel-body, .side-panel, .profile-hero-inner, .paper) .mp-chip-gold {
+  border-color: #c99a4b;
+  background: #fff4d6;
+  color: #7a5208;
+}
+:is(.mp-panel-body, .side-panel, .profile-hero-inner, .paper) .mp-chip-teal {
+  border-color: var(--teal);
+  background: #e6f4f1;
+  color: #1d655d;
+}
+:is(.mp-panel-body, .side-panel, .paper) :is(.mp-filter, .mp-quick-chip) {
+  border-color: var(--paper-line);
+  background: #fff;
+  color: var(--paper-ink-soft);
+}
+:is(.mp-panel-body, .side-panel, .paper) :is(.mp-filter[aria-pressed="true"], .mp-filter[aria-checked="true"]) {
+  border-color: #d89f32;
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+:is(.mp-panel-body, .side-panel, .paper) .mp-quote {
+  background: var(--paper-2);
+  color: var(--paper-ink-soft);
+}
+:is(.mp-panel-body, .side-panel, .paper, .desk-apps-body) .mp-dot-open {
+  color: #b8401f;
+}
+:is(.mp-panel-body, .side-panel, .paper, .desk-apps-body) .mp-dot-progress {
+  color: #8a5a00;
+}
+:is(.mp-panel-body, .side-panel, .paper, .desk-apps-body) .mp-dot-check {
+  color: #1d655d;
+}
+:is(.mp-panel-body, .side-panel, .paper, .desk-apps-body) .mp-dot-waiting {
+  color: #6a3fb0;
+}
+:is(.mp-panel-body, .side-panel, .paper, .desk-apps-body) .mp-dot-done {
+  color: #3f6b16;
+}
+:is(.mp-panel-body, .side-panel, .paper, .desk-apps-body) .mp-dot-failed {
+  color: #b42318;
+}
+.profile-member {
+  color: var(--paper-accent);
+}
+/* the painted scene cards and code blocks keep their own dark ground and light ink */
+:is(.mp-panel-body, .side-panel, .profile-hero-inner, .paper) :is(.mp-scene, .mp-strip, .check-tail, .report-markdown pre, .profile-portrait) {
+  --ink: #f6e7c8;
+  --ink-soft: #d9c4a0;
+  --ink-faint: #a88f6c;
+
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
