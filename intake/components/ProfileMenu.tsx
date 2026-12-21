@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { MessageKey } from "@/lib/i18n/dictionary";
 import { MAX_LOGIN_LENGTH, normalizeLogin, signInLogin } from "@/lib/loginName";
 import { navigateTo } from "@/lib/navigate";
-import { loadNotifications } from "@/lib/notifications";
 import { fill } from "@/lib/office/bubbles";
 import { MIN_PASSWORD_LENGTH } from "@/lib/passwordRules";
 import { MAX_SENDER_NAME_LENGTH, normalizeSenderName } from "@/lib/senderName";
@@ -13,6 +12,7 @@ import type { VisitorLook } from "@/lib/world/manifest";
 import { useLanguage } from "./LanguageProvider";
 import { accountError, registerAccount, saveAppearance, signInAccount, useAccount, type AccountError } from "./useAccount";
 import { requestAccountDeletion } from "./profile/accountRequests";
+import { loadWantedNotifications } from "./profile/useProfile";
 import { PixelIcon } from "./ui/kit";
 import { AvatarEditor } from "./world/AvatarEditor";
 import { SpriteThumb } from "./world/SpriteThumb";
@@ -57,7 +57,7 @@ export function ProfileMenu() {
   useEffect(() => {
     if (userId === null) return;
     let active = true;
-    void loadNotifications().then((list) => {
+    void loadWantedNotifications().then((list) => {
       if (active) setUnread(list.unread);
     });
     return () => {
@@ -100,7 +100,7 @@ export function ProfileMenu() {
   }
 
   const editor = editing && (
-    <AvatarEditor initialLook={currentLook} initialColors={currentColors} onDone={finishLook} onClose={() => setEditing(null)} />
+    <AvatarEditor initialLook={currentLook} initialColors={currentColors} name={user?.name ?? null} onDone={finishLook} onClose={() => setEditing(null)} />
   );
 
   if (!user) {

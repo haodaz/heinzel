@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { myRequests } from "@/lib/dashboard";
-import { loadNotifications, markNotificationsRead, type NotificationList } from "@/lib/notifications";
+import { markNotificationsRead, type NotificationList } from "@/lib/notifications";
 import { fill } from "@/lib/office/bubbles";
 import { formatReceiptTime } from "@/lib/receipt";
 import type { IntakeRequest } from "@/lib/types";
 import { statusTone } from "@/lib/ui/statusTone";
 import { EmptyState } from "../EmptyState";
 import { useLanguage } from "../LanguageProvider";
+import { loadWantedNotifications } from "../profile/useProfile";
 import { ReceiptDialog } from "../ReceiptDialog";
 import { RequestCard } from "../requests/RequestCard";
 import { CtaButton, FilterChips, Panel } from "../ui/kit";
@@ -46,7 +47,7 @@ export function MineView() {
   useEffect(() => {
     if (userId === null) return;
     let active = true;
-    void loadNotifications().then((list) => {
+    void loadWantedNotifications().then((list) => {
       if (active) setNotes(list);
     });
     return () => {

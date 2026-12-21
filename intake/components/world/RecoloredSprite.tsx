@@ -13,7 +13,7 @@ import {
   type Palette,
   type Parts,
 } from "@/lib/world/appearance";
-import { parseSheet, sheetBase, type SheetData, type VisitorLook } from "@/lib/world/manifest";
+import { parseSheet, sheetBase, type Facing, type SheetData, type VisitorLook } from "@/lib/world/manifest";
 
 const jsonCache = new Map<string, Promise<unknown>>();
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
@@ -61,10 +61,12 @@ interface RecoloredSpriteProps {
   /** Width in CSS pixels; the height follows the frame. */
   width: number;
   label: string;
+  /** Which way the character faces (the editor's rotate button); front by default. */
+  facing?: Facing;
 }
 
 /** The look's first front-facing frame, recoloured with the chosen swatches and drawn pixel-crisp (live preview). */
-export function RecoloredSprite({ look, colors, width, label }: Readonly<RecoloredSpriteProps>) {
+export function RecoloredSprite({ look, colors, width, label, facing = "F" }: Readonly<RecoloredSpriteProps>) {
   const canvas = useRef<HTMLCanvasElement>(null);
   // the effect reads the choice back from its text, so it runs once per distinct choice
   const chosen = colors ? JSON.stringify(colors) : null;
@@ -75,7 +77,7 @@ export function RecoloredSprite({ look, colors, width, label }: Readonly<Recolor
       const [sheet, appearance, image] = await Promise.all([loadSheetData(look), loadAppearance(look), loadImage(`${sheetBase(look)}.png`)]);
       const element = canvas.current;
       if (!active || !sheet || !element) return;
-      const [from] = sheet.tags.get("Idle_F") ?? [0, 0];
+      const [from] = sheet.tags.get(`Idle_${facing}`) ?? sheet.tags.get("Idle_F") ?? [0, 0];
       const frame = sheet.frames[from];
       element.width = frame.w;
       element.height = frame.h;
@@ -93,7 +95,7 @@ export function RecoloredSprite({ look, colors, width, label }: Readonly<Recolor
     return () => {
       active = false;
     };
-  }, [look, chosen]);
+  }, [look, chosen, facing]);
 
   return <canvas ref={canvas} className="recolored-sprite" style={{ width }} role="img" aria-label={label} width={128} height={104} />;
 }

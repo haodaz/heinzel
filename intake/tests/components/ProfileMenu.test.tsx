@@ -89,12 +89,13 @@ describe("the profile button", () => {
 
     // then the avatar editor opens as its own panel, with all its controls inside
     const editor = within(screen.getByRole("dialog", { name: "Your look" }));
-    expect(editor.getByText("1 · Look", { selector: "li" }).getAttribute("aria-current")).toBe("step");
+    expect(within(editor.getByRole("group", { name: "Categories" })).getByRole("button", { name: "Look" }).getAttribute("aria-pressed")).toBe("true");
     expect(editor.getByRole("img", { name: "Preview" })).toBeTruthy();
-    fireEvent.click(editor.getByRole("button", { name: "Look 3" }));
+    fireEvent.click(editor.getByRole("button", { name: "Look 3 · Ember apprentice" }));
+    expect(editor.getByText("Ember apprentice", { selector: ".mp-editor-wearing strong" })).toBeTruthy();
+    expect(editor.getByText("✓ Wearing")).toBeTruthy();
     expect(editor.getByRole("button", { name: "Random" })).toBeTruthy();
-    fireEvent.click(editor.getByRole("button", { name: "Next: colours" }));
-    expect(editor.getByText("2 · Colours", { selector: "li" }).getAttribute("aria-current")).toBe("step");
+    fireEvent.click(editor.getByRole("button", { name: "Turn the character" }));
     await act(async () => {
       fireEvent.click(editor.getByRole("button", { name: "Done" }));
     });
