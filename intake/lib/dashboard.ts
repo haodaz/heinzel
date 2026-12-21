@@ -74,15 +74,22 @@ function senderKey(name: string | null | undefined): string | null {
   return normalizeSenderName(name)?.toLocaleLowerCase() ?? null;
 }
 
-/** The requests sent under this device's name (same name ignoring case and extra spaces), newest first. */
-export function myRequests(requests: readonly IntakeRequest[], name: string | null): IntakeRequest[] {
+/**
+ * The visitor's own requests, newest first: signed in to an account, the ones sent from that account; otherwise the
+ * ones sent under this device's name (same name ignoring case and extra spaces).
+ */
+export function myRequests(
+  requests: readonly IntakeRequest[],
+  name: string | null,
+  userId: string | null = null,
+): IntakeRequest[] {
   const key = senderKey(name);
-  if (key === null) {
+  const mine = (request: IntakeRequest) =>
+    userId !== null ? request.userId === userId : key !== null && senderKey(request.sender) === key;
+  if (userId === null && key === null) {
     return [];
   }
-  return requests
-    .filter((request) => senderKey(request.sender) === key)
-    .sort((a, b) => b.requestNumber - a.requestNumber);
+  return requests.filter(mine).sort((a, b) => b.requestNumber - a.requestNumber);
 }
 
 export interface FeedItem {

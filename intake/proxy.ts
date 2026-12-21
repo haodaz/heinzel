@@ -3,7 +3,8 @@ import { readGateConfig } from "@/lib/env";
 import { FEEDBACK_SOURCE_PARAM, parseFeedbackSource, withFeedbackSource } from "@/lib/feedbackSource";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
-const SIGN_IN_API = "/api/session";
+/** Sign-in routes reachable without a session: the team code, and an account's name and password. */
+const SIGN_IN_APIS = new Set(["/api/session", "/api/account/login"]);
 
 function hasValidSession(request: NextRequest): boolean {
   try {
@@ -18,7 +19,7 @@ function hasValidSession(request: NextRequest): boolean {
 /** Lets only holders of a valid session cookie reach the inbox and the API. */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === SIGN_IN_API) {
+  if (SIGN_IN_APIS.has(pathname)) {
     return NextResponse.next();
   }
 

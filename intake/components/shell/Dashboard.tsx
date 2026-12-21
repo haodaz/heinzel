@@ -30,6 +30,8 @@ function clock(minutes: number): string {
 interface DashboardProps {
   requests: readonly IntakeRequest[];
   name: string | null;
+  /** The signed-in account (its requests are "mine"), or null in name-only mode. */
+  userId?: string | null;
   onSend: () => void;
   onViewReceipt: (request: IntakeRequest) => void;
 }
@@ -39,11 +41,11 @@ interface DashboardProps {
  * placed by the page grid). Left: the next step, the Product Creator and the morning report. Centre: the feed.
  * Right: the night crew and the visitor's own requests.
  */
-export function Dashboard({ requests, name, onSend, onViewReceipt }: Readonly<DashboardProps>) {
+export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt }: Readonly<DashboardProps>) {
   const { t, locale } = useLanguage();
   const awake = useCreatorAwake();
   const waiting = cardsByStation(requests).creator;
-  const mine = myRequests(requests, name);
+  const mine = myRequests(requests, name, userId);
   const feed = feedItems(requests);
   const crew = crewSummary(requests);
   const hours = CREATOR_AWAKE_HOURS;

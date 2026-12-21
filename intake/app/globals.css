@@ -910,6 +910,10 @@ a {
   max-width: 420px;
 }
 
+.gate-page {
+  gap: 12px;
+}
+
 .shell {
   position: relative;
   flex: 1;

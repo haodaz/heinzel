@@ -92,6 +92,17 @@ describe("my requests", () => {
     expect(myRequests(all, "Linus")).toEqual([]);
   });
 
+  it("filters by the account when signed in, not by the name", () => {
+    const withUsers = [
+      { ...all[0], userId: "u1" },
+      { ...all[1], userId: "u2" },
+      { ...all[2], userId: "u1" },
+      all[3],
+    ];
+    expect(myRequests(withUsers, "Ada", "u1").map((r) => r.requestNumber)).toEqual([3, 1]);
+    expect(myRequests(withUsers, null, "u3")).toEqual([]);
+  });
+
   it("does not reorder the list it was given", () => {
     myRequests(all, "Ada");
     expect(all.map((r) => r.requestNumber)).toEqual([1, 2, 3, 4]);

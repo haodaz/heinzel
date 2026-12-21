@@ -16,6 +16,7 @@ import { SignOutButton } from "./SignOutButton";
 import { useLanguage } from "./LanguageProvider";
 import { useRequests } from "./useRequests";
 import { useSenderName } from "./useSenderName";
+import { useAccount } from "./useAccount";
 import { Dashboard } from "./shell/Dashboard";
 import { SidePanel } from "./shell/SidePanel";
 import { ViewTabs } from "./shell/ViewTabs";
@@ -56,7 +57,11 @@ interface InboxViewProps {
 export function InboxView({ source = null, initialView = "world", editMode = false }: Readonly<InboxViewProps>) {
   const { t } = useLanguage();
   const { state, refreshing, reload } = useRequests();
-  const { name, saveName } = useSenderName();
+  const { name: localName, saveName } = useSenderName();
+  const account = useAccount();
+  // signed in to an account: the sender's name comes from it
+  const name = account.user?.name ?? localName;
+  const userId = account.user?.id ?? null;
   const { look, saveLook } = useVisitorLook();
   const detected = useSyncExternalStore(subscribeNever, getClientSupport, getServerSupport);
   const [failed, setFailed] = useState(false);
@@ -107,8 +112,9 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
     (newName: string, newLook: VisitorLook) => {
       saveName(newName);
       saveLook(newLook);
+      if (account.available) void account.refresh();
     },
-    [saveName, saveLook],
+    [saveName, saveLook, account],
   );
   const showWorld = useCallback(() => setView("world"), [setView]);
   const showDashboard = useCallback(() => setView("dashboard"), [setView]);
@@ -156,8 +162,10 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
     stage = (
       <WorkshopWorld
         requests={sceneRequests}
-        look={look ?? "visitor_1"}
+        look={look ?? account.user?.look ?? "visitor_1"}
         name={name}
+        userId={userId}
+        accounts={account.available}
         paused={receipt !== null || editingName}
         preview={preview}
         banner={bannerLine(sceneRequests, t)}
@@ -196,7 +204,7 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
       <main className={shellClasses.filter(Boolean).join(" ")}>
         <h2 className="visually-hidden">{t("inboxTitle")}</h2>
         {preview && (
-          <Dashboard requests={sceneRequests} name={name} onSend={goReception} onViewReceipt={setReceipt} />
+          <Dashboard requests={sceneRequests} name={name} userId={userId} onSend={goReception} onViewReceipt={setReceipt} />
         )}
         <div className="shell-stage">{stage}</div>
         {mode === "webgl" && (

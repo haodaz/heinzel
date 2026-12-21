@@ -1,0 +1,135 @@
+// @vitest-environment node
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as login } from "@/app/api/account/login/route";
+import { GET, POST as register } from "@/app/api/account/route";
+import { POST as createRequest } from "@/app/api/requests/route";
+import { signInLimiter } from "@/lib/account.server";
+import { hashPassword } from "@/lib/password";
+import { SESSION_COOKIE, createSessionToken, readSession } from "@/lib/session";
+import { getSupabase } from "@/lib/supabase.server";
+import { createFakeSupabase, type QueryResult } from "../helpers/fakeSupabase";
+
+vi.mock("@/lib/supabase.server", () => ({ getSupabase: vi.fn(), ATTACHMENTS_BUCKET: "attachments" }));
+
+const SECRET = "account-route-secret-that-is-long-enough";
+const USER = { id: "8f14e45f-ceea-4672-9c1f-5b2d3a1e6c7b", name: "Ada", look: "visitor_2" };
+const MISSING = { message: "relation \"public.users\" does not exist", code: "42P01" };
+
+function withFake(results: Record<string, QueryResult[]>) {
+  const fake = createFakeSupabase(results);
+  vi.mocked(getSupabase).mockReturnValue(fake.client as unknown as SupabaseClient);
+  return fake;
+}
+
+function json(url: string, body: unknown, headers: Record<string, string> = {}) {
+  return new Request(`http://localhost${url}`, { method: "POST", headers, body: JSON.stringify(body) });
+}
+
+function cookieOf(response: Response): string | undefined {
+  return /heinzel_session=([^;]+)/.exec(response.headers.get("set-cookie") ?? "")?.[1];
+}
+
+beforeEach(() => {
+  vi.mocked(getSupabase).mockReset();
+  vi.stubEnv("TEAM_CODE", "night-crew");
+  vi.stubEnv("SESSION_SECRET", SECRET);
+  signInLimiter.reset("unknown|ada");
+});
+
+describe("accounts", () => {
+  it("says accounts are not there yet before migration 0003, so the app stays in name-only mode", async () => {
+    withFake({ users: [{ error: MISSING }] });
+    const response = await GET(new Request("http://localhost/api/account"));
+    expect(await response.json()).toEqual({ available: false, user: null });
+    withFake({ users: [{ error: MISSING }] });
+    expect((await register(json("/api/account", { name: "Ada", password: "lantern-night-7" }))).status).toBe(503);
+  });
+
+  it("registers with name and password and signs the new account in", async () => {
+    const fake = withFake({ users: [{ data: USER }] });
+    const response = await register(json("/api/account", { name: "  Ada ", password: "lantern-night-7", look: "visitor_2" }));
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ user: USER });
+    const row = fake.callsTo("users", "insert")[0].args[0] as Record<string, string>;
+    expect(row.name).toBe("Ada");
+    expect(row.password_hash).toMatch(/^[0-9a-f]{128}$/);
+    expect(row).not.toHaveProperty("password");
+    expect(readSession(cookieOf(response), SECRET)).toEqual({ userId: USER.id });
+  });
+
+  it("refuses a taken name, a short password and a bad look", async () => {
+    withFake({ users: [{ error: { message: "duplicate", code: "23505" } }] });
+    expect((await register(json("/api/account", { name: "ada", password: "lantern-night-7" }))).status).toBe(409);
+    expect((await register(json("/api/account", { name: "Ada", password: "short" }))).status).toBe(400);
+    expect((await register(json("/api/account", { name: "Ada", password: "lantern-night-7", look: "dragon" }))).status).toBe(400);
+  });
+
+  it("signs in with the right password, and answers wrong names and passwords the same way", async () => {
+    const { hash, salt } = await hashPassword("lantern-night-7");
+    withFake({ users: [{ data: { ...USER, password_hash: hash, password_salt: salt } }] });
+    const ok = await login(json("/api/account/login", { name: "ADA", password: "lantern-night-7" }));
+    expect(await ok.json()).toEqual({ user: USER });
+    expect(readSession(cookieOf(ok), SECRET)).toEqual({ userId: USER.id });
+
+    withFake({ users: [{ data: { ...USER, password_hash: hash, password_salt: salt } }] });
+    const wrong = await login(json("/api/account/login", { name: "Ada", password: "lantern-night-8" }));
+    withFake({ users: [{ data: null }] });
+    const nobody = await login(json("/api/account/login", { name: "Nobody", password: "lantern-night-7" }));
+    expect(wrong.status).toBe(401);
+    expect(await wrong.json()).toEqual(await nobody.json());
+  });
+
+  it("pauses sign-in after five wrong passwords for that IP and name", async () => {
+    const { hash, salt } = await hashPassword("lantern-night-7");
+    for (let i = 0; i < 5; i++) {
+      withFake({ users: [{ data: { ...USER, password_hash: hash, password_salt: salt } }] });
+      expect((await login(json("/api/account/login", { name: "Ada", password: "wrong-wrong" }))).status).toBe(401);
+    }
+    const paused = await login(json("/api/account/login", { name: "Ada", password: "lantern-night-7" }));
+    expect(paused.status).toBe(429);
+    expect(Number(paused.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
+
+  it("tells who is signed in", async () => {
+    withFake({ users: [{ data: [] }, { data: USER }] });
+    const cookie = `${SESSION_COOKIE}=${createSessionToken(SECRET, Date.now(), 60, USER.id)}`;
+    const response = await GET(new Request("http://localhost/api/account", { headers: { cookie } }));
+    expect(await response.json()).toEqual({ available: true, user: USER });
+  });
+});
+
+describe("requests sent from an account", () => {
+  const row = {
+    id: "11111111-1111-4111-8111-111111111111",
+    request_number: 9,
+    created_at: "2026-12-21T10:00:00Z",
+    updated_at: "2026-12-21T10:00:00Z",
+    sender: "Ada",
+    text: "Fix it",
+    language: "en",
+    status: "new",
+    status_note: null,
+    user_id: USER.id,
+  };
+  const body = { sender: "Someone else", text: "Fix it", language: "en", attachments: [] };
+  const cookie = () => `${SESSION_COOKIE}=${createSessionToken(SECRET, Date.now(), 60, USER.id)}`;
+
+  it("take the sender's name from the account and record its id", async () => {
+    const fake = withFake({ users: [{ data: USER }], requests: [{ data: row }] });
+    const response = await createRequest(json("/api/requests", body, { cookie: cookie() }));
+    expect(response.status).toBe(201);
+    expect((await response.json()).request.userId).toBe(USER.id);
+    expect(fake.callsTo("requests", "insert")[0].args[0]).toMatchObject({ sender: "Ada", user_id: USER.id });
+  });
+
+  it("are still saved, without the account, while the column does not exist yet", async () => {
+    const fake = withFake({
+      users: [{ data: USER }],
+      requests: [{ error: { message: "column user_id does not exist", code: "42703" } }, { data: { ...row, user_id: undefined } }],
+    });
+    const response = await createRequest(json("/api/requests", body, { cookie: cookie() }));
+    expect(response.status).toBe(201);
+    expect(fake.callsTo("requests", "insert")[1].args[0]).not.toHaveProperty("user_id");
+  });
+});

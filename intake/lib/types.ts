@@ -31,6 +31,8 @@ export interface IntakeRequest {
   language: Locale;
   status: RequestStatus;
   statusNote?: string;
+  /** The account that sent it (absent for requests from before accounts, or before migration 0003). */
+  userId?: string;
   attachments: Attachment[];
 }
 
@@ -55,10 +57,13 @@ export interface RequestRow {
   language: Locale;
   status: RequestStatus;
   status_note: string | null;
+  user_id?: string | null;
 }
 
 /** Columns selected from the database, matching RequestRow and AttachmentRow. */
 export const REQUEST_COLUMNS = "id, request_number, created_at, updated_at, sender, text, language, status, status_note";
+/** The same with the sender's account (migration 0003). */
+export const REQUEST_COLUMNS_WITH_USER = `${REQUEST_COLUMNS}, user_id`;
 export const ATTACHMENT_COLUMNS = "id, request_id, created_at, file_name, kind, mime_type, size_bytes, storage_path";
 
 export function toAttachment(row: AttachmentRow): Attachment {
@@ -83,6 +88,7 @@ export function toIntakeRequest(row: RequestRow, attachments: readonly Attachmen
     language: row.language,
     status: row.status,
     ...(row.status_note ? { statusNote: row.status_note } : {}),
+    ...(row.user_id ? { userId: row.user_id } : {}),
     attachments: attachments.map(toAttachment),
   };
 }

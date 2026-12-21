@@ -7,6 +7,12 @@ import { formatReceiptTime } from "@/lib/receipt";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
 import type { IntakeRequest } from "@/lib/types";
 
+// These tests are about the request list: the app runs in name-only mode (no accounts call in the fetch order).
+vi.mock("@/components/useAccount", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/useAccount")>()),
+  useAccount: () => ({ available: false, user: null, refresh: async () => undefined }),
+}));
+
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 

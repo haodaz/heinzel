@@ -26,6 +26,10 @@ interface WorkshopWorldProps {
   look: VisitorLook;
   /** The visitor's name, or null before they checked in at reception. */
   name: string | null;
+  /** The signed-in account, whose requests are "mine" (null: name-only mode). */
+  userId?: string | null;
+  /** Accounts are on (migration 0003): check-in registers a name + password. */
+  accounts?: boolean;
   /** A dialog is open over the page (receipt, name): the visitor stands still. */
   paused: boolean;
   /** The small live preview on the dashboard: no controls, no walking. */
@@ -63,6 +67,8 @@ export function WorkshopWorld({
   requests,
   look,
   name,
+  userId = null,
+  accounts = false,
   paused,
   preview = false,
   banner,
@@ -194,8 +200,8 @@ export function WorkshopWorld({
 
   const stacks = useMemo(() => cardsByStation(requests), [requests]);
   const context: TalkContext = useMemo(
-    () => ({ locale, t, stacks, all: requests, mine: myRequests(requests, name), name, creatorAwake: awake, last }),
-    [locale, t, stacks, requests, name, awake, last],
+    () => ({ locale, t, stacks, all: requests, mine: myRequests(requests, name, userId), name, creatorAwake: awake, last }),
+    [locale, t, stacks, requests, name, userId, awake, last],
   );
   const node = talk === null ? null : buildTalk(talk, context);
 
@@ -262,6 +268,7 @@ export function WorkshopWorld({
       <CheckInCard
         initialName={name}
         initialLook={look}
+        accounts={accounts}
         onCancel={() => setCard(null)}
         onSave={(savedName, savedLook) => {
           onCheckIn(savedName, savedLook);
