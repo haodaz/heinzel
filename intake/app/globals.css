@@ -1246,112 +1246,221 @@ a {
 }
 
 /*
- * RPG dialogue: a compact box along the bottom (at most about 28 % of the canvas), a name plate on its top edge,
- * the portrait standing beside it and rising above it, the choices on the right. Only the line scrolls, so the
- * name plate sitting on the box's edge is never clipped. Phones: full width, smaller portrait.
+ * Conversations, after the owner's game drago: the world dims behind a veil rising from the bottom, the speaker's
+ * portrait stands large in the middle (about 90 % of the stage, breathing gently), a wide translucent dark box at
+ * the bottom types the line, the choices stand at the box's top-right, numbered. Typed input is a system card above.
  */
-.world-dialogue {
-  --portrait-h: 128px;
-  --portrait-w: calc(var(--portrait-h) * 0.525);
+.talk {
+  --talk-color: var(--gold);
 
   position: absolute;
-  right: 8px;
-  bottom: 8px;
-  left: 8px;
-  z-index: 5;
-  outline: none;
-  pointer-events: none;
+  inset: 0;
+  z-index: 6;
+  animation: talk-in 0.35s ease-out;
 }
 
-.world-dialogue-portrait {
+.talk-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgb(11 12 18 / 95%) 0%, rgb(11 12 18 / 55%) 45%, rgb(11 12 18 / 25%) 100%);
+}
+
+.talk-portrait {
   position: absolute;
   bottom: 0;
-  left: 2px;
-  z-index: 1;
-  display: block;
+  left: 50%;
+  height: 90%;
   width: auto;
-  height: var(--portrait-h);
-  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 60%));
+  max-width: 70%;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 0 30px rgb(11 12 18 / 90%));
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  animation: talk-breathe 4s ease-in-out infinite;
   pointer-events: none;
 }
 
-.world-dialogue-box {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 20px 14px 10px;
-  border: 2px solid var(--copper);
-  border-radius: 10px;
-  background: rgb(26 20 13 / 96%);
-  box-shadow:
-    inset 0 0 0 1px rgb(0 0 0 / 50%),
-    var(--shadow);
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.has-portrait .world-dialogue-name {
-  left: calc(var(--portrait-w) + 4px);
-}
-
-.has-portrait .world-dialogue-line {
-  padding-left: calc(var(--portrait-w) - 10px);
-}
-
-.world-dialogue-name {
+.talk-box {
   position: absolute;
-  top: 0;
-  left: 12px;
+  bottom: 5%;
+  left: 50%;
+  width: min(880px, calc(100% - 32px));
+  padding: 16px 28px 22px;
+  background: rgb(20 22 31 / 90%);
+  box-shadow: inset 4px 0 0 var(--talk-color);
+  outline: none;
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.talk-head {
+  margin-bottom: 2px;
+  color: #b5b2ac;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+}
+
+.talk-name {
+  margin-bottom: 6px;
+  color: var(--talk-color);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.talk-line {
+  min-height: 3.4em;
+  color: #faedb0;
+  font-size: 1.125rem;
+  line-height: 1.75;
+}
+
+.talk-next {
+  position: absolute;
+  right: 22px;
+  bottom: 10px;
+  color: #80c2ac;
+  font-size: 0.75rem;
+  animation: talk-blink 1s infinite alternate;
+}
+
+.talk-choices {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: min(380px, 80vw);
+}
+
+.talk-choices button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 12px;
+  border: 0;
+  background: rgb(20 22 31 / 92%);
+  color: #ebf0ee;
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+  animation: talk-in 0.25s ease-out;
+}
+
+.talk-choices button i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ebf0ee;
+  color: #14161f;
+  font: 600 14px/24px Georgia, serif;
+  font-style: normal;
+  text-align: center;
+}
+
+.talk-choices button:hover,
+.talk-choices button:focus-visible {
+  background: #2c3145;
+  box-shadow: inset 3px 0 0 var(--talk-color);
+}
+
+/* a system card above the box for typed input: never inside the dialogue box */
+.talk-card {
+  position: absolute;
+  bottom: calc(5% + 150px);
+  left: 50%;
   z-index: 2;
-  margin: 0;
-  padding: 1px 12px;
-  border: 1px solid var(--gold);
-  border-radius: 6px;
-  background: var(--gold);
-  color: var(--gold-ink);
-  font-size: 0.875rem;
-  font-weight: 750;
-  line-height: 1.6;
-  white-space: nowrap;
-  transform: translateY(-55%);
-}
-
-.world-dialogue-line {
-  min-height: 3.1em;
-  max-height: 6.4em;
-  margin: 0;
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(95% - 170px);
   overflow-y: auto;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
+  transform: translateX(-50%);
 }
 
-.world-dialogue-caret {
-  display: inline-block;
-  width: 0.5em;
-  height: 1em;
-  margin-left: 2px;
-  vertical-align: -0.12em;
-  background: var(--gold);
-  animation: world-caret 0.7s steps(2) infinite;
+.system-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--talk-color);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
 }
 
-@keyframes world-caret {
-  to {
+.system-card .card {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.system-card .field {
+  margin-bottom: 0;
+}
+
+.system-question {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.look-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.look-choice legend {
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.look-choice .look-option {
+  padding: 6px;
+}
+
+@keyframes talk-in {
+  from {
     opacity: 0;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 
-.world-dialogue-choices {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
+@keyframes talk-blink {
+  from {
+    opacity: 0.3;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes talk-breathe {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0) scaleY(1);
+  }
+
+  50% {
+    transform: translateX(-50%) translateY(-0.6%) scaleY(1.008);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .world-dialogue-caret {
+  .talk,
+  .talk-portrait,
+  .talk-next,
+  .talk-choices button {
     animation: none;
   }
 }
@@ -1962,65 +2071,9 @@ body:has(.receipt-dialog[open]) {
   user-select: auto;
 }
 
-/* ---------- desktop: the dialogue box beside a tall portrait ---------- */
-
 @media (min-width: 640px) {
   .look-options {
     grid-template-columns: repeat(4, 1fr);
-  }
-
-  .world-dialogue {
-    --portrait-h: clamp(190px, 32vh, 320px);
-
-    top: 0;
-    right: 16px;
-    bottom: 14px;
-    left: 16px;
-  }
-
-  .world-dialogue-portrait {
-    left: 0;
-  }
-
-  .world-dialogue-box {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 16px;
-    max-height: 28%;
-    margin-top: 0;
-    padding: 22px 18px 14px;
-  }
-
-  .has-portrait .world-dialogue-box {
-    left: calc(var(--portrait-w) - 8px);
-  }
-
-  .has-portrait .world-dialogue-name {
-    left: 14px;
-  }
-
-  .has-portrait .world-dialogue-line {
-    padding-left: 0;
-  }
-
-  .world-dialogue-name {
-    font-size: 0.9375rem;
-  }
-
-  .world-dialogue-line {
-    max-height: 100%;
-    font-size: 1.0625rem;
-  }
-
-  .world-dialogue-choices {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    min-width: 9em;
   }
 }
 
@@ -2213,12 +2266,32 @@ body:has(.receipt-dialog[open]) {
     bottom: 80px;
   }
 
-  .world-dialogue {
-    bottom: 72px;
+  /* phones: a smaller portrait, the box across the width above the bottom sheet's peek bar */
+  .talk-portrait {
+    height: 58%;
+    bottom: 64px;
   }
 
-  .world-dialogue-portrait {
-    bottom: calc(100% - 28px);
+  .talk-box {
+    bottom: 72px;
+    width: calc(100% - 16px);
+    padding: 12px 16px 18px;
+  }
+
+  .talk-line {
+    font-size: 1rem;
+  }
+
+  .talk-choices {
+    min-width: 0;
+    left: 0;
+  }
+
+  .talk-card {
+    top: 8px;
+    bottom: auto;
+    width: calc(100% - 16px);
+    max-height: calc(100% - 260px);
   }
 
   /* the dashboard stacks: hero, preview, crew, my requests, feed */

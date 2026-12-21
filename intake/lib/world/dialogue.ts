@@ -66,7 +66,8 @@ function choices(ids: readonly ChoiceId[], t: Translate): DialogueChoice[] {
   return ids.map((id) => ({ id, label: t(labels[id]) }));
 }
 
-function crewLine(role: ElfRole, context: DialogueContext, t: Translate): string {
+/** What an elf says about the work at its desk right now (the triage elf also counts the in-tray). */
+export function crewLine(role: ElfRole, context: DialogueContext, t: Translate): string {
   const lines = CREW_LINES[role];
   const cards = context.stacks[role];
   // the triage elf also fetches the new letters waiting in the in-tray
@@ -94,12 +95,16 @@ function crewDialogue(role: ElfRole, context: DialogueContext, t: Translate): Di
   };
 }
 
-function inboxDialogue(context: DialogueContext, t: Translate): Dialogue {
+/** What the brass mail slot "says": the in-tray's count and its top letter. */
+export function inboxLine(context: DialogueContext, t: Translate): string {
   const cards = context.stacks.inbox;
-  const line =
-    cards.length === 0
-      ? t("dlgInboxEmpty")
-      : fill(t("dlgInbox"), { count: cards.length, number: formatRequestNumber(cards[0].requestNumber) });
+  return cards.length === 0
+    ? t("dlgInboxEmpty")
+    : fill(t("dlgInbox"), { count: cards.length, number: formatRequestNumber(cards[0].requestNumber) });
+}
+
+function inboxDialogue(context: DialogueContext, t: Translate): Dialogue {
+  const line = inboxLine(context, t);
   return { portrait: null, name: t("worldInboxName"), line, choices: choices(["send", "list", "leave"], t) };
 }
 
@@ -112,12 +117,17 @@ function creatorLineKey(place: "desk" | "bed", awake: boolean, waiting: number):
   return `dlgCreator${where}${state}${waiting === 0 ? "Empty" : ""}` as MessageKey;
 }
 
-function creatorDialogue(place: "desk" | "bed", context: DialogueContext, t: Translate): Dialogue {
+/** What is said at the Product Creator's desk or bed: awake or asleep, and what waits for her. */
+export function creatorLine(place: "desk" | "bed", context: DialogueContext, t: Translate): string {
   const waiting = context.stacks.creator;
-  const line = fill(t(creatorLineKey(place, context.creatorAwake, waiting.length)), {
+  return fill(t(creatorLineKey(place, context.creatorAwake, waiting.length)), {
     count: waiting.length,
     numbers: sayNumbers(waiting, t),
   });
+}
+
+function creatorDialogue(place: "desk" | "bed", context: DialogueContext, t: Translate): Dialogue {
+  const line = creatorLine(place, context, t);
   return { portrait: "creator", name: t("creatorName"), line, choices: choices(["list", "leave"], t) };
 }
 

@@ -104,6 +104,7 @@ export class Actor {
     }
     const { texture, sheet } = loaded;
     this.sheet = sheet;
+    this.texture?.dispose();
     this.texture = texture.clone();
     this.texture.needsUpdate = true;
     this.body.material.map = this.texture;

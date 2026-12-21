@@ -194,6 +194,7 @@ export class Workshop {
   private readonly drops: Drop[] = [];
   private readonly zees: THREE.Sprite[] = [];
   private readonly signs: THREE.Sprite[] = [];
+  private look: VisitorLook = "visitor_1";
   private readonly labels: { element: HTMLElement; at: THREE.Vector3 }[] = [];
   private labelLayer: HTMLElement | null = null;
   private editHandler: ((pointer: FloorPointer) => void) | null = null;
@@ -582,6 +583,7 @@ export class Workshop {
     });
     this.creator = this.addActor("creator", 3.1, CHAR_SCALE);
     this.placeCreator();
+    this.look = this.options.look;
     this.visitor = this.addActor(this.options.look, 1.3, CHAR_SCALE);
     this.visitorShadow = shadowBlob(0.2);
     this.root.add(this.visitorShadow);
@@ -718,8 +720,24 @@ export class Workshop {
     this.paused = paused;
     this.keys.clear();
     this.stick = [0, 0];
-    this.visitorPath = [];
-    this.pending = null;
+    // pausing stops the visitor; unpausing keeps a walk that was just asked for (the receptionist's "take me there")
+    if (paused) {
+      this.visitorPath = [];
+      this.pending = null;
+    }
+  }
+
+  /** Walks the visitor to a person or spot and opens the conversation there on arrival (onInteract). */
+  guideTo(target: TalkTarget): void {
+    const entry = this.hits.find((candidate) => targetsEqual(candidate.target, target));
+    if (entry) this.walkTo(entry.stand(), entry.target);
+  }
+
+  /** Changes the visitor's look without rebuilding the room. */
+  setLook(look: VisitorLook): void {
+    if (look === this.look) return;
+    this.look = look;
+    void this.visitor?.load(sheetBase(look));
   }
 
   /** Talk to whatever is close (E, Space or the Talk button). */

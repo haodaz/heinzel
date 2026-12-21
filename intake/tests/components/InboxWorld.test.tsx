@@ -7,7 +7,8 @@ import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
 import type { IntakeRequest, RequestStatus } from "@/lib/types";
 
-// This browser "has WebGL"; the three.js engine is replaced by a stand-in that does nothing.
+// This browser "has WebGL"; the three.js engine is replaced by a stand-in that only records guided walks.
+const engineCalls = vi.hoisted(() => ({ guideTo: vi.fn() }));
 vi.mock("@/lib/world3d/support", () => ({
   webglAvailable: () => true,
   isTouchDevice: () => false,
@@ -23,6 +24,10 @@ vi.mock("@/lib/world3d/engine", () => ({
     setStick() {}
     zoomBy() {}
     recentre() {}
+    setLook() {}
+    guideTo(target: unknown) {
+      engineCalls.guideTo(target);
+    }
     setEditMode() {}
     setEditSelection() {}
     setRoomLayout() {}
@@ -115,12 +120,13 @@ describe("InboxView: world view and the docked panel", () => {
     expect(side().getByRole("tab", { name: "Send" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("shows the live banner and its button opens the form", async () => {
+  it("shows the live banner and its button walks the visitor to reception", async () => {
+    engineCalls.guideTo.mockClear();
     serve([request(2, "new"), request(1, "in_progress")]);
     await renderInbox();
     const banner = await screen.findByText("1 new in the in-tray · drop yours through the mail slot");
     fireEvent.click(within(banner.closest(".world-banner") as HTMLElement).getByRole("button", { name: "Drop a request" }));
-    expect(side().getByRole("tab", { name: "Send" }).getAttribute("aria-selected")).toBe("true");
+    expect(engineCalls.guideTo).toHaveBeenCalledWith({ kind: "crew", role: "triage" });
   });
 
   it("opens the list and the form from the chips over the world", async () => {
@@ -144,12 +150,30 @@ describe("InboxView: world view and the docked panel", () => {
     expect(screen.queryByRole("dialog", { name: "Who is sending?" })).toBeNull();
   });
 
-  it("keeps the form reachable in the panel while the look is being picked", async () => {
+  it("greets a first-time visitor at reception and checks them in (name and look) in a system card", async () => {
     window.localStorage.removeItem(VISITOR_LOOK_STORAGE_KEY);
+    window.localStorage.removeItem(SENDER_NAME_STORAGE_KEY);
     await renderInbox();
-    expect(screen.getByRole("group", { name: "Pick your look" })).toBeTruthy();
+    const talk = within(screen.getByRole("dialog", { name: "Reception elf" }));
+    expect(talk.getByText(/First time here\?/)).toBeTruthy();
+    // the whole line at once ends typing, then the choices stand at the box's top-right
+    fireEvent.click(screen.getByRole("dialog", { name: "Reception elf" }).querySelector(".talk-box") as HTMLElement);
+    fireEvent.click(talk.getByRole("button", { name: /Check in/ }));
+    const card = within(screen.getByRole("form", { name: "Check in at reception" }));
+    fireEvent.change(card.getByLabelText("Your name"), { target: { value: "Grace" } });
+    fireEvent.click(card.getByRole("button", { name: "Look 3" }));
+    fireEvent.click(card.getByRole("button", { name: "Check in" }));
+    expect(window.localStorage.getItem(SENDER_NAME_STORAGE_KEY)).toBe("Grace");
+    expect(window.localStorage.getItem(VISITOR_LOOK_STORAGE_KEY)).toBe("visitor_3");
+    expect(within(screen.getByRole("dialog", { name: "Reception elf" })).getByText("All set, Grace! What can we do for you?")).toBeTruthy();
+  });
+
+  it("keeps the form reachable in the panel without walking, with the name asked there first", async () => {
+    window.localStorage.removeItem(SENDER_NAME_STORAGE_KEY);
+    await renderInbox();
+    fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.click(side().getByRole("tab", { name: "Send" }));
-    expect(side().getByLabelText("What should the night crew do?")).toBeTruthy();
+    expect(side().getByLabelText("Your name")).toBeTruthy();
   });
 });
 
@@ -215,12 +239,14 @@ describe("InboxView: dashboard view", () => {
     expect(screen.getByRole("heading", { name: "Hand the work to the night crew" })).toBeTruthy();
   });
 
-  it("opens the form in the world from the hero's call to action", async () => {
+  it("leads from the hero's call to action into the workshop and over to reception", async () => {
+    engineCalls.guideTo.mockClear();
     await renderInbox();
     fireEvent.click(views().getByRole("button", { name: "Dashboard" }));
     fireEvent.click(screen.getByRole("button", { name: "Drop a request" }));
     expect(views().getByRole("button", { name: "World" }).getAttribute("aria-pressed")).toBe("true");
-    expect(side().getByRole("tab", { name: "Send" }).getAttribute("aria-selected")).toBe("true");
+    await act(async () => undefined);
+    expect(engineCalls.guideTo).toHaveBeenCalledWith({ kind: "crew", role: "triage" });
   });
 
   it("lists only this sender's requests under My requests, and the crew's work", async () => {

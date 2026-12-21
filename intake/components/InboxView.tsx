@@ -56,7 +56,7 @@ interface InboxViewProps {
 export function InboxView({ source = null, initialView = "world", editMode = false }: Readonly<InboxViewProps>) {
   const { t } = useLanguage();
   const { state, refreshing, reload } = useRequests();
-  const { name } = useSenderName();
+  const { name, saveName } = useSenderName();
   const { look, saveLook } = useVisitorLook();
   const detected = useSyncExternalStore(subscribeNever, getClientSupport, getServerSupport);
   const [failed, setFailed] = useState(false);
@@ -92,7 +92,24 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
     setCollapsed(false);
     setSheetOpen(true);
   }, [setView]);
-  const openForm = useCallback(() => openSide("send"), [openSide]);
+  const [receptionCall, setReceptionCall] = useState(0);
+  /** The dashboard's call to action: into the workshop and over to reception (the side form without WebGL). */
+  const goReception = useCallback(() => {
+    if (failed || detected !== "webgl") {
+      openSide("send");
+      return;
+    }
+    setView("world");
+    setReceptionCall((n) => n + 1);
+  }, [detected, failed, openSide, setView]);
+  const reloadOnly = useCallback(() => reload(), [reload]);
+  const checkIn = useCallback(
+    (newName: string, newLook: VisitorLook) => {
+      saveName(newName);
+      saveLook(newLook);
+    },
+    [saveName, saveLook],
+  );
   const showWorld = useCallback(() => setView("world"), [setView]);
   const showDashboard = useCallback(() => setView("dashboard"), [setView]);
   const fail = useCallback(() => setFailed(true), []);
@@ -126,13 +143,7 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
         </div>
       </div>
     );
-  } else if (mode === "webgl" && name === null) {
-    stage = (
-      <div className="world world-intro">
-        <NamePrompt />
-      </div>
-    );
-  } else if (mode === "webgl" && (look === null || pickingLook)) {
+  } else if (mode === "webgl" && pickingLook) {
     stage = (
       <section className="world world-intro" aria-label={t("lookTitle")}>
         <div className="panel world-looks">
@@ -140,14 +151,21 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
         </div>
       </section>
     );
-  } else if (mode === "webgl" && look !== null) {
+  } else if (mode === "webgl") {
+    // first-time visitors walk in with the first look; the receptionist checks them in (name and look)
     stage = (
       <WorkshopWorld
         requests={sceneRequests}
-        look={look}
+        look={look ?? "visitor_1"}
+        name={name}
         paused={receipt !== null || editingName}
         preview={preview}
         banner={bannerLine(sceneRequests, t)}
+        source={source}
+        receptionCall={receptionCall}
+        onCheckIn={checkIn}
+        onSubmitted={reloadOnly}
+        onViewReceipt={setReceipt}
         onOpenSide={openSide}
         onDashboard={showDashboard}
         onEnter={showWorld}
@@ -178,7 +196,7 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
       <main className={shellClasses.filter(Boolean).join(" ")}>
         <h2 className="visually-hidden">{t("inboxTitle")}</h2>
         {preview && (
-          <Dashboard requests={sceneRequests} name={name} onSend={openForm} onViewReceipt={setReceipt} />
+          <Dashboard requests={sceneRequests} name={name} onSend={goReception} onViewReceipt={setReceipt} />
         )}
         <div className="shell-stage">{stage}</div>
         {mode === "webgl" && (
@@ -199,7 +217,13 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
                   </div>
                 </>
               ),
-              send: <RequestForm source={source} onSubmitted={handleSubmitted} />,
+              send: (
+                <>
+                  {/* without walking: give the name here, then the form (keyboards and screen readers) */}
+                  {name === null && <NamePrompt />}
+                  <RequestForm source={source} onSubmitted={handleSubmitted} />
+                </>
+              ),
             }}
           />
         )}

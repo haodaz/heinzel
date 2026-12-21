@@ -1,0 +1,142 @@
+// The pink-braided elf at the reception desk: she checks visitors in (name and look), takes their request, gives the
+// receipt, makes a first read of what kind of request it is and walks them to the crew member who asks the details.
+// She also tells who the Heinzel are and what each of them does.
+
+import { formatRequestNumber } from "../../receipt";
+import { followUpNode, go, choice, commonChoices, LEAVE, progressNode, thanksNode, type NpcDef, type Text } from "../talkTypes";
+import { KIND_GUIDE, type RequestKind } from "../triage";
+
+const S = {
+  firstVisit: {
+    zh: "欢迎来到夜班工坊！你是第一次来吧？先登记一下：怎么称呼你，想以什么样子在工坊里走动？",
+    en: "Welcome to the night workshop! First time here? Let me check you in: what should we call you, and how would you like to look while you walk around?",
+  },
+  welcomeBack: { zh: "{name}，欢迎回来！有什么需要？", en: "Welcome back, {name}! What can we do for you?" },
+  registered: { zh: "记好了，{name}！有什么需要？", en: "All set, {name}! What can we do for you?" },
+  register: { zh: "登记", en: "Check in" },
+  send: { zh: "登记需求", en: "Drop a request" },
+  who: { zh: "你们是谁？", en: "Who are you?" },
+  what: { zh: "你们能做什么？", en: "What can you do?" },
+  whoLines: [
+    {
+      zh: "我们是 Heinzel，科隆老传说里的家务小精灵。从前，城里的人睡着了，我们就悄悄出来，把木匠、面包师没干完的活全做好。",
+      en: "We are the Heinzel, the household elves of the old Cologne legend. Long ago, when the town fell asleep, we crept out and finished the carpenters' and bakers' work.",
+    },
+    {
+      zh: "现在我们在这里给好大壮干活。白天你把需求放进来，好大壮睡觉的时候我们开工，等她早上醒来，大部分活已经做完了。",
+      en: "Now we work here for Hao Dazhuang, the Product Creator. You drop your requests in by day; while she sleeps we get to work, and by morning most of it is done.",
+    },
+  ],
+  crewLines: [
+    {
+      zh: "我在前台登记、分诊，看看每件事该找谁。修理精灵修 bug、做小改动，都在单独的分支上，好大壮点头之前什么都不上线。",
+      en: "I check people in and sort each request to the right elf. The fixer fixes bugs and makes small changes, each on its own branch; nothing goes live before Hao Dazhuang says yes.",
+    },
+    {
+      zh: "检查精灵用 SonarQube 和 Tirion 把每一处改动都过一遍。分析墙的老法师把大家的反馈整理成洞察。",
+      en: "The checker goes over every change with SonarQube and Tirion. The old analyst at the analysis wall turns everyone's feedback into insights.",
+    },
+    {
+      zh: "晨报精灵把一夜的进展写成晨报，好大壮醒来第一眼就能看到。",
+      en: "And the reporter writes the night's progress into the morning report, the first thing Hao Dazhuang reads when she wakes.",
+    },
+  ],
+  received: { zh: "收到！回执号 {number}，我先替你收好。", en: "Got it! Your receipt number is {number}; I'll keep it safe." },
+  read: {
+    bug: {
+      zh: "这听起来像个故障。去工作台找修理精灵，告诉他怎么复现吧。",
+      en: "That sounds like a bug. Go to the workbench and tell the fixer how to make it happen.",
+    },
+    taste: {
+      zh: "这像是界面和品味的事，得产品主创拍板。去她的办公室留个话吧。",
+      en: "That is a question of look and taste; the Product Creator decides those. Leave her a note in her office.",
+    },
+    data: {
+      zh: "这像是个数据问题，去分析墙找老法师聊聊细节吧。",
+      en: "That looks like a data question. Go and talk the details over with the old analyst at the analysis wall.",
+    },
+    document: {
+      zh: "这像是要写一份文档，晨报编辑部的晨报精灵最会写。去找他吧。",
+      en: "That sounds like a document to write; the reporter in the morning-report corner writes best. Go and see him.",
+    },
+    question: {
+      zh: "这是个问题，晨报精灵会在晨报里回答。去跟他说说你最想知道什么吧。",
+      en: "That is a question; the reporter will answer it in the morning report. Tell him what you most want to know.",
+    },
+    vague: {
+      zh: "我还不太确定要做什么。能再补充一点吗？",
+      en: "I'm not quite sure what to do yet. Could you tell me a little more?",
+    },
+  } satisfies Record<RequestKind, Text>,
+  takeMe: { zh: "带我去", en: "Take me there" },
+  addMore: { zh: "补充一下", en: "Add more" },
+  receipt: { zh: "查看回执", en: "See the receipt" },
+  noThanks: { zh: "不用了", en: "No, thanks" },
+  vagueIntro: { zh: "关于 {number}：", en: "About {number}:" },
+  vagueQuestion: {
+    zh: "能具体说说是哪个页面、想要什么结果吗？",
+    en: "Which page is it about, and what result would you like?",
+  },
+};
+
+export const RECEPTION: NpcDef = {
+  id: "reception",
+  name: { zh: "前台精灵", en: "Reception elf" },
+  heading: { zh: "前台 · 登记与分诊", en: "Reception & triage" },
+  color: "#f29bb8",
+  portrait: "triage",
+  nodes: {
+    root: (ctx, say) =>
+      ctx.name === null
+        ? {
+            lines: [say(S.firstVisit)],
+            choices: [choice(say(S.register), { kind: "register" }), choice(say(S.who), go("who")), choice(ctx.t("choiceLeave"), LEAVE)],
+          }
+        : {
+            lines: [say(S.welcomeBack, { name: ctx.name })],
+            choices: [
+              choice(say(S.send), { kind: "send" }),
+              choice(say(S.who), go("who")),
+              choice(say(S.what), go("what")),
+              ...commonChoices(say),
+            ],
+          },
+    registered: (ctx, say) => ({
+      lines: [say(S.registered, { name: ctx.name ?? "" })],
+      choices: [choice(say(S.send), { kind: "send" }), choice(say(S.who), go("who")), ...commonChoices(say)],
+    }),
+    who: (ctx, say) => ({
+      lines: S.whoLines.map((line) => say(line)),
+      choices: [
+        choice(say(S.what), go("what")),
+        ctx.name === null ? choice(say(S.register), { kind: "register" }) : choice(say(S.send), { kind: "send" }),
+        choice(ctx.t("choiceLeave"), LEAVE),
+      ],
+    }),
+    what: (ctx, say) => ({
+      lines: S.crewLines.map((line) => say(line)),
+      choices: [
+        ctx.name === null ? choice(say(S.register), { kind: "register" }) : choice(say(S.send), { kind: "send" }),
+        ...commonChoices(say),
+      ],
+    }),
+    received: (ctx, say) => {
+      const last = ctx.last;
+      if (!last) return { lines: [say(S.welcomeBack, { name: ctx.name ?? "" })], choices: commonChoices(say) };
+      const number = formatRequestNumber(last.request.requestNumber);
+      const to = KIND_GUIDE[last.kind];
+      const receipt = choice(say(S.receipt), { kind: "receipt", requestId: last.request.id });
+      const onward =
+        to === "reception"
+          ? choice(say(S.addMore), { kind: "answer", requestId: last.request.id, question: say(S.vagueQuestion) })
+          : choice(say(S.takeMe), { kind: "guide", to, node: "followup" });
+      return {
+        lines: [say(S.received, { number }), say(S.read[last.kind])],
+        choices: [onward, receipt, choice(say(S.noThanks), LEAVE)],
+      };
+    },
+    followup: (ctx, say) => followUpNode(ctx, say, S.vagueIntro, S.vagueQuestion),
+    progress: progressNode,
+    thanks: thanksNode,
+  },
+};

@@ -34,6 +34,16 @@ export function tryGetSupabase(): SupabaseClient | null {
   }
 }
 
+/**
+ * Whether a database error means the table or column is not there yet (migration 0003 not run): Postgres
+ * undefined table / column, or PostgREST not finding it in its schema cache. The app then falls back to
+ * name-only mode instead of failing.
+ */
+export function isMissingSchema(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return ["42P01", "42703", "PGRST204", "PGRST205"].includes(error.code ?? "");
+}
+
 export function logDbError(context: string, error: { message: string } | null): void {
   console.error(`${context}: ${error?.message ?? "no data returned"}`);
 }
