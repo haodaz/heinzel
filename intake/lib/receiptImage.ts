@@ -137,13 +137,13 @@ export const MAX_TEXT_LINES = 30;
 const PADDING = 40;
 const INNER = RECEIPT_WIDTH - PADDING * 2;
 const COLORS = {
-  ink: "#1d2a3f",
-  faint: "#6b7a91",
-  line: "#cddcf5",
-  tint: "#f3f7fd",
-  blue: "#3f6fd1",
-  deep: "#24478f",
-  white: "#ffffff",
+  ink: "#3a2a1c",
+  faint: "#7c6650",
+  line: "#edd8b0",
+  tint: "#fdf8ee",
+  amber: "#9c5b22",
+  deep: "#6b3a14",
+  white: "#fffdf8",
 };
 const LABEL_FONT = receiptFont(14);
 const VALUE_FONT = receiptFont(17);
@@ -156,7 +156,7 @@ function text(value: string, x: number, y: number, font: string, color: string, 
 
 function layoutHeader(ops: DrawOp[], content: ReceiptContent, top: number): number {
   ops.push(
-    { kind: "rect", x: PADDING, y: top, width: 44, height: 44, radius: 12, fill: COLORS.blue },
+    { kind: "rect", x: PADDING, y: top, width: 44, height: 44, radius: 12, fill: COLORS.amber },
     text("H", PADDING + 22, top + 30, receiptFont(22, 700), COLORS.white, "center"),
     text(content.appName, PADDING + 58, top + 16, LABEL_FONT, COLORS.faint),
     text(content.title, PADDING + 58, top + 41, receiptFont(20, 700), COLORS.ink),
@@ -199,7 +199,7 @@ function layoutNext(ops: DrawOp[], content: ReceiptContent, top: number, measure
   const height = 16 + 20 + lines.length * 26 + 14;
   ops.push(
     { kind: "rect", x: PADDING, y: top, width: INNER, height, radius: 10, fill: COLORS.tint },
-    { kind: "rect", x: PADDING, y: top, width: 4, height, radius: 2, fill: COLORS.blue },
+    { kind: "rect", x: PADDING, y: top, width: 4, height, radius: 2, fill: COLORS.amber },
     text(content.nextTitle, PADDING + 20, top + 30, LABEL_FONT, COLORS.faint),
   );
   lines.forEach((line, index) => ops.push(text(line, PADDING + 20, top + 58 + index * 26, font, COLORS.ink)));

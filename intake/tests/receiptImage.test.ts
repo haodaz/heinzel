@@ -117,7 +117,7 @@ describe("layoutReceipt", () => {
     const drawn = texts(layout.ops);
     expect(layout.width).toBe(RECEIPT_WIDTH);
     for (const part of [
-      "Heinzel",
+      "Heinzel 夜班工坊",
       "请求回执",
       "请求编号",
       "HZ-0007",
@@ -158,7 +158,7 @@ describe("layoutReceipt", () => {
 
   it("draws the status as a badge in its colours", () => {
     const layout = layoutReceipt(contentIn("en", { ...request, status: "needs_you" }), measure);
-    expect(layout.ops).toContainEqual(expect.objectContaining({ kind: "rect", fill: "#24478f", height: 30 }));
+    expect(layout.ops).toContainEqual(expect.objectContaining({ kind: "rect", fill: "#8f4a17", height: 30 }));
     expect(layout.ops).toContainEqual(expect.objectContaining({ kind: "text", text: "Needs you", color: "#ffffff" }));
   });
 });

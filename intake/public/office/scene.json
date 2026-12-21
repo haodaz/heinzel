@@ -1,0 +1,13 @@
+{
+  "stations": {
+    "inbox": { "x": 9, "y": 74 },
+    "triage": { "x": 24, "y": 80 },
+    "fixer": { "x": 42, "y": 86 },
+    "checker": { "x": 61, "y": 84 },
+    "analyst": { "x": 79, "y": 70 },
+    "reporter": { "x": 91, "y": 88 },
+    "creator": { "x": 52, "y": 62 }
+  },
+  "elfHeightPct": 16,
+  "cardOffset": { "x": 5, "y": -4 }
+}
