@@ -11,6 +11,7 @@ vi.mock("@/lib/supabase.server", () => ({ getSupabase: vi.fn(), ATTACHMENTS_BUCK
 
 const row: RequestRow = {
   id: "11111111-1111-4111-8111-111111111111",
+  request_number: 7,
   created_at: "2026-12-20T10:00:00Z",
   updated_at: "2026-12-20T10:00:00Z",
   sender: "Ada",
@@ -56,6 +57,7 @@ describe("GET /api/requests", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     const { requests } = await response.json();
     expect(requests).toHaveLength(2);
+    expect(requests[0].requestNumber).toBe(7);
     expect(requests[0].attachments[0]).toMatchObject({ fileName: "screen.png", sizeBytes: 10 });
     expect(requests[1].attachments).toEqual([]);
     expect(fake.callsTo("requests", "order")[0].args).toEqual(["created_at", { ascending: false }]);
@@ -98,10 +100,13 @@ describe("POST /api/requests", () => {
     const response = await post(JSON.stringify({ sender: " Ada ", text: " Fix the login button ", language: "en" }));
 
     expect(response.status).toBe(201);
-    expect((await response.json()).request).toMatchObject({ id: row.id, status: "new", attachments: [] });
+    expect((await response.json()).request).toMatchObject({ id: row.id, requestNumber: 7, status: "new", attachments: [] });
     const [inserted] = fake.callsTo("requests", "insert")[0].args as [Record<string, string>];
     expect(inserted).toMatchObject({ sender: "Ada", text: "Fix the login button", language: "en" });
     expect(inserted.id).toMatch(/^[0-9a-f-]{36}$/);
+    // The database assigns the number; the app never writes it.
+    expect(Object.keys(inserted).sort()).toEqual(["id", "language", "sender", "text"]);
+    expect(fake.callsTo("requests", "select")[0].args[0]).toContain("request_number");
     expect(fake.client.storage.from).not.toHaveBeenCalled();
   });
 

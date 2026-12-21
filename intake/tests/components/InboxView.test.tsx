@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const first: IntakeRequest = {
   id: "r1",
+  requestNumber: 7,
   createdAt: "2026-12-20T10:00:00Z",
   updatedAt: "2026-12-20T10:00:00Z",
   sender: "Ada",
@@ -32,6 +33,7 @@ const first: IntakeRequest = {
 const second: IntakeRequest = {
   ...first,
   id: "r2",
+  requestNumber: 8,
   status: "done",
   text: "Add CSV export",
   statusNote: undefined,

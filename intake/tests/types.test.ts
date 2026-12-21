@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { toIntakeRequest, type AttachmentRow, type RequestRow } from "@/lib/types";
+import { REQUEST_COLUMNS, toIntakeRequest, type AttachmentRow, type RequestRow } from "@/lib/types";
 
 const requestRow: RequestRow = {
   id: "r1",
+  request_number: 7,
   created_at: "2026-12-20T10:00:00Z",
   updated_at: "2026-12-20T11:00:00Z",
   sender: "Ada",
@@ -23,10 +24,17 @@ const attachmentRow: AttachmentRow = {
   storage_path: "requests/r1/a1-screen.png",
 };
 
+describe("REQUEST_COLUMNS", () => {
+  it("reads the request number from the database", () => {
+    expect(REQUEST_COLUMNS.split(", ")).toContain("request_number");
+  });
+});
+
 describe("toIntakeRequest", () => {
   it("maps database rows to the app shape", () => {
     expect(toIntakeRequest(requestRow, [attachmentRow])).toEqual({
       id: "r1",
+      requestNumber: 7,
       createdAt: "2026-12-20T10:00:00Z",
       updatedAt: "2026-12-20T11:00:00Z",
       sender: "Ada",

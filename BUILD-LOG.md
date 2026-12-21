@@ -20,3 +20,4 @@ What was built, with which tool, and which SonarQube issues were found and fixed
 | 2026-12-20 | Tirion | Demo app step 5: store ranking (top/bottom 3, share, half-year growth) with a dependency-free SVG bar chart, tests. |
 | 2026-12-20 | Tirion | Demo app step 6: feedback themes from zh/en keyword rules (6 themes, sentiment from rating, recent complaints, unmatched count), stacked bar chart, tests. |
 | 2026-12-20 | Tirion | Demo app step 7: `PLANTED.md` lists the 5 planted functional bugs and 4 planted SonarQube code smells; README explains how to add an analysis. |
+| 2026-12-20 | Tirion | Intake receipt step 1: committed `0002_request_number.sql` (identity column already run in Supabase); `request_number` is read in list and create responses, never written; tests. |

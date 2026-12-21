@@ -22,6 +22,8 @@ export interface Attachment {
 
 export interface IntakeRequest {
   id: string;
+  /** Assigned by the database (identity column); shown as HZ-0007. */
+  requestNumber: number;
   createdAt: string;
   updatedAt: string;
   sender: string;
@@ -45,6 +47,7 @@ export interface AttachmentRow {
 
 export interface RequestRow {
   id: string;
+  request_number: number;
   created_at: string;
   updated_at: string;
   sender: string;
@@ -55,7 +58,7 @@ export interface RequestRow {
 }
 
 /** Columns selected from the database, matching RequestRow and AttachmentRow. */
-export const REQUEST_COLUMNS = "id, created_at, updated_at, sender, text, language, status, status_note";
+export const REQUEST_COLUMNS = "id, request_number, created_at, updated_at, sender, text, language, status, status_note";
 export const ATTACHMENT_COLUMNS = "id, request_id, created_at, file_name, kind, mime_type, size_bytes, storage_path";
 
 export function toAttachment(row: AttachmentRow): Attachment {
@@ -72,6 +75,7 @@ export function toAttachment(row: AttachmentRow): Attachment {
 export function toIntakeRequest(row: RequestRow, attachments: readonly AttachmentRow[] = []): IntakeRequest {
   return {
     id: row.id,
+    requestNumber: row.request_number,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     sender: row.sender,
