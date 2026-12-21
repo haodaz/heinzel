@@ -41,8 +41,9 @@ describe("accounts", () => {
   it("says accounts are not there yet before migration 0003, so the app stays in name-only mode", async () => {
     withFake({ users: [{ error: MISSING }] });
     const response = await GET(new Request("http://localhost/api/account"));
-    expect(await response.json()).toEqual({ available: false, user: null });
-    withFake({ users: [{ error: MISSING }] });
+    expect(await response.json()).toEqual({ available: false, logins: false, user: null });
+    // the insert with migration 0004's columns fails, then the one without them
+    withFake({ users: [{ error: MISSING }, { error: MISSING }] });
     expect((await register(json("/api/account", { name: "Ada", password: "lantern-night-7" }))).status).toBe(503);
   });
 
@@ -50,9 +51,11 @@ describe("accounts", () => {
     const fake = withFake({ users: [{ data: USER }] });
     const response = await register(json("/api/account", { name: "  Ada ", password: "lantern-night-7", look: "visitor_2" }));
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ user: USER });
+    // a row without the login column (before migration 0004) signs in with its name
+    expect(await response.json()).toEqual({ user: { ...USER, login: "ada" } });
     const row = fake.callsTo("users", "insert")[0].args[0] as Record<string, string>;
     expect(row.name).toBe("Ada");
+    expect(row.display_name).toBe("Ada");
     expect(row.password_hash).toMatch(/^[0-9a-f]{128}$/);
     expect(row).not.toHaveProperty("password");
     expect(readSession(cookieOf(response), SECRET)).toEqual({ userId: USER.id });
@@ -69,7 +72,7 @@ describe("accounts", () => {
     const { hash, salt } = await hashPassword("lantern-night-7");
     withFake({ users: [{ data: { ...USER, password_hash: hash, password_salt: salt } }] });
     const ok = await login(json("/api/account/login", { name: "ADA", password: "lantern-night-7" }));
-    expect(await ok.json()).toEqual({ user: USER });
+    expect(await ok.json()).toEqual({ user: { ...USER, login: "ada" } });
     expect(readSession(cookieOf(ok), SECRET)).toEqual({ userId: USER.id });
 
     withFake({ users: [{ data: { ...USER, password_hash: hash, password_salt: salt } }] });
@@ -92,10 +95,67 @@ describe("accounts", () => {
   });
 
   it("tells who is signed in", async () => {
-    withFake({ users: [{ data: [] }, { data: USER }] });
+    withFake({ users: [{ data: [] }, { data: [] }, { data: { ...USER, login: "ada@example.com", display_name: "Ada L." } }] });
     const cookie = `${SESSION_COOKIE}=${createSessionToken(SECRET, Date.now(), 60, USER.id)}`;
     const response = await GET(new Request("http://localhost/api/account", { headers: { cookie } }));
-    expect(await response.json()).toEqual({ available: true, user: USER });
+    expect(await response.json()).toEqual({
+      available: true,
+      logins: true,
+      user: { id: USER.id, name: "Ada L.", login: "ada@example.com", look: "visitor_2" },
+    });
+  });
+});
+
+describe("logins apart from display names (migration 0004)", () => {
+  const LOGGED = { ...USER, login: "ada@example.com", display_name: "Ada L." };
+
+  it("registers a login, the name we call the person, and a password", async () => {
+    const fake = withFake({ users: [{ data: LOGGED }] });
+    const response = await register(
+      json("/api/account", { login: " Ada@Example.com ", displayName: "Ada L.", password: "lantern-night-7" }),
+    );
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ user: { id: USER.id, name: "Ada L.", login: "ada@example.com", look: "visitor_2" } });
+    expect(fake.callsTo("users", "insert")[0].args[0]).toMatchObject({
+      login: "ada@example.com",
+      display_name: "Ada L.",
+      name: "Ada L.",
+    });
+  });
+
+  it("refuses a taken login and a malformed one", async () => {
+    withFake({ users: [{ error: { message: "duplicate", code: "23505" } }] });
+    const taken = await register(json("/api/account", { login: "ada_l", displayName: "Ada", password: "lantern-night-7" }));
+    expect(taken.status).toBe(409);
+    expect(await taken.json()).toMatchObject({ error: "login_taken" });
+    for (const bad of ["ab", "ada@", "has space", "夜班"]) {
+      withFake({});
+      expect((await register(json("/api/account", { login: bad, displayName: "Ada", password: "lantern-night-7" }))).status).toBe(400);
+    }
+  });
+
+  it("still registers by name while the login column does not exist yet", async () => {
+    const fake = withFake({ users: [{ error: { message: "column login does not exist", code: "42703" } }, { data: USER }] });
+    const response = await register(json("/api/account", { login: "ada_l", displayName: "Ada", password: "lantern-night-7" }));
+    expect(response.status).toBe(201);
+    const fallback = fake.callsTo("users", "insert")[1].args[0] as Record<string, string>;
+    expect(fallback).not.toHaveProperty("login");
+    expect(fallback.name).toBe("Ada");
+  });
+
+  it("signs in by login, and by name before the column exists", async () => {
+    const { hash, salt } = await hashPassword("lantern-night-7");
+    const fake = withFake({ users: [{ data: { ...LOGGED, password_hash: hash, password_salt: salt } }] });
+    const ok = await login(json("/api/account/login", { login: "ADA@example.com", password: "lantern-night-7" }));
+    expect(await ok.json()).toMatchObject({ user: { name: "Ada L.", login: "ada@example.com" } });
+    expect(fake.callsTo("users", "ilike")[0].args).toEqual(["login", "ada@example.com"]);
+
+    const old = withFake({
+      users: [{ error: { message: "column login does not exist", code: "42703" } }, { data: { ...USER, password_hash: hash, password_salt: salt } }],
+    });
+    const byName = await login(json("/api/account/login", { login: "Ada", password: "lantern-night-7" }));
+    expect(byName.status).toBe(200);
+    expect(old.callsTo("users", "ilike")[1].args).toEqual(["name", "ada"]);
   });
 });
 

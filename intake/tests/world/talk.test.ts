@@ -61,6 +61,7 @@ describe("NPC conversations", () => {
           for (const variant of [
             ctx(locale),
             ctx(locale, { name: null, mine: [], creatorAwake: true }),
+            ctx(locale, { name: null, mine: [], logins: true }),
             ...kinds.map((kind) => ctx(locale, { last: { request: all[0], kind } })),
           ]) {
             const talk = buildTalk({ npc: id, node }, variant);
@@ -80,6 +81,10 @@ describe("NPC conversations", () => {
     const first = buildTalk({ npc: "reception", node: "root" }, ctx("zh", { name: null }));
     expect(first.lines[0]).toContain("第一次来");
     expect(first.choices[0].action).toEqual({ kind: "register" });
+    expect(first.lines[0]).not.toContain("登录名");
+    const withLogin = buildTalk({ npc: "reception", node: "root" }, ctx("zh", { name: null, logins: true }));
+    expect(withLogin.lines[0]).toContain("登录名");
+    expect(withLogin.lines[0]).toContain("怎么称呼你");
     const back = buildTalk({ npc: "reception", node: "root" }, ctx("en"));
     expect(back.lines[0]).toBe("Welcome back, Ada! What can we do for you?");
     expect(back.choices[0].action).toEqual({ kind: "send" });

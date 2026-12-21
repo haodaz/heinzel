@@ -16,7 +16,7 @@ import { SignOutButton } from "./SignOutButton";
 import { useLanguage } from "./LanguageProvider";
 import { useRequests } from "./useRequests";
 import { useSenderName } from "./useSenderName";
-import { useAccount } from "./useAccount";
+import { saveDisplayName, useAccount } from "./useAccount";
 import { Dashboard } from "./shell/Dashboard";
 import { SidePanel } from "./shell/SidePanel";
 import { ViewTabs } from "./shell/ViewTabs";
@@ -108,6 +108,18 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
     setReceptionCall((n) => n + 1);
   }, [detected, failed, openSide, setView]);
   const reloadOnly = useCallback(() => reload(), [reload]);
+  /** After the name dialog: a signed-in account also saves the name it is called by. */
+  const finishName = useCallback(
+    (saved: string | null) => {
+      setEditingName(false);
+      if (saved !== null && account.user) {
+        void saveDisplayName(saved).then((ok) => {
+          if (ok) void account.refresh();
+        });
+      }
+    },
+    [account],
+  );
   const checkIn = useCallback(
     (newName: string, newLook: VisitorLook) => {
       saveName(newName);
@@ -166,6 +178,7 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
         name={name}
         userId={userId}
         accounts={account.available}
+        logins={account.logins}
         paused={receipt !== null || editingName}
         preview={preview}
         banner={bannerLine(sceneRequests, t)}
@@ -200,7 +213,18 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
   const shellClasses = ["shell", `shell-${view}`, mode === "flat" ? "is-flat" : "", collapsed ? "side-collapsed" : ""];
   return (
     <div className="app">
-      <AppHeader nav={<ViewTabs view={view} onView={setView} />} chips={nameChip} />
+      <AppHeader
+        nav={<ViewTabs view={view} onView={setView} />}
+        chips={
+          <>
+            {nameChip}
+            {/* the login is only for its owner: shown in the ⋯ menu on phones, never on cards or the board */}
+            {account.user && account.logins && (
+              <span className="chip login-chip">{fill(t("accountLoginShown"), { login: account.user.login })}</span>
+            )}
+          </>
+        }
+      />
       <main className={shellClasses.filter(Boolean).join(" ")}>
         <h2 className="visually-hidden">{t("inboxTitle")}</h2>
         {preview && (
@@ -238,7 +262,10 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
       </main>
       {editingName && (
         <WorldPanel title={t("nameTitle")} onClose={closeName}>
-          <NamePrompt startEditing onDone={closeName} />
+          {account.user && account.logins && (
+            <p className="hint account-login">{fill(t("accountLoginShown"), { login: account.user.login })}</p>
+          )}
+          <NamePrompt startEditing initialName={name} onDone={finishName} />
         </WorldPanel>
       )}
       {receipt && <ReceiptDialog key={receipt.id} request={receipt} onClose={closeReceipt} />}

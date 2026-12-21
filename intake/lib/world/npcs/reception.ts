@@ -12,6 +12,10 @@ const S = {
     zh: "欢迎来到夜班工坊！你是第一次来吧？先登记一下：怎么称呼你，想以什么样子在工坊里走动？",
     en: "Welcome to the night workshop! First time here? Let me check you in: what should we call you, and how would you like to look while you walk around?",
   },
+  firstVisitLogin: {
+    zh: "欢迎来到夜班工坊！你是第一次来吧？先登记一下：起一个登录名（建议用邮箱，只用来登录，别人看不到），再告诉我怎么称呼你、想以什么样子在工坊里走动。",
+    en: "Welcome to the night workshop! First time here? Let me check you in: pick a login (an email address works well; it is only for signing in and nobody else sees it), then tell me what we should call you and how you would like to look while you walk around.",
+  },
   welcomeBack: { zh: "{name}，欢迎回来！有什么需要？", en: "Welcome back, {name}! What can we do for you?" },
   registered: { zh: "记好了，{name}！有什么需要？", en: "All set, {name}! What can we do for you?" },
   register: { zh: "登记", en: "Check in" },
@@ -104,7 +108,7 @@ export const RECEPTION: NpcDef = {
     root: (ctx, say) =>
       ctx.name === null
         ? {
-            lines: [say(S.firstVisit)],
+            lines: [say(ctx.logins ? S.firstVisitLogin : S.firstVisit)],
             choices: [choice(say(S.register), { kind: "register" }), choice(say(S.who), go("who")), choice(ctx.t("choiceLeave"), LEAVE)],
           }
         : {

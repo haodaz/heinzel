@@ -32,8 +32,10 @@ interface WorkshopWorldProps {
   name: string | null;
   /** The signed-in account, whose requests are "mine" (null: name-only mode). */
   userId?: string | null;
-  /** Accounts are on (migration 0003): check-in registers a name + password. */
+  /** Accounts are on (migration 0003): check-in registers an account with a password. */
   accounts?: boolean;
+  /** Accounts sign in with a login apart from the display name (migration 0004). */
+  logins?: boolean;
   /** A dialog is open over the page (receipt, name): the visitor stands still. */
   paused: boolean;
   /** The small live preview on the dashboard: no controls, no walking. */
@@ -73,6 +75,7 @@ export function WorkshopWorld({
   name,
   userId = null,
   accounts = false,
+  logins = false,
   paused,
   preview = false,
   banner,
@@ -235,11 +238,12 @@ export function WorkshopWorld({
       all: requests,
       mine: myRequests(requests, name, userId),
       name,
+      logins: accounts && logins,
       creatorAwake: awake,
       last,
       asking,
     }),
-    [locale, t, stacks, requests, name, userId, awake, last, asking],
+    [locale, t, stacks, requests, name, userId, accounts, logins, awake, last, asking],
   );
   const node = talk === null ? null : buildTalk(talk, context);
 
@@ -331,6 +335,7 @@ export function WorkshopWorld({
         initialName={name}
         initialLook={look}
         accounts={accounts}
+        logins={logins}
         onCancel={() => setCard(null)}
         onSave={(savedName, savedLook) => {
           onCheckIn(savedName, savedLook);

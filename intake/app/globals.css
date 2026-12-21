@@ -217,6 +217,11 @@ a {
   display: none;
 }
 
+/* the account's login is for its owner only: shown in the phone's ⋯ menu */
+.login-chip {
+  display: none;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -2353,6 +2358,11 @@ body:has(.receipt-dialog[open]) {
 
   .topbar-right .chip {
     justify-content: flex-start;
+  }
+
+  .topbar-right .login-chip {
+    display: inline-flex;
+    color: var(--ink-faint);
   }
 
   .name-chip {

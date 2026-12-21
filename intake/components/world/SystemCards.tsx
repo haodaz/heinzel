@@ -7,6 +7,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/passwordRules";
 import { MAX_SENDER_NAME_LENGTH, normalizeSenderName } from "@/lib/senderName";
 import { sendFollowUp } from "@/lib/threads";
 import { VISITOR_LOOKS, type VisitorLook } from "@/lib/world/manifest";
+import { MAX_LOGIN_LENGTH, normalizeLogin, signInLogin } from "@/lib/loginName";
 import { useLanguage } from "../LanguageProvider";
 import { accountError, registerAccount, signInAccount, type AccountError } from "../useAccount";
 import { SpriteThumb } from "./SpriteThumb";
@@ -14,15 +15,18 @@ import { SpriteThumb } from "./SpriteThumb";
 interface CheckInCardProps {
   initialName: string | null;
   initialLook: VisitorLook;
-  /** Accounts are on (migration 0003): check-in registers a name + password, or signs in to an account. */
+  /** Accounts are on (migration 0003): check-in registers an account with a password, or signs in to one. */
   accounts?: boolean;
-  /** Called once checked in (and, with accounts, registered or signed in). */
+  /** Accounts have a login apart from the display name (migration 0004). */
+  logins?: boolean;
+  /** Called once checked in (and, with accounts, registered or signed in), with the display name. */
   onSave: (name: string, look: VisitorLook) => void;
   onCancel: () => void;
 }
 
 const ACCOUNT_ERRORS: Record<AccountError, MessageKey> = {
   name_taken: "accountNameTaken",
+  login_taken: "accountLoginTaken",
   wrong_credentials: "accountWrong",
   too_many_attempts: "accountTooMany",
   invalid_request: "accountInvalid",
@@ -30,28 +34,44 @@ const ACCOUNT_ERRORS: Record<AccountError, MessageKey> = {
 };
 
 /**
- * Check-in at reception, in a system card above the dialogue box: the name and the look to walk around in. With
- * accounts on, a password too (registration), or "I already have an account" to sign in with name and password.
+ * Check-in at reception, in a system card above the dialogue box. Registering: (with migration 0004) a login to sign
+ * in with, never shown to others, then what we should call the person, a password and the look to walk around in;
+ * before 0004 the name is the login. "I already have an account" signs in with login and password.
  */
-export function CheckInCard({ initialName, initialLook, accounts = false, onSave, onCancel }: Readonly<CheckInCardProps>) {
+export function CheckInCard({
+  initialName,
+  initialLook,
+  accounts = false,
+  logins = false,
+  onSave,
+  onCancel,
+}: Readonly<CheckInCardProps>) {
   const { t } = useLanguage();
   const id = useId();
   const [name, setName] = useState(initialName ?? "");
+  const [login, setLogin] = useState("");
   const [look, setLook] = useState<VisitorLook>(initialLook);
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"register" | "signin">("register");
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useState<"name" | "login" | null>(null);
   const [error, setError] = useState<AccountError | null>(null);
   const [busy, setBusy] = useState(false);
+  const signingIn = accounts && mode === "signin";
+  const askLogin = accounts && (signingIn || logins);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const clean = normalizeSenderName(name);
+    const clean = signingIn ? "" : normalizeSenderName(name);
+    const cleanLogin = signingIn ? signInLogin(login) : normalizeLogin(login);
     if (clean === null) {
-      setInvalid(true);
+      setInvalid("name");
       return;
     }
-    setInvalid(false);
+    if (askLogin && cleanLogin === null) {
+      setInvalid("login");
+      return;
+    }
+    setInvalid(null);
     if (!accounts) {
       onSave(clean, look);
       return;
@@ -59,7 +79,9 @@ export function CheckInCard({ initialName, initialLook, accounts = false, onSave
     setBusy(true);
     setError(null);
     try {
-      const user = mode === "register" ? await registerAccount(clean, password, look) : await signInAccount(clean, password);
+      const user = signingIn
+        ? await signInAccount(cleanLogin as string, password)
+        : await registerAccount({ login: logins ? (cleanLogin as string) : undefined, displayName: clean, password, look });
       onSave(user.name, user.look ?? look);
     } catch (caught) {
       setError(accountError(caught));
@@ -70,20 +92,37 @@ export function CheckInCard({ initialName, initialLook, accounts = false, onSave
   return (
     <form className="system-card" aria-labelledby={`${id}-title`} onSubmit={(event) => void submit(event)}>
       <p id={`${id}-title`} className="caps">
-        {t(mode === "signin" ? "accountSignInTitle" : "checkInTitle")}
+        {t(signingIn ? "accountSignInTitle" : "checkInTitle")}
       </p>
-      <label className="field">
-        {t("nameLabel")}
-        <input
-          className="input"
-          name="senderName"
-          autoComplete="name"
-          maxLength={MAX_SENDER_NAME_LENGTH}
-          aria-invalid={invalid}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </label>
+      {askLogin && (
+        <label className="field">
+          {t("accountLogin")}
+          <input
+            className="input"
+            name="login"
+            autoComplete="username"
+            maxLength={MAX_LOGIN_LENGTH}
+            aria-invalid={invalid === "login"}
+            value={login}
+            onChange={(event) => setLogin(event.target.value)}
+          />
+          {!signingIn && <span className="hint">{t("accountLoginHint")}</span>}
+        </label>
+      )}
+      {!signingIn && (
+        <label className="field">
+          {t(accounts && logins ? "accountDisplayName" : "nameLabel")}
+          <input
+            className="input"
+            name="senderName"
+            autoComplete="nickname"
+            maxLength={MAX_SENDER_NAME_LENGTH}
+            aria-invalid={invalid === "name"}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+      )}
       {accounts && (
         <label className="field">
           {t("accountPassword")}
@@ -119,7 +158,7 @@ export function CheckInCard({ initialName, initialLook, accounts = false, onSave
       )}
       {invalid && (
         <p className="notice notice-error" role="alert">
-          {t("nameInvalid")}
+          {t(invalid === "login" ? "accountLoginInvalid" : "nameInvalid")}
         </p>
       )}
       {error && (

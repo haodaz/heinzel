@@ -58,7 +58,10 @@ export interface TalkContext {
   all: readonly IntakeRequest[];
   /** The visitor's own requests (by account or name), newest first. */
   mine: readonly IntakeRequest[];
+  /** The name we call the visitor (an account's display name), or null before check-in. */
   name: string | null;
+  /** Accounts sign in with a login apart from the display name (migration 0004): check-in asks for both. */
+  logins?: boolean;
   creatorAwake: boolean;
   /** The request the visitor just dropped at reception, with the receptionist's first read of it. */
   last: { request: IntakeRequest; kind: RequestKind } | null;

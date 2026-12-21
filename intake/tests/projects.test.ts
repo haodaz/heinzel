@@ -129,6 +129,15 @@ describe("migration 0004 (messages, two statuses, login and display name)", () =
     expect(sql).toContain("'checking'");
     expect(sql).toMatch(/begin;[\s\S]*commit;\s*$/);
   });
+
+  it("adds login and display name, backfilled from the name, with logins unique ignoring case", () => {
+    expect(sql).toContain("add column login text");
+    expect(sql).toContain("add column display_name text");
+    expect(sql).toContain("update public.users set login = lower(name), display_name = name where login is null");
+    expect(sql).toContain("create unique index users_login_lower_idx on public.users (lower(login))");
+    // the backfill comes before the columns become required
+    expect(sql.indexOf("update public.users")).toBeLessThan(sql.indexOf("alter column login set not null"));
+  });
 });
 
 describe("the pending migration", () => {
