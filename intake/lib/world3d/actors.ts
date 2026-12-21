@@ -81,7 +81,7 @@ export class Actor {
   /** Extra height for a small working bounce. */
   hop = 0;
 
-  constructor(base: string, seed: number, scale = 1) {
+  constructor(seed: number, scale = 1) {
     this.seed = seed;
     const material = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
     this.body = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
@@ -89,26 +89,32 @@ export class Actor {
     this.group.add(this.body);
     this.group.visible = false;
     this.group.scale.setScalar(scale);
-    loadSheet(base).then(
-      ({ texture, sheet }) => {
-        if (this.disposed) {
-          return;
-        }
-        this.sheet = sheet;
-        this.texture = texture.clone();
-        this.texture.needsUpdate = true;
-        material.map = this.texture;
-        material.needsUpdate = true;
-        const frame = sheet.frames[0];
-        const w = frame.w * PX;
-        const h = frame.h * PX;
-        this.body.geometry.dispose();
-        this.body.geometry = new THREE.PlaneGeometry(w, h);
-        this.body.geometry.translate(0, h / 2 - 2 * PX, 0); // the sheets' ground row sits 2 px above the bottom
-        this.group.visible = true;
-      },
-      () => undefined,
-    );
+  }
+
+  /** Loads the sheet and shows the character; one that fails to load stays hidden. */
+  async load(base: string): Promise<void> {
+    let loaded: LoadedSheet;
+    try {
+      loaded = await loadSheet(base);
+    } catch {
+      return;
+    }
+    if (this.disposed) {
+      return;
+    }
+    const { texture, sheet } = loaded;
+    this.sheet = sheet;
+    this.texture = texture.clone();
+    this.texture.needsUpdate = true;
+    this.body.material.map = this.texture;
+    this.body.material.needsUpdate = true;
+    const frame = sheet.frames[0];
+    const w = frame.w * PX;
+    const h = frame.h * PX;
+    this.body.geometry.dispose();
+    this.body.geometry = new THREE.PlaneGeometry(w, h);
+    this.body.geometry.translate(0, h / 2 - 2 * PX, 0); // the sheets' ground row sits 2 px above the bottom
+    this.group.visible = true;
   }
 
   /** Picks the frame for the current clip and turns to the camera. */

@@ -387,7 +387,8 @@ export class Workshop {
   }
 
   private addActor(id: CharacterId, seed: number, scale: number): Actor {
-    const actor = new Actor(sheetBase(id), seed, scale);
+    const actor = new Actor(seed, scale);
+    void actor.load(sheetBase(id));
     this.root.add(actor.group);
     return actor;
   }

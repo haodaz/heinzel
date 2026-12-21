@@ -133,7 +133,14 @@ export function WorkshopWorld({
         {t("worldTitle")}
       </h2>
       <div className="world-frame">
-        <div ref={stage} className="world-stage" role="application" tabIndex={0} aria-label={t("worldCanvasLabel")} />
+        {/* role="application" is ARIA's role for a focusable, keyboard-driven canvas: it takes the arrow keys */}
+        <div
+          ref={stage}
+          className="world-stage"
+          role="application"
+          tabIndex={0} // NOSONAR typescript:S6845 - the application role is interactive (keys walk the visitor)
+          aria-label={t("worldCanvasLabel")}
+        />
         {!ready && (
           <p className="world-loading" role="status">
             {t("worldLoading")}
