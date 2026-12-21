@@ -11,6 +11,7 @@ export interface AnalysisEntry {
 
 export const ANALYSES: readonly AnalysisEntry[] = [
   { slug: "sales-trend", titleKey: "trendTitle", summaryKey: "trendSummary" },
+  { slug: "store-ranking", titleKey: "rankingTitle", summaryKey: "rankingSummary" },
 ];
 
 export function analysisHref(entry: AnalysisEntry): string {

@@ -51,6 +51,17 @@ const en = {
   trendColRevenue: "Revenue",
   trendColUnits: "Units sold",
   trendColChange: "vs. previous month",
+  rankingTitle: "Top and bottom stores",
+  rankingSummary: "Stores ranked by revenue for the year, with the top three and bottom three highlighted.",
+  rankingChartLabel: "Revenue by store",
+  rankingTop: "Top 3",
+  rankingBottom: "Bottom 3",
+  rankingColRank: "Rank",
+  rankingColStore: "Store",
+  rankingColCity: "City",
+  rankingColRevenue: "Revenue",
+  rankingColShare: "Share of chain",
+  rankingColGrowth: "2nd half vs. 1st half",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -105,6 +116,17 @@ const zh: Messages = {
   trendColRevenue: "销售额",
   trendColUnits: "销量（件）",
   trendColChange: "环比",
+  rankingTitle: "门店排名",
+  rankingSummary: "按全年销售额给门店排名，并突出前三名和后三名。",
+  rankingChartLabel: "各门店销售额",
+  rankingTop: "前三名",
+  rankingBottom: "后三名",
+  rankingColRank: "排名",
+  rankingColStore: "门店",
+  rankingColCity: "城市",
+  rankingColRevenue: "销售额",
+  rankingColShare: "占连锁比例",
+  rankingColGrowth: "下半年较上半年",
 };
 
 export const dictionary: Record<Locale, Messages> = { en, zh };

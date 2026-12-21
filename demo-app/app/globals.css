@@ -315,6 +315,21 @@ tfoot td {
   fill: var(--negative);
 }
 
+.rank-top h2 {
+  color: var(--highlight);
+  margin-top: 0;
+}
+
+.rank-bottom h2 {
+  color: var(--negative);
+  margin-top: 0;
+}
+
+.card ol {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
 td.up {
   color: var(--positive);
 }
