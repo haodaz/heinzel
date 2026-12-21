@@ -1,0 +1,107 @@
+// Shared shapes of the night crew.
+
+export const KINDS = ["bug", "iteration", "taste", "vague", "question", "message"] as const;
+export type Kind = (typeof KINDS)[number];
+
+export const AGENTS = ["triage", "dispatcher", "fixer", "checker", "analyst", "reporter", "crew"] as const;
+export type AgentId = (typeof AGENTS)[number];
+
+/** A request as the intake app stores it (columns from migrations 0001–0003; the 0003 ones may be missing). */
+export interface CrewRequest {
+  id: string;
+  requestNumber: number | null;
+  createdAt: string;
+  sender: string;
+  text: string;
+  language: "zh" | "en";
+  status: string;
+  statusNote: string | null;
+  projectId: string | null;
+  attachments: string[];
+  /** Thread under the request (empty before migration 0003). */
+  messages: { askedBy: string; author: string; question: string | null; body: string; createdAt: string }[];
+}
+
+export interface TriageResult {
+  kind: Kind;
+  projectId: string;
+  /** For iterations: small enough for one change tonight. */
+  small: boolean;
+  reason: string;
+  /** A follow-up question for the requester (vague, taste), or null. */
+  question: string | null;
+}
+
+export interface Brief {
+  branch: string;
+  title: string;
+  brief: string;
+  doneWhen: string[];
+}
+
+export interface FixOutcome {
+  ok: boolean;
+  summary: string;
+  costUsd: number;
+}
+
+export interface PushOutcome {
+  committed: boolean;
+  pushed: boolean;
+  sha: string | null;
+  compareUrl: string;
+  previewUrl: string;
+  note: string;
+}
+
+export interface CheckCommand {
+  name: string;
+  ok: boolean;
+  tail: string;
+}
+
+export interface CheckOutcome {
+  pass: boolean;
+  commands: CheckCommand[];
+  review: { verdict: "pass" | "fail" | "unknown"; reasons: string[] };
+  sonar: string;
+  reasons: string[];
+}
+
+export type StepStatus = "started" | "done" | "failed";
+
+/** One row of crew_steps: written as "started" before the work, "done"/"failed" after. */
+export interface StepRow {
+  id: string;
+  runId: string;
+  requestId: string | null;
+  requestNumber: number | null;
+  agent: AgentId;
+  step: string;
+  attempt: number;
+  status: StepStatus;
+  startedAt: string;
+  endedAt: string | null;
+  summary: string | null;
+  output: unknown;
+  costUsd: number;
+}
+
+export interface RunRow {
+  id: string;
+  night: string;
+  status: "running" | "finished";
+  startedAt: string;
+  endsAt: string;
+  endedAt: string | null;
+  budgetUsd: number;
+  mode: string;
+}
+
+export interface ReportRow {
+  runId: string;
+  createdAt: string;
+  insight: unknown;
+  report: unknown;
+  markdown: string;
+}
