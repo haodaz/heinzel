@@ -2,6 +2,7 @@ import type { SaleRow } from "@/lib/data";
 import { formatMoney, formatNumber } from "@/lib/format";
 import type { Translate } from "@/lib/i18n/dictionary";
 import type { Totals } from "@/lib/query";
+import { TableHead } from "./TableHead";
 
 interface SalesTableProps {
   rows: SaleRow[];
@@ -21,19 +22,15 @@ export function SalesTable({ rows, totals, matchCount, storeNames, categoryNames
   return (
     <div className="table-wrap">
       <table>
-        <thead>
-          <tr>
-            <th scope="col">{t("queryColDate")}</th>
-            <th scope="col">{t("queryColStore")}</th>
-            <th scope="col">{t("queryColCategory")}</th>
-            <th scope="col" className="number">
-              {t("queryColUnits")}
-            </th>
-            <th scope="col" className="number">
-              {t("queryColRevenue")}
-            </th>
-          </tr>
-        </thead>
+        <TableHead
+          columns={[
+            { label: t("queryColDate") },
+            { label: t("queryColStore") },
+            { label: t("queryColCategory") },
+            { label: t("queryColUnits"), numeric: true },
+            { label: t("queryColRevenue"), numeric: true },
+          ]}
+        />
         <tbody>
           {rows.map((row) => (
             <tr key={`${row.date}-${row.store}-${row.category}`}>

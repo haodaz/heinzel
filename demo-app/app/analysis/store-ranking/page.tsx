@@ -1,4 +1,5 @@
 import { BarChart, type Tone } from "@/components/charts/BarChart";
+import { TableHead } from "@/components/TableHead";
 import { storeRanking, type RankGroup } from "@/lib/analyses/storeRanking";
 import { loadDataset } from "@/lib/data";
 import { formatMoney, formatPercent } from "@/lib/format";
@@ -41,22 +42,16 @@ export default async function StoreRankingPage() {
       />
       <div className="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th scope="col">{t("rankingColRank")}</th>
-              <th scope="col">{t("rankingColStore")}</th>
-              <th scope="col">{t("rankingColCity")}</th>
-              <th scope="col" className="number">
-                {t("rankingColRevenue")}
-              </th>
-              <th scope="col" className="number">
-                {t("rankingColShare")}
-              </th>
-              <th scope="col" className="number">
-                {t("rankingColGrowth")}
-              </th>
-            </tr>
-          </thead>
+          <TableHead
+            columns={[
+              { label: t("rankingColRank") },
+              { label: t("rankingColStore") },
+              { label: t("rankingColCity") },
+              { label: t("rankingColRevenue"), numeric: true },
+              { label: t("rankingColShare"), numeric: true },
+              { label: t("rankingColGrowth"), numeric: true },
+            ]}
+          />
           <tbody>
             {ranking.map((entry) => (
               <tr key={entry.store.code}>
