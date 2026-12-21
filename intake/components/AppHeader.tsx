@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { useLanguage } from "./LanguageProvider";
 import { useCreatorAwake } from "./useCreatorAwake";
@@ -21,6 +21,16 @@ export function AppHeader({ nav, chips }: Readonly<AppHeaderProps>) {
   const awake = useCreatorAwake();
   const menuId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Escape closes the open menu, wherever focus is
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   return (
     <header className="topbar">
@@ -44,13 +54,7 @@ export function AppHeader({ nav, chips }: Readonly<AppHeaderProps>) {
       >
         <span aria-hidden="true">⋯</span>
       </button>
-      <div
-        id={menuId}
-        className={`topbar-right${menuOpen ? " is-open" : ""}`}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setMenuOpen(false);
-        }}
-      >
+      <div id={menuId} className={`topbar-right${menuOpen ? " is-open" : ""}`}>
         <p className={`chip creator-status${awake ? " is-awake" : ""}`}>
           {t(awake ? "creatorStatusAwake" : "creatorStatusAsleep")}
         </p>

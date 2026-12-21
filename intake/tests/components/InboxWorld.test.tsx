@@ -157,7 +157,7 @@ describe("InboxView: world view and the docked panel", () => {
     const talk = within(screen.getByRole("dialog", { name: "Reception elf" }));
     expect(talk.getByText(/First time here\?/)).toBeTruthy();
     // the whole line at once ends typing, then the choices stand at the box's top-right
-    fireEvent.click(screen.getByRole("dialog", { name: "Reception elf" }).querySelector(".talk-box") as HTMLElement);
+    fireEvent.click(talk.getByRole("button", { name: "Next line" }));
     fireEvent.click(talk.getByRole("button", { name: /Check in/ }));
     const card = within(screen.getByRole("form", { name: "Check in at reception" }));
     fireEvent.change(card.getByLabelText("Your name"), { target: { value: "Grace" } });

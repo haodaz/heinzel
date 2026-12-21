@@ -1298,6 +1298,27 @@ a {
   transform: translateX(-50%);
 }
 
+/* a transparent button over the whole box: clicking anywhere shows the whole line, then the next */
+.talk-advance {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.talk-head,
+.talk-name,
+.talk-line {
+  position: relative;
+  pointer-events: none;
+}
+
+.talk-choices {
+  z-index: 1;
+}
+
 .talk-head {
   margin-bottom: 2px;
   color: #b5b2ac;

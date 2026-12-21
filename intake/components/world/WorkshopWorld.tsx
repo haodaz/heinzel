@@ -387,6 +387,7 @@ export function WorkshopWorld({
           key={`${talk.npc}:${node.node}`}
           talk={node}
           card={cardView}
+          nextLabel={t("talkNext")}
           onChoose={choose}
           onClose={card ? () => setCard(null) : close}
         />
