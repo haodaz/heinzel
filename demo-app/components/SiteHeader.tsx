@@ -22,6 +22,9 @@ export function SiteHeader({ locale, t }: Readonly<SiteHeaderProps>) {
           <li>
             <Link href="/">{t("navHome")}</Link>
           </li>
+          <li>
+            <Link href="/query">{t("navQuery")}</Link>
+          </li>
         </ul>
       </nav>
     </header>

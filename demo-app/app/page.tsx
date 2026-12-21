@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { KpiCard } from "@/components/KpiCard";
 import { loadDataset, sumRevenueCents } from "@/lib/data";
 import { formatMoney, formatNumber } from "@/lib/format";
@@ -18,6 +19,13 @@ export default async function HomePage() {
         <KpiCard label={t("homeComments")} value={formatNumber(dataset.feedback.length, tag)} />
       </section>
       <p className="lead">{t("homeDataRange", { start: dataset.range.start, end: dataset.range.end })}</p>
+      <h2>{t("homeExplore")}</h2>
+      <ul className="card-grid link-cards">
+        <li className="card">
+          <Link href="/query">{t("queryTitle")}</Link>
+          <p>{t("querySummary")}</p>
+        </li>
+      </ul>
     </>
   );
 }

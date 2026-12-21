@@ -15,3 +15,4 @@ What was built, with which tool, and which SonarQube issues were found and fixed
 | 2026-12-20 | Tirion | Step 8: request list with bilingual status badges, crew notes, download links (`/api/attachments/[id]` redirects to a 60-second signed URL), refresh and reload after sending, tests. |
 | 2026-12-20 | Tirion | Demo app step 1: scaffolded `demo-app/` (same stack as intake), bilingual UI with the language in a cookie and the browser language as default, CI matrix for both apps, Sonar settings, ignore generated `AGENTS.md`. |
 | 2026-12-20 | Tirion | Demo app step 2: seeded generator for fictional data (8 stores × 6 categories × 365 days, 320 zh/en comments), committed CSV/JSON, data loader traced into server functions, overview KPIs, tests. |
+| 2026-12-20 | Tirion | Demo app step 3: sales query page (store, category, date range, quick ranges, paged table with totals, shareable URL), tests. |
