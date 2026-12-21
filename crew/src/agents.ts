@@ -1,14 +1,17 @@
 // The crew as Omega agents in one app. Work moves between them with Omega's omega_handoff tool:
 //   triage -> dispatcher -> fixer -> checker -> (fixer again | done)
-// analyst and reporter close the night. The fixer is Claude Code, plugged in as its own Omega model provider, so it is
-// a crew member like the others (and outside the Meta spend budget: it runs on the owner's subscription).
+// analyst and reporter close the night, on Claude (Claude API, inside the spend budget); when a Claude call fails or
+// its answer is unusable they run again on Meta ("analyst-meta", "reporter-meta") and say so. The fixer is Claude
+// Code, plugged in as its own Omega model provider, so it is a crew member like the others (and outside the spend
+// budget: it runs on the owner's subscription).
 // Every agent answers in JSON; an unusable answer falls back to the deterministic rules and says so.
 
 import { agent, createOmega, type ModelProvider, type ModelRequest } from "@future-agi/omega-core";
-import type { CrewModel } from "./model.ts";
+import { scrubError } from "./claude.ts";
+import type { ClaudeRole, CrewModel } from "./model.ts";
 import { dataOf } from "./model.ts";
 import { classifyText, isCopyFix } from "./fakeBrain.ts";
-import { KINDS, type Brief, type CheckOutcome, type FixOutcome, type Kind, type TriageResult } from "./types.ts";
+import { KINDS, type Brief, type CheckOutcome, type FixOutcome, type ForYou, type Kind, type ModelUse, type TriageResult } from "./types.ts";
 
 const JSON_ONLY = "Answer with one JSON object only, no prose around it.";
 
@@ -32,14 +35,46 @@ export const INSTRUCTIONS = {
     "Pass only if every command passed and the review found the brief done without new problems. If not, list concrete reasons the fixer can act on " +
     "and hand back to the fixer with omega_handoff. Set confident=false if you are not sure the change is right and safe to go live without the owner looking. " +
     `${JSON_ONLY} Shape: {"pass":true,"confident":true,"reasons":["..."],"summary":"one sentence"}`,
-  analyst:
-    "You are the old analyst of Heinzel's night crew. You get every request so far with its kind, product, sender and status, and themes counted by the crew. " +
-    "Find signals (things several people say), conflicts (requests that pull in opposite directions), 3-5 product insights, and 3-5 ranked recommendations " +
-    "for the Product Creator 好大壮, each with evidence (quotes or HZ numbers) and effort S/M/L. " +
-    `${JSON_ONLY} Shape: {"insights":["..."],"signals":["..."],"conflicts":["..."],"recommendations":[{"rank":1,"title":"...","why":"...","evidence":["..."],"effort":"S"}]}`,
-  reporter:
-    "You are the reporter of Heinzel's night crew. Write a two-sentence headline of the night for the morning report, once in Chinese and once in English, " +
-    `from the numbers you are given. ${JSON_ONLY} Shape: {"headline":{"zh":"...","en":"..."}}`,
+  analyst: [
+    "You are the analyst of Heinzel's night crew. Each morning the Product Creator 好大壮 reads your insight brief first, before anything else, to decide what to build next. " +
+      "Teammates of a small Chinese ed-tech studio send requests about its products in Chinese or English.",
+    "You get DATA: `requests` (every request so far: hz, sender, createdAt, new = arrived since the last brief, kind and product from triage, status, " +
+      "what the crew did, and the text), `ruleThemes` (the crew's mechanical grouping by product and kind, a starting point only), and `previousBrief` " +
+      "(needs and recommendations of the last brief, or null on the first night).",
+    "How to work:",
+    "1. needs: group the requests by the underlying need, the job the person is trying to get done, not by product, screen or kind. Two complaints on " +
+      "different screens can be one need; one screen can hold two needs. Every request hz goes into exactly one need (a lone request is its own need). " +
+      "Name each need in plain words as the user would feel it, Chinese then English ('家长找不到老师的回复 / Parents cannot find the teacher's replies').",
+    "2. newSinceLastNight: what changed since previousBrief: new needs, needs that grew, requests that were resolved or answered. If previousBrief is null, " +
+      "say this is the first brief and name the biggest needs. Be specific with hz numbers; no generic 'more requests came in'.",
+    "3. conflicts: requests that pull in opposite directions (one wants more, another less; two people want different behaviour of the same thing), " +
+      "naming both sides with hz numbers and the decision 好大壮 has to make. An empty list is fine; do not invent tension.",
+    "4. signals: patterns across people (several people, repeated over days, the same product again and again), with the count.",
+    "5. insights: 3 to 5 product insights, each one sentence that says something 好大壮 could not see by reading the list (a root cause, a user group " +
+      "left out, a feature that is misunderstood rather than missing), with the hz numbers it rests on.",
+    "6. recommendations: 3 to 5, ranked by value for users against effort. Each: a title that is an action ('把…放到… / Move … to …'), why (the user " +
+      "impact in one or two sentences), evidence (hz numbers with who asked and a short verbatim quote from DATA, like `HZ-0101 王老师: \"…\"`), " +
+      "effort S (under half a day), M (a day or two) or L (more), and what to watch out for if relevant.",
+    "Rules: be honest and concrete. Only use requests, names and words that are in DATA; quotes must be verbatim (shortened with … is fine). " +
+      "If there is too little data for a section, say so in one short item instead of padding. Write every text Chinese first, then ' / ', then English. " +
+      "Warm, plain and short: no filler, no praise, no marketing words.",
+    `${JSON_ONLY} Shape: {"needs":[{"need":"中文 / English","requests":["HZ-0101"],"summary":"中文 / English"}],"newSinceLastNight":["..."],` +
+      `"conflicts":["..."],"signals":["..."],"insights":["..."],"recommendations":[{"rank":1,"title":"...","why":"...","evidence":["..."],"effort":"S","risk":"..."}]}`,
+  ].join("\n"),
+  reporter: [
+    "You are the reporter of Heinzel's night crew. You write the top of the morning report for the Product Creator 好大壮, who reads it with the first coffee.",
+    "You get DATA: `summary` (the night's counts and cost, exact), `details` (each request the crew touched: outcome, why, links), and `insight` " +
+      "(the analyst's needs, conflicts and recommendations).",
+    "Write:",
+    "1. headline: two sentences, once in Chinese (zh) and once in English (en). Sentence one: what the night means for the products (the most important " +
+      "thing that went live or the biggest need). Sentence two: what is waiting for 好大壮. Numbers exactly as in summary; say plainly if something failed, " +
+      "was reverted or the budget ran out.",
+    "2. forYou: up to 5 concrete things 好大壮 should do this morning, most important first, each tied to a request hz when there is one: approve or " +
+      "reject a preview, answer a question, decide a conflict, look at a failure. Each item: one sentence in zh and in en saying what to do and why it matters. " +
+      "Nothing waiting: an empty list.",
+    "Rules: only facts from DATA, no invented links or numbers. Warm, direct and short; no filler, no greetings, no praise of the crew.",
+    `${JSON_ONLY} Shape: {"headline":{"zh":"...","en":"..."},"forYou":[{"hz":"HZ-0102","zh":"...","en":"..."}]}`,
+  ].join("\n"),
   fixer: "You are the fixer. You run Claude Code headless in the request's worktree and hand the result to the checker.",
 };
 
@@ -86,6 +121,16 @@ export interface AgentCall<T> {
   fallback: boolean;
 }
 
+/** A call of the analyst or reporter: which model answered, and why if not the planned one. */
+export interface WriterCall<T> extends AgentCall<T> {
+  use: ModelUse;
+}
+
+export interface ReporterNote {
+  headline: { zh: string; en: string };
+  forYou: ForYou[];
+}
+
 export class Crew {
   private readonly model: CrewModel;
   private readonly app: ReturnType<typeof createOmega>;
@@ -93,15 +138,19 @@ export class Crew {
   constructor(model: CrewModel, fixRunner: FixRunner) {
     this.model = model;
     const id = model.provider.id;
+    const claude = [model.claude.analyst.provider, model.claude.reporter.provider].filter((p): p is ModelProvider => p !== null);
+    const writer = (role: ClaudeRole) => role.provider?.id ?? id;
     this.app = createOmega({
-      providers: [model.provider, claudeCodeProvider(fixRunner)],
+      providers: [model.provider, claudeCodeProvider(fixRunner), ...claude.filter((p, i) => claude.findIndex((q) => q.id === p.id) === i)],
       agents: [
         agent({ id: "triage", name: "Triage", instructions: INSTRUCTIONS.triage, model: id, handoffs: ["dispatcher"] }),
         agent({ id: "dispatcher", name: "Dispatcher", instructions: INSTRUCTIONS.dispatcher, model: id, handoffs: ["fixer"] }),
         agent({ id: "fixer", name: "Fixer (Claude Code)", instructions: INSTRUCTIONS.fixer, model: "claude-code", handoffs: ["checker"] }),
         agent({ id: "checker", name: "Checker", instructions: INSTRUCTIONS.checker, model: id, handoffs: ["fixer"] }),
-        agent({ id: "analyst", name: "Analyst", instructions: INSTRUCTIONS.analyst, model: id }),
-        agent({ id: "reporter", name: "Reporter", instructions: INSTRUCTIONS.reporter, model: id }),
+        agent({ id: "analyst", name: "Analyst", instructions: INSTRUCTIONS.analyst, model: writer(model.claude.analyst) }),
+        agent({ id: "reporter", name: "Reporter", instructions: INSTRUCTIONS.reporter, model: writer(model.claude.reporter) }),
+        agent({ id: "analyst-meta", name: "Analyst (Meta fallback)", instructions: INSTRUCTIONS.analyst, model: id }),
+        agent({ id: "reporter-meta", name: "Reporter (Meta fallback)", instructions: INSTRUCTIONS.reporter, model: id }),
       ],
     });
   }
@@ -189,15 +238,54 @@ export class Crew {
     };
   }
 
-  async analyze(data: unknown): Promise<AgentCall<Record<string, unknown>>> {
-    const { json, costUsd, handoff } = await this.call("analyst", "Write the insight brief from all requests so far.", data);
-    return { value: json ?? {}, costUsd, handoff, fallback: json === null };
+  /**
+   * The analyst or reporter: Claude first; if that call fails (API error, timeout, budget refusal) or its answer is
+   * unusable, the same agent on Meta, with the reason in `use.note`. A Meta call refused by the budget propagates.
+   */
+  private async writer(
+    role: "analyst" | "reporter",
+    task: string,
+    data: unknown,
+    usable: (json: Record<string, unknown> | null) => boolean,
+  ): Promise<{ json: Record<string, unknown> | null; costUsd: number; handoff: AgentCall<unknown>["handoff"]; use: ModelUse }> {
+    const claude = this.model.claude[role];
+    let note = claude.off ? `Claude is off: ${claude.off}` : null;
+    let claudeCostUsd = 0;
+    if (claude.provider) {
+      try {
+        const r = await this.call(role, task, data);
+        claudeCostUsd = r.costUsd;
+        if (usable(r.json)) return { ...r, use: { model: `Claude ${claude.model}`, note: null, claudeCostUsd } };
+        note = `Claude ${claude.model} gave no usable JSON answer`;
+      } catch (error) {
+        claudeCostUsd = (error as { costUsd?: number }).costUsd ?? 0;
+        note = `Claude ${claude.model} failed: ${scrubError(error)}`;
+      }
+    }
+    const meta = await this.call(`${role}-meta`, task, data);
+    return { ...meta, costUsd: meta.costUsd + claudeCostUsd, use: { model: this.model.metaLabel, note, claudeCostUsd } };
   }
 
-  async headline(data: unknown): Promise<AgentCall<{ zh: string; en: string } | null>> {
-    const { json, costUsd, handoff } = await this.call("reporter", "Write the headline of the night.", data);
-    const h = json?.headline as { zh?: unknown; en?: unknown } | undefined;
-    const value = h && typeof h.zh === "string" && typeof h.en === "string" ? { zh: h.zh, en: h.en } : null;
-    return { value, costUsd, handoff, fallback: value === null };
+  async analyze(data: unknown): Promise<WriterCall<Record<string, unknown>>> {
+    const usable = (j: Record<string, unknown> | null) => j !== null && (Array.isArray(j.needs) || Array.isArray(j.insights) || Array.isArray(j.recommendations));
+    const { json, costUsd, handoff, use } = await this.writer("analyst", "Write the insight brief from all requests so far.", data, usable);
+    return { value: usable(json) ? (json as Record<string, unknown>) : {}, costUsd, handoff, fallback: !usable(json), use };
+  }
+
+  async report(data: { details?: { hz: string }[] } & Record<string, unknown>): Promise<WriterCall<ReporterNote | null>> {
+    const known = new Set((data.details ?? []).map((d) => d.hz));
+    const parse = (j: Record<string, unknown> | null): ReporterNote | null => {
+      const h = j?.headline as { zh?: unknown; en?: unknown } | undefined;
+      if (!h || typeof h.zh !== "string" || typeof h.en !== "string" || !h.zh.trim() || !h.en.trim()) return null;
+      const forYou = (Array.isArray(j?.forYou) ? (j.forYou as Record<string, unknown>[]) : [])
+        .filter((f) => f && typeof f.zh === "string" && typeof f.en === "string")
+        .slice(0, 5)
+        // A request number the crew did not touch tonight is dropped, never shown as a link.
+        .map((f) => ({ hz: typeof f.hz === "string" && known.has(f.hz) ? f.hz : null, zh: String(f.zh).slice(0, 400), en: String(f.en).slice(0, 400) }));
+      return { headline: { zh: h.zh.slice(0, 600), en: h.en.slice(0, 600) }, forYou };
+    };
+    const { json, costUsd, handoff, use } = await this.writer("reporter", "Write the top of the morning report.", data, (j) => parse(j) !== null);
+    const value = parse(json);
+    return { value, costUsd, handoff, fallback: value === null, use };
   }
 }

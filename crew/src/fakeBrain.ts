@@ -124,7 +124,8 @@ function reporter(data: Data): FakeAnswer {
 }
 
 export function fakeAnswer(agentId: string, data: Data): FakeAnswer {
-  switch (agentId) {
+  // "analyst-meta" and "reporter-meta" are the Meta fallbacks of the Claude agents: same answers.
+  switch (agentId.replace(/-meta$/, "")) {
     case "triage":
       return triage(data);
     case "dispatcher":

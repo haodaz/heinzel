@@ -11,13 +11,13 @@
 import { OmegaSpendBudgetExceededError } from "@future-agi/omega-core";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Crew } from "./agents.ts";
+import { Crew, type ReporterNote } from "./agents.ts";
 import type { Config } from "./config.ts";
 import { fakeAnswer } from "./fakeBrain.ts";
 import { hz, type RunLog } from "./log.ts";
 import type { CrewModel } from "./model.ts";
 import { isKnownProject, loadProjects, projectFolder, projectName, routeProject } from "./projects.ts";
-import { analystData, buildReport, reportMarkdown, type MorningReport } from "./report.ts";
+import { analystData, buildReport, reporterData, reportMarkdown, RULES_USE, type MorningReport } from "./report.ts";
 import type { RequestSource, StateStore } from "./store.ts";
 import { branchName, compareUrl, previewUrl, type Tools } from "./tools.ts";
 import { buildNotice, type NoticeKind, type NoticeInput } from "./notify.ts";
@@ -28,6 +28,7 @@ import type {
   CheckCommand,
   CrewRequest,
   FixOutcome,
+  ModelUse,
   PushOutcome,
   ReleaseInfo,
   ReleaseOutcome,
@@ -202,6 +203,11 @@ export class Night {
       for (const s of unfinished) this.say("crew", hz(s.requestNumber), `will resume at step ${s.step} (try ${s.attempt}), left unfinished at ${s.startedAt}`);
     } else {
       this.say("crew", "-", `night run ${this.run.id} starts (${this.d.mode}); until ${this.run.endsAt}; budget $${this.run.budgetUsd}`);
+    }
+    for (const role of ["analyst", "reporter"] as const) {
+      const c = this.model.claude[role];
+      if (c.provider) this.say(role, "-", `writes with Claude ${c.model} (Claude API, inside the budget); Meta is the fallback`);
+      else if (c.off) this.say(role, "-", `⚠ Claude is off (${c.off}): writes with ${this.model.metaLabel}`);
     }
     return this.run;
   }
@@ -704,9 +710,13 @@ export class Night {
     const run = this.run as RunRow;
     const requests = await this.d.requests.listRequests();
     const runStep = (name: string): StepRow | undefined => this.steps.find((s) => s.id === `${run.id}:${name}:1` && s.status === "done");
-    const safeCall = async <T>(call: () => Promise<{ value: T; costUsd: number }>, fallback: () => T): Promise<{ value: T; costUsd: number; fallback: boolean }> => {
+    const safeCall = async <T>(
+      call: () => Promise<{ value: T; costUsd: number; use?: ModelUse }>,
+      fallback: () => T,
+    ): Promise<{ value: T; costUsd: number; fallback: boolean; use?: ModelUse }> => {
       if (this.budgetStopped) return { value: fallback(), costUsd: 0, fallback: true };
       try {
+        // `fallback` here means "no model at all"; a Claude -> Meta fallback is in the call's own `use`.
         return { ...(await call()), fallback: false };
       } catch (error) {
         if (!(error instanceof OmegaSpendBudgetExceededError)) throw error;
@@ -715,22 +725,62 @@ export class Night {
         return { value: fallback(), costUsd: 0, fallback: true };
       }
     };
+    // Which model wrote it: Claude, Meta as its fallback (with why), or the rules when the budget is gone.
+    const describe = (r: { fallback: boolean; use?: ModelUse }, budget: boolean): ModelUse =>
+      budget ? { ...RULES_USE, note: "budget reached: written without a model" } : (r.use ?? RULES_USE);
+    const useNote = (use: ModelUse) => `by ${use.model}${use.note ? ` (fallback: ${use.note})` : ""}`;
     let analystRow = runStep("analyst");
     if (!analystRow) {
       analystRow = await this.step(null, { step: "analyst", agent: "analyst", attempt: 1 }, async () => {
-        const data = analystData(requests, this.steps);
-        const r = await safeCall(() => (this.crew as Crew).analyze(data), () => fakeAnswer("analyst", data).json as Record<string, unknown>);
+        // The previous morning report (another run), so the analyst can say what is new since last night.
+        const latest = await this.d.state.latestReport();
+        const previous = latest && latest.runId !== run.id ? latest : null;
+        const data = analystData(requests, this.steps, previous);
+        const wasStopped = this.budgetStopped;
+        const r = await safeCall<Record<string, unknown>>(
+          () => (this.crew as Crew).analyze(data),
+          () => fakeAnswer("analyst", data).json as Record<string, unknown>,
+        );
+        const use = describe(r, r.fallback && (wasStopped || this.budgetStopped));
+        if (use.note) this.say("analyst", "-", `⚠ ${use.note}; the insight brief is written by ${use.model}`);
         const themes = data.themes.length;
-        return { summary: `insight brief over all ${requests.length} requests: ${themes} themes${r.fallback ? " (rules, no model)" : ""}`, output: { analyst: r.value }, costUsd: r.costUsd };
+        return {
+          summary: `insight brief over all ${requests.length} requests (${themes} rule themes) ${useNote(use)}`,
+          output: { analyst: r.value, use, since: data.since },
+          costUsd: r.costUsd,
+        };
       });
     }
-    const analyst = (analystRow.output as { analyst: Record<string, unknown> }).analyst;
+    const analystOut = analystRow.output as { analyst: Record<string, unknown>; use?: ModelUse; since?: string | null };
+    const analyst = analystOut.analyst;
+    const analystUse = analystOut.use ?? RULES_USE;
     let reportRow = runStep("report");
     if (!reportRow) {
       reportRow = await this.step(null, { step: "report", agent: "reporter", attempt: 1 }, async () => {
-        const draft = buildReport({ run, requests, steps: this.steps, analyst, headline: null, costUsd: this.spent, budgetStopped: this.budgetStopped });
-        const h = await safeCall(() => (this.crew as Crew).headline({ summary: draft.summary }), () => null);
-        const report = { ...draft, headline: h.value ?? draft.headline, summary: { ...draft.summary, costUsd: Number(this.spent.toFixed(4)) } };
+        const c = this.d.config;
+        const base = {
+          run,
+          requests,
+          steps: this.steps,
+          analyst,
+          since: analystOut.since ?? null,
+          budgetStopped: this.budgetStopped,
+          pricesAssumed: c.metaPricesAssumed || c.claudePricesAssumed,
+        };
+        const draft = buildReport({ ...base, headline: null, costUsd: this.spent, claudeCostUsd: analystUse.claudeCostUsd, models: { analyst: analystUse, reporter: RULES_USE } });
+        const wasStopped = this.budgetStopped;
+        const h = await safeCall<ReporterNote | null>(() => (this.crew as Crew).report(reporterData(draft)), () => null);
+        const reporterUse = describe(h, h.fallback && (wasStopped || this.budgetStopped));
+        if (reporterUse.note) this.say("reporter", "-", `⚠ ${reporterUse.note}; the report top is written by ${reporterUse.model}`);
+        const report = buildReport({
+          ...base,
+          budgetStopped: this.budgetStopped,
+          headline: h.value?.headline ?? null,
+          forYou: h.value?.forYou ?? [],
+          costUsd: this.spent,
+          claudeCostUsd: analystUse.claudeCostUsd + reporterUse.claudeCostUsd,
+          models: { analyst: analystUse, reporter: reporterUse },
+        });
         const markdown = reportMarkdown(report);
         await this.d.state.putReport({ runId: run.id, createdAt: this.now().toISOString(), insight: report.insight, report, markdown });
         mkdirSync(this.d.config.logsDir, { recursive: true });
