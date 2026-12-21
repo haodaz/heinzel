@@ -31,7 +31,6 @@ import {
   BLOCKERS,
   CARD_SPOTS,
   CELL,
-  CREATOR_POSTS,
   CREW_POSTS,
   HOTSPOTS,
   BUILDING_ROOMS,
@@ -52,8 +51,7 @@ import * as P from "./props";
 import * as Q from "./props2";
 import * as R from "./props3";
 import { createBoardTexture } from "./boardTexture";
-import { FEATURES, featureLabel } from "../world/features";
-import { CREATURES, CRYSTAL_SPOTS, FOX_SPOTS, MUSHROOM_SPOTS, SPARKLES_AT, type CreatureId } from "../world/creatures";
+import { CREATURES, CRYSTAL_SPOTS, MUSHROOM_SPOTS, SPARKLES_AT, type CreatureId } from "../world/creatures";
 import { sameTarget } from "../world/dialogue";
 import type { Locale } from "../i18n/locale";
 import {
@@ -83,6 +81,9 @@ import {
   skyTexture,
 } from "./street";
 import { SIGN_WORLD, makeShopSign } from "./shopSign";
+import { makePlaqueMesh } from "./plaque";
+import { NPC_NAMES, PLAQUE_HEIGHT, plaqueSpot, plaqueTip, zoneIcon, type NpcId } from "../world/plaques";
+import { CREATOR_SHEETS, creatureSheetBase } from "../world/manifest";
 
 export interface WorkshopEvents {
   /** The thing the visitor could talk to now changed (null: nothing close enough). */
@@ -140,14 +141,22 @@ const CAMERA_OUTLINE: readonly [number, number, number][] = (() => {
   points.push([b.x0, ROOM.wallHeight + 0.6, b.z0], [b.x1, ROOM.wallHeight + 0.6, b.z0], [b.x0, ROOM.wallHeight, b.z1]);
   return points;
 })();
-/** The closed "即将开放" rooms and the door hotspot knocking on each. */
-const CLOSED_DOORS: Record<string, string> = { press: "PRESS_DOOR", archive: "ARCHIVE_DOOR" };
 /** Where the reception elf stands to take letters out of the in-tray just inside the front door. */
 const INTRAY_STAND: Point = { x: CARD_SPOTS.inbox.x, z: CARD_SPOTS.inbox.z - 0.7 };
-/** Where the Product Creator lies asleep: a little left of the bed's middle, so her head lands on the pillow. */
-const SLEEP_SPOT = { x: CREATOR_POSTS.bed.x - 0.06, z: CREATOR_POSTS.bed.z };
 /** Height of the lying figure's middle: just above the quilt, so most of her shows. */
 const SLEEP_HEIGHT = 0.74;
+/** Her seated working sprite (it brings its own desk and laptop) stands on her platform, at her desk block. */
+const CREATOR_DESK_SPOT: Point = { x: 8, z: -2.2 };
+const PLATFORM_TOP = 3 / 16;
+/** Her sleeping sprite (under the patchwork quilt, on the pillow) lies along the bed, turned to face the room. */
+const BED_SPRITE = { x: 20.5, y: 0.3, z: -7.05, scale: 0.45 } as const;
+/** The pixel creatures' size (world units per sheet pixel, times this) and loop speed, from creatures/manifest.json. */
+const CREATURE_LOOKS: Record<CreatureId, { scale: number; fps: number }> = {
+  dragon: { scale: 0.34, fps: 3 },
+  fox: { scale: 0.38, fps: 3 },
+  owl: { scale: 0.34, fps: 2 },
+  rabbit: { scale: 0.3, fps: 2 },
+};
 
 type Leg = { to: Point; arrive: () => void };
 
@@ -246,6 +255,11 @@ export class Workshop {
     step: (dt: number, t: number) => void;
   }[] = [];
   private creatorBusy: { dots: THREE.Sprite; papers: THREE.Group; steam: THREE.Points } | null = null;
+  /** Each zone's hanging pixel plaque and the hover spot over it that shows the zone's name and one line. */
+  private readonly plaques: { element: HTMLElement; at: THREE.Vector3; title: Text; line?: Text; mesh: THREE.Mesh; phase: number }[] = [];
+  /** NPC names, shown only while the visitor is near or the pointer rests on that NPC, right above them. */
+  private readonly nameTags: { element: HTMLElement; npc: NpcId }[] = [];
+  private readonly creatureActors: Actor[] = [];
   private labelLayer: HTMLElement | null = null;
   private board: {
     mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
@@ -463,25 +477,17 @@ export class Workshop {
       for (const stub of beamStubs(room)) {
         this.place(Q.beamStub(stub.length), stub.x, H - 0.25, stub.z, 0, 1, 2);
       }
+      // no floating titles: a small hanging pixel plaque beside each zone's NPC, its name on hover
       for (const sign of room.signs ?? []) {
-        this.place(Q.signBoard(), sign.x, sign.y, sign.z);
-        this.addLabel(sign.label, sign.x, sign.y + 0.2, sign.z + 0.1, "zone-label", sign.subtitle, sign.opens);
+        const at = plaqueSpot(sign, { ...CREW_POSTS, creator: CREATOR_DESK_SPOT });
+        this.addPlaque(zoneIcon(sign.id), sign.label, sign.subtitle, at.x, at.y, at.z);
       }
     }
     for (const room of closed) {
       const host = BUILDING_ROOMS.find((candidate) => candidate.id === room.door.space)?.footprint;
       if (!host) continue;
       const at = room.door.wall === "back" ? { x: room.door.at, z: host.z0 + 0.3 } : { x: host.x0 + 0.3, z: room.door.at };
-      this.place(Q.signBoard(), at.x, 2.3, at.z);
-      this.addLabel(
-        { zh: `${room.label.zh} · 即将开放`, en: `${room.label.en} · Coming soon` },
-        at.x,
-        2.5,
-        at.z + 0.1,
-        "zone-label",
-        undefined,
-        CLOSED_DOORS[room.id],
-      );
+      this.addPlaque("door", room.label, { zh: "即将开放", en: "Coming soon" }, at.x, PLAQUE_HEIGHT + 0.3, at.z + 0.1);
     }
     this.buildEntrance();
   }
@@ -627,12 +633,30 @@ export class Workshop {
     if (locale === this.locale) return;
     this.locale = locale;
     for (const label of this.labels) this.writeLabel(label);
+    for (const plaque of this.plaques) this.writePlaque(plaque);
+    for (const tag of this.nameTags) tag.element.textContent = NPC_NAMES[tag.npc][locale];
   }
 
   private placeLabels(): void {
-    if (this.labels.length === 0 || !this.labelLayer) return;
+    if (!this.labelLayer) return;
     this.labelLayer.style.opacity = String(this.preview ? 0.85 : labelOpacity(this.zoom, maxZoom(this.view)));
     const point = new THREE.Vector3();
+    const put = (element: HTMLElement, at: THREE.Vector3, shown = true) => {
+      point.copy(at).project(this.camera);
+      const placed = labelScreen(point, this.size);
+      const visible = shown && placed.visible;
+      element.style.visibility = visible ? "visible" : "hidden";
+      if (visible) element.style.transform = `translate(${placed.x.toFixed(1)}px, ${placed.y.toFixed(1)}px) translate(-50%, -50%)`;
+    };
+    for (const plaque of this.plaques) put(plaque.element, plaque.at, !this.preview);
+    const head = new THREE.Vector3();
+    for (const tag of this.nameTags) {
+      const actor = tag.npc === "creator" ? this.creator : this.crew.get(tag.npc)?.actor;
+      if (!actor) continue;
+      head.copy(actor.group.position);
+      head.y += tag.npc === "creator" ? (this.creatorAwake ? 1.45 : 0.95) : 1.2;
+      put(tag.element, head, !this.preview && this.focused(tag.npc));
+    }
     for (const label of this.labels) {
       point.copy(label.at).project(this.camera);
       const placed = labelScreen(point, this.size);
@@ -656,17 +680,68 @@ export class Workshop {
     this.root.add(mesh);
     this.board = { mesh, texture, update };
     if (this.requests) update(this.requests);
-    for (const feature of FEATURES) {
-      this.addLabel(
-        { zh: featureLabel(feature, "zh"), en: featureLabel(feature, "en") },
-        feature.labelAt.x,
-        feature.labelAt.y,
-        feature.labelAt.z,
-        "zone-label feature-label",
-        undefined,
-        feature.spot,
-      );
+  }
+
+  /** The label layer over the canvas (plaque hover spots, NPC name tags), made on first use. */
+  private layer(): HTMLElement {
+    if (!this.labelLayer) {
+      this.labelLayer = document.createElement("div");
+      this.labelLayer.className = "zone-labels";
+      this.labelLayer.setAttribute("aria-hidden", "true");
+      this.el.appendChild(this.labelLayer);
     }
+    return this.labelLayer;
+  }
+
+  /** A zone's hanging plaque with its pixel icon, and the hover spot over it with the zone's name and one line. */
+  private addPlaque(icon: Parameters<typeof makePlaqueMesh>[0], title: Text, line: Text | undefined, x: number, y: number, z: number): void {
+    const mesh = makePlaqueMesh(icon);
+    mesh.position.set(x, y + 0.26, z);
+    mesh.rotation.y = YAW;
+    mesh.renderOrder = 2;
+    this.root.add(mesh);
+    const element = document.createElement("span");
+    element.className = "zone-plaque";
+    this.layer().appendChild(element);
+    const plaque = { element, at: new THREE.Vector3(x, y, z), title, line, mesh, phase: this.plaques.length * 1.3 };
+    this.plaques.push(plaque);
+    this.writePlaque(plaque);
+  }
+
+  private writePlaque(plaque: { element: HTMLElement; title: Text; line?: Text }): void {
+    const tip = plaqueTip({ label: plaque.title, subtitle: plaque.line }, this.locale);
+    plaque.element.replaceChildren();
+    const box = document.createElement("span");
+    box.className = "zone-plaque-tip";
+    const strong = document.createElement("strong");
+    strong.textContent = tip.title;
+    box.appendChild(strong);
+    if (tip.line) {
+      const line = document.createElement("span");
+      line.textContent = tip.line;
+      box.appendChild(line);
+    }
+    plaque.element.appendChild(box);
+  }
+
+  /** A name tag for an NPC, hidden until the visitor is near or points at them. */
+  private addNameTag(npc: NpcId): void {
+    const element = document.createElement("span");
+    element.className = "npc-name";
+    element.textContent = NPC_NAMES[npc][this.locale];
+    element.style.visibility = "hidden";
+    this.layer().appendChild(element);
+    this.nameTags.push({ element, npc });
+  }
+
+  /** Whether the visitor is near, or the pointer rests on, this NPC. */
+  private focused(npc: NpcId): boolean {
+    const matches = (target: TalkTarget | null) => {
+      if (target === null) return false;
+      if (npc === "creator") return target.kind === "spot" && (target.id === "CREATOR_DESK" || target.id === "CREATOR_BED");
+      return target.kind === "crew" && target.role === npc;
+    };
+    return matches(this.near) || matches(this.hovered);
   }
 
   private buildFantasy(): void {
@@ -720,119 +795,33 @@ export class Workshop {
    */
   private buildCreatures(): void {
     const still = this.options.reducedMotion;
-    for (const c of CREATURES) {
+    CREATURES.forEach((c, i) => {
       const pos = { ...c.at };
-      if (c.id === "dragon") {
-        const group = this.place(P.dragon(), pos.x, c.y + FLOOR, pos.z, 0, 1.3, 0.75);
-        const base = group.scale.y;
-        const puffs = still ? null : this.particleCloud(4, 0xcfcadb, 4, 0.55);
-        const head = { x: pos.x + 0.22, y: c.y + 0.3, z: pos.z + 0.08 };
-        if (puffs) {
-          this.particles.push({
-            points: puffs,
-            step: (positions, _dt, t) => {
-              for (let i = 0; i < 4; i++) {
-                const life = (t * 0.35 + i / 4) % 1;
-                positions[i * 3] = head.x + life * 0.18 + Math.sin(t + i) * 0.03;
-                positions[i * 3 + 1] = head.y + life * 0.6;
-                positions[i * 3 + 2] = head.z;
-              }
-            },
-          });
-        }
-        this.creatures.push({
-          id: c.id,
-          group,
-          pos,
-          step: (_dt, t) => {
-            if (!still) group.scale.y = base * (1 + Math.sin(t * 1.6) * 0.06);
-          },
-        });
-      } else if (c.id === "owl") {
-        const group = new THREE.Group();
-        group.position.set(pos.x, c.y + FLOOR, pos.z);
-        this.root.add(group);
-        const body = this.place(R.owlBody(), 0, 0, 0);
-        const open = this.place(R.owlHead(false), 0, 0.36, 0.02);
-        const shut = this.place(R.owlHead(true), 0, 0.36, 0.02);
-        for (const part of [body, open, shut]) group.add(part);
-        shut.visible = false;
-        this.creatures.push({
-          id: c.id,
-          group,
-          pos,
-          step: (_dt, t) => {
-            if (still) return;
-            const turn = Math.sin(t * 0.45) > 0.6 ? Math.sin(t * 0.9) * 0.9 : 0;
-            open.rotation.y = turn;
-            shut.rotation.y = turn;
-            const blink = t % 4.3 < 0.16;
-            open.visible = !blink;
-            shut.visible = blink;
-          },
-        });
-      } else if (c.id === "rabbit") {
-        const group = this.place(P.jadeRabbit(), pos.x, c.y, pos.z, 0, 1.1, 2);
-        const base = group.position.y;
-        this.creatures.push({
-          id: c.id,
-          group,
-          pos,
-          step: (_dt, t) => {
-            if (still) return;
-            group.position.y = base + Math.max(0, Math.sin(t * 2.2)) * (Math.sin(t * 0.3) > 0.7 ? 0.05 : 0);
-            group.rotation.y = Math.sin(t * 0.25) * 0.3;
-          },
-        });
-      } else {
-        this.buildFox(pos);
-      }
-    }
+      const look = CREATURE_LOOKS[c.id];
+      const actor = new Actor(i * 0.9, look.scale);
+      actor.clip = still ? "Idle_Loop" : "Run_Loop";
+      actor.fps = look.fps;
+      void actor.load(creatureSheetBase(c.id));
+      actor.group.position.set(pos.x, c.y + FLOOR, pos.z);
+      this.root.add(actor.group);
+      this.creatureActors.push(actor);
+      this.creatures.push({ id: c.id, group: actor.group, pos, step: (_dt, t) => actor.update(t, YAW) });
+      if (c.id === "dragon" && !still) this.dragonPuffs({ x: pos.x + 0.15, y: c.y + 0.32, z: pos.z + 0.1 });
+    });
   }
 
-  /** The fox spirit: curls up at one spot, then trots to the other, and curls up again. */
-  private buildFox(pos: Point): void {
-    const group = new THREE.Group();
-    group.position.set(pos.x, FLOOR, pos.z);
-    this.root.add(group);
-    const curled = this.place(P.fox(), 0, 0, 0);
-    const standing = this.place(R.foxStanding(), 0, 0, 0);
-    group.add(curled, standing);
-    standing.visible = false;
-    const fox = { at: 0, path: [] as Point[], rest: 6 };
-    this.creatures.push({
-      id: "fox",
-      group,
-      pos,
-      step: (dt, t) => {
-        if (this.options.reducedMotion) return;
-        if (fox.path.length === 0) {
-          fox.rest -= dt;
-          curled.scale.y = 1 + Math.sin(t * 1.4) * 0.04;
-          if (fox.rest > 0) return;
-          fox.at = (fox.at + 1) % FOX_SPOTS.length;
-          fox.path = findPath(this.grid, pos, FOX_SPOTS[fox.at]) ?? [];
-          fox.rest = 14 + (t % 7);
-          if (fox.path.length === 0) return;
+  /** Tiny smoke puffs rising from the sleeping baby dragon on the stove. */
+  private dragonPuffs(head: { x: number; y: number; z: number }): void {
+    const puffs = this.particleCloud(4, 0xcfcadb, 4, 0.55);
+    this.particles.push({
+      points: puffs,
+      step: (positions, _dt, t) => {
+        for (let i = 0; i < 4; i++) {
+          const life = (t * 0.35 + i / 4) % 1;
+          positions[i * 3] = head.x + life * 0.18 + Math.sin(t + i) * 0.03;
+          positions[i * 3 + 1] = head.y + life * 0.6;
+          positions[i * 3 + 2] = head.z;
         }
-        const next = fox.path[0];
-        const dx = next.x - pos.x;
-        const dz = next.z - pos.z;
-        const dist = Math.hypot(dx, dz);
-        const step = 1.3 * dt;
-        if (dist <= step) {
-          pos.x = next.x;
-          pos.z = next.z;
-          fox.path.shift();
-        } else {
-          pos.x += (dx / dist) * step;
-          pos.z += (dz / dist) * step;
-          standing.rotation.y = Math.atan2(-dz, dx);
-        }
-        const walking = fox.path.length > 0;
-        curled.visible = !walking;
-        standing.visible = walking;
-        group.position.set(pos.x, FLOOR + (walking ? Math.abs(Math.sin(t * 9)) * 0.03 : 0), pos.z);
       },
     });
   }
@@ -919,8 +908,12 @@ export class Workshop {
       }
       this.crew.set(role, member);
     });
-    this.creator = this.addActor("creator", 3.1, CHAR_SCALE);
+    // 好大壮: her own sheets, seated at her desk typing or asleep under the quilt (placeCreator loads the right one)
+    this.creator = new Actor(3.1, CHAR_SCALE);
+    this.root.add(this.creator.group);
     this.placeCreator();
+    for (const role of ELF_ROLES) this.addNameTag(role);
+    this.addNameTag("creator");
     this.look = this.options.look;
     this.visitor = this.addActor(this.options.look, 1.3, CHAR_SCALE);
     this.visitorShadow = shadowBlob(0.2);
@@ -972,14 +965,9 @@ export class Workshop {
   private stepCreator(t: number): void {
     const busy = this.creatorBusy;
     if (busy && this.creatorAwake) {
-      // heads-down: a quick typing/scribbling bob, papers piling up, "…" over her head
-      this.creator.hop = this.options.reducedMotion ? 0 : Math.abs(Math.sin(t * 12)) * 0.018;
-      const shown = this.options.reducedMotion ? 5 : 2 + (Math.floor(t / 3) % 7);
-      busy.papers.children.forEach((sheet, i) => {
-        sheet.visible = i < shown;
-      });
-      const head = CREATOR_POSTS.desk;
-      busy.dots.position.set(head.x + 0.25, 1.15 + (this.options.reducedMotion ? 0 : Math.sin(t * 3) * 0.03), head.z);
+      // heads-down: her sprite types in a loop; "…" over her head
+      const head = CREATOR_DESK_SPOT;
+      busy.dots.position.set(head.x + 0.3, 1.6 + (this.options.reducedMotion ? 0 : Math.sin(t * 3) * 0.03), head.z);
       busy.dots.material.opacity = this.options.reducedMotion ? 1 : 0.6 + Math.abs(Math.sin(t * 1.5)) * 0.4;
     }
     this.creator.update(t, YAW);
@@ -1159,22 +1147,23 @@ export class Workshop {
   }
 
   private placeCreator(): void {
-    this.creator.lying = !this.creatorAwake;
+    const awake = this.creatorAwake;
+    this.creator.lying = false;
     this.creator.facing = "F";
     this.creator.flip = false;
-    if (this.creatorAwake) {
-      // at her desk, heads-down over her work
-      this.creator.group.position.set(CREATOR_POSTS.desk.x, FLOOR, CREATOR_POSTS.desk.z);
-    } else {
-      // lying along the bed's diagonal, head on the pillow; her back sinks into the quilt like under a blanket
-      this.creator.hop = 0;
-      this.creator.group.position.set(SLEEP_SPOT.x, SLEEP_HEIGHT, SLEEP_SPOT.z);
-    }
-    for (const zee of this.zees) zee.visible = !this.creatorAwake;
+    this.creator.hop = 0;
+    this.creator.clip = this.options.reducedMotion ? (awake ? "Idle_Work" : "Idle_Sleep") : awake ? "Run_Work" : "Run_Sleep";
+    this.creator.fps = awake ? 5 : 1.5;
+    this.creator.group.scale.setScalar(awake ? CHAR_SCALE : BED_SPRITE.scale);
+    void this.creator.load(awake ? CREATOR_SHEETS.work : CREATOR_SHEETS.sleep);
+    if (awake) this.creator.group.position.set(CREATOR_DESK_SPOT.x, FLOOR + PLATFORM_TOP, CREATOR_DESK_SPOT.z);
+    else this.creator.group.position.set(BED_SPRITE.x, BED_SPRITE.y, BED_SPRITE.z);
+    for (const zee of this.zees) zee.visible = !awake;
     if (this.creatorBusy) {
-      this.creatorBusy.dots.visible = this.creatorAwake;
-      this.creatorBusy.papers.visible = this.creatorAwake;
-      this.creatorBusy.steam.visible = this.creatorAwake && !this.options.reducedMotion;
+      this.creatorBusy.dots.visible = awake;
+      // her sprite has its own desk and laptop: no extra paper pile
+      this.creatorBusy.papers.visible = false;
+      this.creatorBusy.steam.visible = awake && !this.options.reducedMotion;
     }
   }
 
@@ -1723,7 +1712,7 @@ export class Workshop {
     }
     // the z's float up from her head and drift to the screen's right
     const right = { x: Math.cos(YAW), z: -Math.sin(YAW) };
-    const head = { x: SLEEP_SPOT.x + right.x * 0.42, z: SLEEP_SPOT.z + right.z * 0.42 };
+    const head = { x: BED_SPRITE.x + right.x * 0.6, z: BED_SPRITE.z + right.z * 0.6 };
     this.zees.forEach((zee, i) => {
       const life = this.options.reducedMotion ? 0.3 + i * 0.4 : (t * 0.3 + i / 2) % 1;
       const drift = 0.1 + life * 0.3;
@@ -1737,6 +1726,9 @@ export class Workshop {
       if (creature) entry.mesh.position.set(creature.pos.x, creature.y + 0.3, creature.pos.z);
     }
     for (const creature of this.creatures) creature.step(dt, t);
+    if (!this.options.reducedMotion) {
+      for (const plaque of this.plaques) plaque.mesh.rotation.z = Math.sin(t * 0.8 + plaque.phase) * 0.05;
+    }
     this.stepFront(dt);
   }
 
@@ -1778,6 +1770,13 @@ export class Workshop {
     this.visitor?.dispose();
     this.creator?.dispose();
     for (const member of this.crew.values()) member.actor.dispose();
+    for (const actor of this.creatureActors) actor.dispose();
+    for (const plaque of this.plaques) {
+      plaque.mesh.geometry.dispose();
+      const material = plaque.mesh.material as THREE.MeshStandardMaterial;
+      material.map?.dispose();
+      material.dispose();
+    }
     for (const sprite of [...this.stackBadges.values(), ...this.zees]) disposeSprite(sprite);
     for (const particles of this.particles) {
       particles.points.geometry.dispose();

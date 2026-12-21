@@ -178,7 +178,6 @@ export function CtaButton({ children, href, onClick, tone = "orange", type = "bu
     );
   }
   return (
-    // eslint-disable-next-line react/button-has-type -- the type comes from the props ("button" by default)
     <button type={type} className={classes} onClick={onClick} disabled={disabled} aria-label={ariaLabel}>
       {inner}
     </button>

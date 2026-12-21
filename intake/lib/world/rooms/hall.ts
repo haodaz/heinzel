@@ -63,6 +63,8 @@ export const HALL_CREW_POSTS = {
 } satisfies Record<string, Point>;
 
 export const CREATOR_DESK_POST: Point = { x: 8, z: -2.9 };
+/** The floor her seated sprite's desk covers, on her platform (nobody walks through it). */
+export const CREATOR_DESK_BLOCK: Box = { x0: 7.2, z0: -2.7, x1: 8.8, z1: -1.7 };
 
 /** Where each station's cards lie: the top of its desk or tray (the in-tray stands just inside the door). */
 export const HALL_CARD_SPOTS = {
@@ -127,6 +129,8 @@ export const HALL: RoomModule<HallHotspot> = {
   layout: HALL_LAYOUT.items,
   blockers: [
     ...layoutBlockers(HALL_LAYOUT.items),
+    // 好大壮's desk is part of her seated sprite (public/world/sprites/creator_work), not a placed prop
+    CREATOR_DESK_BLOCK,
     // the low front wall either side of the door
     { x0: HALL_FOOTPRINT.x0, z0: HALL_FOOTPRINT.z1 - 0.12, x1: FRONT_DOOR_X - FRONT_DOOR_WIDTH / 2, z1: HALL_FOOTPRINT.z1 + 0.12 },
     { x0: FRONT_DOOR_X + FRONT_DOOR_WIDTH / 2, z0: HALL_FOOTPRINT.z1 - 0.12, x1: HALL_FOOTPRINT.x1, z1: HALL_FOOTPRINT.z1 + 0.12 },

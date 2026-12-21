@@ -502,7 +502,8 @@
   border-color: var(--gold);
   color: var(--ink);
 }
-.mp-filter[aria-pressed="true"] {
+.mp-filter[aria-pressed="true"],
+.mp-filter[aria-checked="true"] {
   border-color: var(--gold);
   background: var(--gold);
   color: var(--gold-ink);
@@ -869,6 +870,58 @@
 }
 .mp-timeline > li.is-unread::before {
   background: var(--cta);
+}
+
+/* ---------- in the world: plaque hover spots and NPC name tags (no always-visible text) ---------- */
+.zone-plaque {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 40px;
+  pointer-events: auto;
+  cursor: help;
+}
+.zone-plaque-tip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  display: none;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 10px;
+  border: 2px solid var(--brass);
+  border-radius: 8px;
+  background: rgb(26 20 13 / 96%);
+  box-shadow: 0 0 0 2px #2a1a0b, var(--shadow);
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.zone-plaque-tip strong {
+  display: block;
+  color: var(--brass-light);
+  font-size: 14px;
+}
+.zone-plaque:hover .zone-plaque-tip {
+  display: block;
+}
+.npc-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 8px;
+  border: 2px solid #2a1a0b;
+  border-radius: 6px;
+  background: var(--gold);
+  color: var(--gold-ink);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* ---------- dashboard panels over the world ---------- */

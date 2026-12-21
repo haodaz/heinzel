@@ -120,6 +120,9 @@ export class Actor {
   lying = false;
   /** Extra height for a small working bounce. */
   hop = 0;
+  /** A named loop (Run_Loop, Run_Work, Run_Sleep) played at `fps`, instead of the facing clips: creatures, 好大壮. */
+  clip: string | null = null;
+  fps = 3;
 
   constructor(seed: number, scale = 1) {
     this.seed = seed;
@@ -169,9 +172,12 @@ export class Actor {
     if (!sheet || !texture) {
       return;
     }
-    const [from, to] = clipRange(sheet, this.running && !this.lying, this.lying ? "F" : this.facing);
+    const loop = this.clip === null ? undefined : (sheet.tags.get(this.clip) ?? sheet.tags.get(this.clip.replace("Run_", "Idle_")));
+    const [from, to] = loop ?? clipRange(sheet, this.running && !this.lying, this.lying ? "F" : this.facing);
     const count = to - from + 1;
-    const index = from + (this.running ? Math.floor(t * 10) % count : Math.floor((t + this.seed) / 1.3) % count);
+    let index: number;
+    if (loop) index = from + (Math.floor((t + this.seed) * this.fps) % count);
+    else index = from + (this.running ? Math.floor(t * 10) % count : Math.floor((t + this.seed) / 1.3) % count);
     const rect = sheet.frames[index];
     const flip = this.flip && !this.lying;
     texture.repeat.set((flip ? -rect.w : rect.w) / sheet.width, rect.h / sheet.height);

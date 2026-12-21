@@ -6,6 +6,7 @@
 import type { VoxelBuilder } from "../voxel/VoxelBuilder";
 import * as P from "../world3d/props";
 import * as Q from "../world3d/props2";
+import * as Z from "../world3d/props4";
 
 export type Mount = "floor" | "wall" | "hanging";
 
@@ -33,6 +34,21 @@ const RUGS: Record<string, [number, number]> = {
   small: [1.8, 1.4],
   large: [3.6, 2.6],
   runner: [5.6, 1.4],
+};
+
+/** Each zone's own floor: shape or material, colour and size (world units). */
+export const ZONE_FLOORS: Record<string, { kind: Z.FloorKind; colour?: string; w: number; d: number }> = {
+  reception: { kind: "round", colour: "red", w: 4.4, d: 3.4 },
+  runner: { kind: "runner", colour: "red", w: 1.2, d: 1.8 },
+  workshop: { kind: "rect", colour: "ochre", w: 6.4, d: 4.4 },
+  inspection: { kind: "oval", colour: "blue", w: 3.8, d: 3.6 },
+  meeting: { kind: "herringbone", w: 5, d: 3.6 },
+  analysis: { kind: "rect", colour: "plum", w: 5.6, d: 3.4 },
+  report: { kind: "rect", colour: "green", w: 5, d: 3.4 },
+  pantry: { kind: "tiles", w: 4.2, d: 3.2 },
+  creator: { kind: "platform", w: 3.2, d: 2.8 },
+  lounge: { kind: "round", colour: "blue", w: 3.8, d: 3.8 },
+  bedroom: { kind: "oval", colour: "plum", w: 2.6, d: 2 },
 };
 
 const floor = (
@@ -104,6 +120,46 @@ export const CATALOGUE = {
     blocks: false,
     variants: Object.keys(RUGS),
   }),
+  // zoning: each zone's floor, dividers and details (lib/world3d/props4.ts)
+  zoneFloor: floor("区域地面", "Zone floor", 4, 3, (variantName) => {
+    const spec = ZONE_FLOORS[variantName] ?? ZONE_FLOORS.reception;
+    return Z.floorPatch(spec.kind, spec.w, spec.d, spec.colour);
+  }, { blocks: false, scale: 2, variants: Object.keys(ZONE_FLOORS) }),
+  halfWall2: floor("矮墙花槽 2", "Half wall with plants, 2", 2, 0.3, () => Z.halfWall(2), { scale: 2 }),
+  halfWall3: floor("矮墙花槽 3", "Half wall with plants, 3", 3, 0.3, () => Z.halfWall(3), { scale: 2 }),
+  glassPartition2: floor("玻璃隔断 2", "Glass partition, 2", 2, 0.12, () => Z.glassPartition(2), { scale: 2 }),
+  glassPartition3: floor("玻璃隔断 3", "Glass partition, 3", 3, 0.12, () => Z.glassPartition(3), { scale: 2 }),
+  railing2: floor("木栏杆 2", "Railing, 2", 2, 0.12, () => Z.railing(2), { scale: 2 }),
+  railing3: floor("木栏杆 3", "Railing, 3", 3, 0.12, () => Z.railing(3), { scale: 2 }),
+  archFrame: floor("拱门", "Archway", 2, 0.25, () => Z.archFrame(2), { scale: 2, blocks: false, glow: 1.5 }),
+  umbrellaStand: floor("伞桶", "Umbrella stand", 0.4, 0.4, () => Z.umbrellaStand(), { scale: 2 }),
+  vise: onWall("台钳", "Bench vise", 0.5, 0.4, 0.92, () => Z.vise(), { scale: 2 }),
+  kettleAndMugs: onWall("水壶和杯子", "Kettle and mugs", 0.75, 0.4, 0.95, () => Z.kettleAndMugs(), { scale: 2 }),
+  breadBasket: onWall("面包篮", "Bread basket", 0.5, 0.4, 0.95, () => Z.breadBasket(), { scale: 2 }),
+  scrollRack: floor("卷轴架", "Scroll rack", 0.9, 0.4, () => Z.scrollRack(), { scale: 2 }),
+  mugRack: onWall("杯架", "Mug rack", 0.9, 0.2, 1.45, () => Z.mugRack(), { scale: 2 }),
+  pendantLamp: {
+    label: { zh: "吊灯", en: "Pendant lamp" },
+    w: 0.56,
+    d: 0.56,
+    mount: "hanging",
+    blocks: false,
+    scale: 2,
+    glow: 2,
+    y: 1.9,
+    build: () => Z.pendantLamp(18),
+  },
+  lanternCluster: {
+    label: { zh: "灯笼串", en: "Lantern cluster" },
+    w: 0.94,
+    d: 0.44,
+    mount: "hanging",
+    blocks: false,
+    scale: 2,
+    glow: 1.9,
+    y: 1.95,
+    build: () => Z.lanternCluster(),
+  },
   // the Product Creator
   creatorDesk: floor("主创书桌", "The Product Creator's desk", 1.6, 0.8, () => P.creatorDesk(), { glow: 1.6 }),
   bed: floor("床", "Patchwork bed", 1.4, 2.2, () => P.bed()),

@@ -35,6 +35,11 @@ export function portraitUrl(role: PortraitRole): string {
   return `${PORTRAIT_DIR}/${role}.png`;
 }
 
+/** The portrait for a speaker; 好大壮's follows her state (asleep, or working at her laptop). */
+export function portraitFor(role: PortraitRole, creatorAwake: boolean): string {
+  return role === "creator" ? creatorPortraitUrl(creatorAwake) : portraitUrl(role);
+}
+
 /** 好大壮's portrait for her state: asleep, or working at her laptop. */
 export function creatorPortraitUrl(awake: boolean): string {
   return `${PORTRAIT_DIR}/creator-${awake ? "working" : "asleep"}.png`;

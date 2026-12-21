@@ -45,7 +45,6 @@ interface WorkshopWorldProps {
   /** My requests (/mine). */
   onOpenMine: () => void;
   onDashboard: () => void;
-  onViewReceipt: (request: IntakeRequest) => void;
   /** The engine could not start or WebGL stopped: the page falls back to the flat scene. */
   onFailure: () => void;
   /** The owner's place mode for furniture (?edit=1). */
@@ -71,7 +70,6 @@ export function WorkshopWorld({
   onOpenDesk,
   onOpenMine,
   onDashboard,
-  onViewReceipt,
   onFailure,
   editMode = false,
 }: Readonly<WorkshopWorldProps>) {
@@ -326,7 +324,7 @@ export function WorkshopWorld({
       {hud && editMode && <PlacePanel engine={engine} ready={ready} />}
       {hud && hover && talk === null && <HoverCard hover={hover} context={context} />}
       {hud && node && talk && (
-        <TalkView key={`${talk.npc}:${node.node}`} talk={node} inputOpen={false} nextLabel={t("talkNext")} onChoose={choose} onClose={close} />
+        <TalkView key={`${talk.npc}:${node.node}`} talk={node} inputOpen={false} nextLabel={t("talkNext")} creatorAwake={awake} onChoose={choose} onClose={close} />
       )}
     </section>
   );

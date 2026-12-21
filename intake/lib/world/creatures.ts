@@ -36,8 +36,8 @@ export const CREATURES: readonly Creature[] = [
     id: "dragon",
     name: { zh: "小火龙", en: "Baby dragon" },
     line: {
-      zh: "呼噜……谁呀？我在炉子上给茶壶保温呢……再睡五分钟……",
-      en: "Snrk… who's there? I'm keeping the teapot warm on the stove… five more minutes…",
+      zh: "呼……噗。（小火龙在炉子上睡得正香）",
+      en: "Snore... puff. (The baby dragon is sound asleep on the stove.)",
     },
     at: { x: 8.95, z: -7.45 },
     y: 0.97,
@@ -47,8 +47,8 @@ export const CREATURES: readonly Creature[] = [
     id: "fox",
     name: { zh: "双尾白狐", en: "Two-tailed fox spirit" },
     line: {
-      zh: "嘘，我在巡夜。好大壮睡着的时候，我替她守着卧室门。",
-      en: "Shh, I'm on night watch. While Hao Dazhuang sleeps, I guard her bedroom door.",
+      zh: "双尾狐狸甩了甩尾巴，又闭上了眼睛。",
+      en: "The two-tailed fox swishes its tails and closes its eyes again.",
     },
     at: FOX_SPOTS[0],
     y: 0,
@@ -58,8 +58,8 @@ export const CREATURES: readonly Creature[] = [
     id: "owl",
     name: { zh: "眼镜猫头鹰", en: "Spectacled owl" },
     line: {
-      zh: "咕咕。我数过了：今晚每一张卡片都有精灵在管。",
-      en: "Hoo-hoo. I've counted: every card tonight has an elf looking after it.",
+      zh: "咕——（戴眼镜的猫头鹰正盯着分析墙）",
+      en: "Hoo — (the bespectacled owl is studying the analysis wall)",
     },
     at: { x: -5, z: -7.78 },
     y: 2.15,
@@ -69,8 +69,8 @@ export const CREATURES: readonly Creature[] = [
     id: "rabbit",
     name: { zh: "玉兔", en: "Jade moon rabbit" },
     line: {
-      zh: "我从月亮上下来，坐在圆窗上看夜班干活。月光够亮，精灵们能省几根蜡烛。",
-      en: "I came down from the moon to watch the night shift from this round window. The moonlight saves the elves a few candles.",
+      zh: "玉兔抬头看着月亮。",
+      en: "The jade rabbit looks up at the moon.",
     },
     at: { x: 2.35, z: -7.82 },
     y: 1.22,

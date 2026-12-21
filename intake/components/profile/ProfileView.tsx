@@ -265,7 +265,6 @@ export function ProfileView() {
                   role="radio"
                   className="mp-filter"
                   aria-checked={profile.prefs.locale === option}
-                  aria-pressed={profile.prefs.locale === option}
                   onClick={() => update({ prefs: { ...profile.prefs, locale: option } })}
                 >
                   {option === "zh" ? "中文" : "English"}

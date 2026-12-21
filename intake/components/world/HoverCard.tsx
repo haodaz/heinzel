@@ -5,7 +5,7 @@ import type { ElfRole } from "@/lib/office/stations";
 import { creature } from "@/lib/world/creatures";
 import { doingLine, type TalkTarget } from "@/lib/world/dialogue";
 import { featureForSpot } from "@/lib/world/features";
-import { portraitUrl, type PortraitRole } from "@/lib/world/manifest";
+import { portraitFor, type PortraitRole } from "@/lib/world/manifest";
 import { ROLE_JOBS, type RoleId } from "@/lib/world/roles";
 import { NPCS, talkFor, type TalkContext } from "@/lib/world/talk";
 import { verbFor } from "@/lib/world/verbs";
@@ -77,7 +77,7 @@ export function HoverCard({ hover, context }: Readonly<{ hover: HoverState; cont
     return (
       <div className="npc-card" role="tooltip" style={style}>
         {/* eslint-disable-next-line @next/next/no-img-element -- a cut-out PNG from the art manifest, shown as is */}
-        <img className="npc-card-portrait" src={portraitUrl(person.portrait)} alt="" />
+        <img className="npc-card-portrait" src={portraitFor(person.portrait, context.creatorAwake)} alt="" />
         <div>
           <p className="npc-card-name">{person.name}</p>
           <p className="npc-card-job">{person.job}</p>

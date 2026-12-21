@@ -1,6 +1,6 @@
 {
   "items": [
-    {"kind": "rug", "x": 19.6, "z": -3.3, "variant": "small"},
+    {"kind": "zoneFloor", "x": 19.6, "z": -3.3, "variant": "bedroom"},
     {"kind": "bed", "x": 20.5, "z": -6.88},
     {"kind": "bedsideTable", "x": 21.45, "z": -7.6},
     {"kind": "plant", "x": 22.4, "z": -1.6},

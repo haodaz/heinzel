@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { portraitUrl } from "@/lib/world/manifest";
+import { portraitFor } from "@/lib/world/manifest";
 import type { TalkChoice, TalkNode } from "@/lib/world/talk";
 import { typedText } from "@/lib/world/typewriter";
 import { prefersReducedMotion } from "@/lib/world3d/support";
@@ -18,6 +18,8 @@ interface TalkViewProps {
   inputOpen?: boolean;
   /** The accessible name of the box's "next line" button. */
   nextLabel?: string;
+  /** 好大壮's portrait follows her state (asleep / working). */
+  creatorAwake?: boolean;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -31,7 +33,7 @@ function isTyping(target: EventTarget | null): boolean {
  * or a click). Typed input never goes in the box: it opens as a system card above it.
  * Give it a new `key` for every topic so it starts again from the first line.
  */
-export function TalkView({ talk, onChoose, onClose, inputOpen = false, nextLabel = "Next" }: Readonly<TalkViewProps>) {
+export function TalkView({ talk, onChoose, onClose, inputOpen = false, nextLabel = "Next", creatorAwake = false }: Readonly<TalkViewProps>) {
   const card = inputOpen;
   const box = useRef<HTMLDivElement>(null);
   const firstChoice = useRef<HTMLButtonElement>(null);
@@ -102,7 +104,7 @@ export function TalkView({ talk, onChoose, onClose, inputOpen = false, nextLabel
       <div className="talk-veil" aria-hidden="true" />
       {talk.portrait !== null && (
         // eslint-disable-next-line @next/next/no-img-element -- a cut-out PNG from the art manifest, shown as is
-        <img className="talk-portrait" src={portraitUrl(talk.portrait)} alt="" />
+        <img className="talk-portrait" src={portraitFor(talk.portrait, creatorAwake)} alt="" />
       )}
       <div ref={box} className="talk-box" tabIndex={-1}>
         {/* the whole box is one native button for "next" (Enter, Space and E also work from the keyboard) */}

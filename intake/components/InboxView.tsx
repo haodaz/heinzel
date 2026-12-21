@@ -178,7 +178,6 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
         paused={receipt !== null}
         preview={dashboard}
         banner={bannerLine(sceneRequests, t, mine)}
-        onViewReceipt={setReceipt}
         onOpenSide={openSide}
         onOpenDesk={openDesk}
         onOpenMine={openMine}
