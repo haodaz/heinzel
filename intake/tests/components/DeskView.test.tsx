@@ -1,0 +1,170 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DeskView } from "@/components/desk/DeskView";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import { DESK_CHATS_KEY } from "@/lib/desk/conversation";
+import { finishTicket } from "@/lib/desk/ticket";
+import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
+import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
+import type { IntakeRequest } from "@/lib/types";
+
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const navigation = vi.hoisted(() => ({ to: vi.fn() }));
+vi.mock("@/lib/navigate", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/navigate")>()),
+  navigateTo: navigation.to,
+}));
+
+const ticket = finishTicket(
+  { title: "Read button does nothing", type: "bug", projectId: "notice", summary: "Read does nothing", done: "Read works", details: [], openQuestions: [] },
+  [],
+);
+const created: IntakeRequest = {
+  id: "11111111-1111-4111-8111-000000000042",
+  requestNumber: 42,
+  createdAt: "2026-12-21T10:00:00Z",
+  updatedAt: "2026-12-21T10:00:00Z",
+  sender: "Ada",
+  text: "Read button does nothing",
+  language: "en",
+  status: "new",
+  projectId: "notice",
+  attachments: [],
+};
+
+interface Backend {
+  answers: unknown[];
+  running?: boolean;
+}
+
+/** A stand-in server: the desk answers in turn, the list is empty, a POST to /api/requests creates HZ-0042. */
+function serve(backend: Backend) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/desk") return Response.json(backend.answers.shift());
+    if (url === "/api/requests" && init?.method === "POST") return Response.json({ request: created }, { status: 201 });
+    if (url === "/api/requests") return Response.json({ requests: [] });
+    if (url === "/api/crew/live") return Response.json({ running: backend.running === true });
+    if (url.startsWith("/api/crew/live?request=")) {
+      return Response.json({ running: true, steps: [{ step: "triage", status: "started", at: "2026-12-21T10:01:00Z" }], release: null, status: "triaged" });
+    }
+    if (url === "/api/desk/history") return Response.json({ available: false, conversations: [] });
+    return new Response("{}", { status: 404 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+async function renderDesk() {
+  render(
+    <LanguageProvider>
+      <DeskView />
+    </LanguageProvider>,
+  );
+  await act(async () => undefined);
+}
+
+async function say(text: string) {
+  fireEvent.change(screen.getByLabelText("Your message to the reception elf"), { target: { value: text } });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  });
+}
+
+const posts = (fetchMock: ReturnType<typeof serve>, url: string) =>
+  fetchMock.mock.calls.filter(([u, init]) => u === url && (init as RequestInit | undefined)?.method === "POST");
+
+beforeEach(() => {
+  window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
+  window.localStorage.setItem(SENDER_NAME_STORAGE_KEY, "Ada");
+  navigation.to.mockReset();
+});
+
+describe("the request desk", () => {
+  it("is a full page with her portrait and name, the way back, the chat and the attachment button", async () => {
+    serve({ answers: [] });
+    await renderDesk();
+    expect(screen.getByRole("heading", { name: "Reception elf" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to the workshop" }).getAttribute("href")).toBe("/inbox");
+    expect(screen.getByText(/^Hi, Ada! I'm the reception elf/)).toBeTruthy();
+    expect(screen.getByLabelText(/Attach files/)).toBeTruthy();
+    expect(screen.getByLabelText("Your message to the reception elf").tagName).toBe("TEXTAREA");
+  });
+
+  it("asks one question, drafts a ticket card, and creates nothing until Submit; then shows the receipt", async () => {
+    const fetchMock = serve({
+      answers: [
+        { reply: "Got it. Which page, and where on it, does it happen?", intent: "request", ticket: null, provider: "rules" },
+        { reply: "I've put it on a ticket. Does it look right?", intent: "request", ticket, provider: "rules" },
+      ],
+    });
+    await renderDesk();
+    await say("The read button on notices does nothing");
+    expect(screen.getByText("Got it. Which page, and where on it, does it happen?")).toBeTruthy();
+    const first = JSON.parse(String(posts(fetchMock, "/api/desk")[0][1]?.body)) as { messages: { role: string }[] };
+    // her greeting is not sent: the conversation starts with the visitor
+    expect(first.messages.map((m) => m.role)).toEqual(["user"]);
+
+    await say("The notice detail page");
+    const card = within(screen.getByRole("article", { name: "Read button does nothing" }));
+    expect(posts(fetchMock, "/api/requests")).toHaveLength(0);
+
+    await act(async () => {
+      fireEvent.click(card.getByRole("button", { name: "Submit" }));
+    });
+    const sent = JSON.parse(String(posts(fetchMock, "/api/requests")[0][1]?.body)) as Record<string, unknown>;
+    expect(sent).toMatchObject({ sender: "Ada", projectId: "notice", kind: "request" });
+    expect(String(sent.text)).toContain("Done when: Read works");
+    expect(screen.getByText("HZ-0042")).toBeTruthy();
+    expect(screen.getByText(/the fixer elf will take it\. It is handled in tonight's night shift/)).toBeTruthy();
+    expect(screen.queryByRole("complementary", { name: "Live progress" })).toBeNull();
+    // the conversation is kept on the device
+    expect(window.localStorage.getItem(DESK_CHATS_KEY)).toContain("Read button does nothing");
+  });
+
+  it("opens the live progress panel beside the chat when the night crew is running", async () => {
+    serve({ answers: [{ reply: "Here it is.", intent: "request", ticket, provider: "claude" }], running: true });
+    await renderDesk();
+    await say("The read button is broken on the detail page");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    });
+    expect(screen.getByText(/The crew is awake now/)).toBeTruthy();
+    const live = within(await screen.findByRole("complementary", { name: "Live progress" }));
+    expect(live.getByText("Updates every 10 seconds")).toBeTruthy();
+    expect(live.getByRole("list", { name: "Progress" })).toBeTruthy();
+  });
+
+  it("creates nothing with Not now and starts the next request fresh", async () => {
+    const fetchMock = serve({
+      answers: [
+        { reply: "Here it is.", intent: "request", ticket, provider: "rules" },
+        { reply: "Hi again", intent: "chat", ticket: null, provider: "rules" },
+      ],
+    });
+    await renderDesk();
+    await say("The read button is broken");
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(screen.getByText("Not submitted. Nothing was created.")).toBeTruthy();
+    expect(posts(fetchMock, "/api/requests")).toHaveLength(0);
+    await say("Something else");
+    const body = JSON.parse(String(posts(fetchMock, "/api/desk")[1][1]?.body)) as { messages: { content: string }[] };
+    expect(body.messages.map((m) => m.content)).toEqual(["Something else"]);
+  });
+
+  it("lists the visitor's requests for a progress question, and says when the daily limit is reached", async () => {
+    const fetchMock = serve({ answers: [{ reply: "Here is how your requests are doing.", intent: "progress", ticket: null, provider: "rules" }] });
+    await renderDesk();
+    await say("How are my requests?");
+    const progress = within(screen.getByRole("region", { name: "Your requests" }));
+    expect(progress.getByText("Nothing under your name yet. Tell me what you need!")).toBeTruthy();
+    expect(progress.getByRole("link", { name: "Open My requests" }).getAttribute("href")).toBe("/mine");
+
+    fetchMock.mockImplementation(async (url: string) =>
+      url === "/api/desk" ? Response.json({ error: "daily_limit" }, { status: 429 }) : Response.json({ requests: [] }),
+    );
+    await say("One more");
+    expect(screen.getByText(/We have talked a lot today/)).toBeTruthy();
+    expect(screen.getByLabelText("What should the night crew do?")).toBeTruthy();
+  });
+});
