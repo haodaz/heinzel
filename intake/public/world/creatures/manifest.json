@@ -1,0 +1,9 @@
+{
+  "note": "Pixel creature sheets in Life RPG's sheet format; tags Idle_Loop (1 frame) and Run_Loop (the idle animation loop). Draw as billboard standees like the characters.",
+  "creatures": [
+    { "id": "dragon", "sheet": "dragon", "place": "on top of the pantry stove", "loop": "Run_Loop", "fps": 3, "line": { "zh": "呼……噗。（小火龙在炉子上睡得正香）", "en": "Snore... puff. (The baby dragon is sound asleep on the stove.)" } },
+    { "id": "fox", "sheet": "fox-idle", "place": "by the lounge sofa, near the bedroom door", "loop": "Run_Loop", "fps": 3, "line": { "zh": "双尾狐狸甩了甩尾巴，又闭上了眼睛。", "en": "The two-tailed fox swishes its tails and closes its eyes again." } },
+    { "id": "owl", "sheet": "owl", "place": "on the wall shelf by the analysis wall", "loop": "Run_Loop", "fps": 2, "line": { "zh": "咕——（戴眼镜的猫头鹰正盯着分析墙）", "en": "Hoo — (the bespectacled owl is studying the analysis wall)" } },
+    { "id": "rabbit", "sheet": "rabbit", "place": "on the round moon window sill", "loop": "Run_Loop", "fps": 2, "line": { "zh": "玉兔抬头看着月亮。", "en": "The jade rabbit looks up at the moon." } }
+  ]
+}

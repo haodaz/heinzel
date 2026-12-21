@@ -1,0 +1,133 @@
+{
+  "frames": {
+    "Idle_Sleep_0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 100
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 100
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 100
+      },
+      "duration": 1300
+    },
+    "Idle_Sleep_1": {
+      "frame": {
+        "x": 241,
+        "y": 0,
+        "w": 240,
+        "h": 100
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 100
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 100
+      },
+      "duration": 1300
+    },
+    "Run_Sleep_0": {
+      "frame": {
+        "x": 482,
+        "y": 0,
+        "w": 240,
+        "h": 100
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 100
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 100
+      },
+      "duration": 500
+    },
+    "Run_Sleep_1": {
+      "frame": {
+        "x": 723,
+        "y": 0,
+        "w": 240,
+        "h": 100
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 100
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 100
+      },
+      "duration": 500
+    },
+    "Run_Sleep_2": {
+      "frame": {
+        "x": 964,
+        "y": 0,
+        "w": 240,
+        "h": 100
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 100
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 100
+      },
+      "duration": 500
+    }
+  },
+  "meta": {
+    "app": "drago build_sprite_sheet",
+    "image": "creator_sleep.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1927,
+      "h": 100
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "Idle_Sleep",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "Run_Sleep",
+        "from": 2,
+        "to": 4,
+        "direction": "forward"
+      }
+    ]
+  }
+}

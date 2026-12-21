@@ -1,0 +1,154 @@
+{
+  "frames": {
+    "Idle_Work_0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 120
+      },
+      "duration": 1300
+    },
+    "Idle_Work_1": {
+      "frame": {
+        "x": 145,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 120
+      },
+      "duration": 1300
+    },
+    "Run_Work_0": {
+      "frame": {
+        "x": 290,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 120
+      },
+      "duration": 250
+    },
+    "Run_Work_1": {
+      "frame": {
+        "x": 435,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 120
+      },
+      "duration": 250
+    },
+    "Run_Work_2": {
+      "frame": {
+        "x": 580,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 120
+      },
+      "duration": 250
+    },
+    "Run_Work_3": {
+      "frame": {
+        "x": 725,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 120
+      },
+      "duration": 250
+    }
+  },
+  "meta": {
+    "app": "drago build_sprite_sheet",
+    "image": "creator_work.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1159,
+      "h": 120
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "Idle_Work",
+        "from": 0,
+        "to": 1,
+        "direction": "forward"
+      },
+      {
+        "name": "Run_Work",
+        "from": 2,
+        "to": 5,
+        "direction": "forward"
+      }
+    ]
+  }
+}
