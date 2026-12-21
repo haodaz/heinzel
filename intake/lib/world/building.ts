@@ -28,6 +28,8 @@ export interface RoomHotspot<Id extends string = string> {
   id: Id;
   at: Point;
   stand: Point;
+  /** Its click box, when not the default 1 × 1.4 × 1 on the floor. */
+  hit?: { w: number; h: number; d: number; y: number };
 }
 
 export interface RoomModule<Id extends string = string> {

@@ -29,10 +29,26 @@ export function projectOf(request: Pick<IntakeRequest, "projectId" | "text">): P
   return note && isProjectId(note.project) ? note.project : null;
 }
 
-/** The request text without the product note (for showing it). */
-export function textWithoutProjectNote(text: string): string {
+/** Marks a message for the Product Creator while the kind column (migration 0004) does not exist yet. */
+const MESSAGE_NOTE = "—— 类型 / Kind: message";
+
+/** The note appended (before any product note) to a message's text while the kind column is missing. */
+export function messageNote(): string {
+  return `\n\n${MESSAGE_NOTE}`;
+}
+
+/** Whether a request is a message for the Product Creator: its column, or the note in its text. */
+export function isMessage(request: Pick<IntakeRequest, "kind" | "text">): boolean {
+  if (request.kind) return request.kind === "message";
+  const note = findNote(request.text);
+  return (note ? request.text.slice(0, note.at) : request.text).trimEnd().endsWith(MESSAGE_NOTE);
+}
+
+/** The request text without the notes the server adds before the migrations run (product, message), for showing it. */
+export function textWithoutNotes(text: string): string {
   const note = findNote(text);
-  return note ? text.slice(0, note.at).trimEnd() : text;
+  const rest = (note ? text.slice(0, note.at) : text).trimEnd();
+  return rest.endsWith(MESSAGE_NOTE) ? rest.slice(0, -MESSAGE_NOTE.length).trimEnd() : rest;
 }
 
 /** "家校通知 · HZ-0009" for crew lines; just the number when the product is unknown or "other". */

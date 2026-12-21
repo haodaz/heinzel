@@ -60,6 +60,7 @@ export const CATALOGUE = {
   inboxStand: floor("收件盘", "In-tray", 0.8, 0.6, () => P.inboxStand()),
   pigeonholes: floor("分拣柜", "Pigeonhole cabinet", 1.8, 1, () => P.pigeonholeDesk()),
   coatStand: floor("衣帽架", "Coat stand", 0.45, 0.45, () => Q.coatStand()),
+  bellStand: floor("前台铃", "Reception bell", 0.4, 0.4, () => Q.bellStand()),
   bench: floor("长椅", "Bench", 1.4, 0.45, () => Q.bench()),
   // fixer
   workbench: floor("工作台", "Workbench", 2.2, 0.9, () => P.workbench(), { glow: 1.6 }),

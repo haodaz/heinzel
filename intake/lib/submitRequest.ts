@@ -24,6 +24,8 @@ export interface NewRequestInput {
   /** The product it is about, and whether it was guessed or picked (left out when unknown). */
   projectId?: ProjectId;
   projectSource?: ProjectSource;
+  /** "message": a message for the Product Creator from the reception bell. */
+  kind?: "request" | "message";
   files?: readonly File[];
 }
 

@@ -41,6 +41,14 @@ const S = {
       zh: "晨报精灵把一夜的进展写成晨报，好大壮醒来第一眼就能看到。",
       en: "And the reporter writes the night's progress into the morning report, the first thing Hao Dazhuang reads when she wakes.",
     },
+    {
+      zh: "工坊里的家具也各有用处：我桌边的前台铃可以给好大壮留言，门边的信槽投递需求，后墙的看板墙看每件需求走到哪一步。",
+      en: "The furniture works too: the bell on my desk leaves Hao Dazhuang a message, the mail slot by the door takes requests, and the board on the back wall shows how far every request has got.",
+    },
+    {
+      zh: "印刷机印着最新的晨报，档案架上有往期晨报和做完的需求，老法师的软木板上是大家反馈的主题，检查站的记录板写着最近的检查。",
+      en: "The printing press has the latest morning report, the archive shelf the past ones and the finished requests, the old analyst's cork board the themes of all the feedback, and the inspection log the latest checks.",
+    },
   ],
   received: { zh: "收到！回执号 {number}，我先替你收好。", en: "Got it! Your receipt number is {number}; I'll keep it safe." },
   read: {

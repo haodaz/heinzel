@@ -19,7 +19,23 @@ export const MAIL_SLOT_Z = 3.4;
 
 export const HALL_LAYOUT = parseLayout(layoutFile, HALL_FOOTPRINT);
 
-export type HallHotspot = "INBOX" | "TRIAGE" | "FIXER" | "CHECKER" | "ANALYST" | "REPORTER" | "CREATOR_DESK";
+export type HallHotspot =
+  | "INBOX"
+  | "TRIAGE"
+  | "FIXER"
+  | "CHECKER"
+  | "ANALYST"
+  | "REPORTER"
+  | "CREATOR_DESK"
+  | "BELL"
+  | "BOARD"
+  | "PRINTING_PRESS"
+  | "ARCHIVE_SHELF"
+  | "CORKBOARD"
+  | "INSPECTION";
+
+/** The project board (看板墙) on the back wall: its middle, bottom edge and size (the live texture fills it). */
+export const BOARD_PLACE = { x: -2, y: 0.9, z: -8, w: 4.4, h: 2.12 } as const;
 
 /** Where each elf works (feet on the floor), facing the camera. The triage elf works at the reception desk. */
 export const HALL_CREW_POSTS = {
@@ -70,6 +86,22 @@ export const HALL: RoomModule<HallHotspot> = {
     { id: "ANALYST", at: { x: -7.2, z: -6.3 }, stand: { x: -7.2, z: -5.3 } },
     { id: "REPORTER", at: { x: 1.6, z: -6.4 }, stand: { x: 2.85, z: -5.9 } },
     { id: "CREATOR_DESK", at: { x: 8, z: -2 }, stand: { x: 8, z: -1.1 } },
+    { id: "BELL", at: { x: -7.3, z: 4.4 }, stand: { x: -7.3, z: 5.2 } },
+    {
+      id: "BOARD",
+      at: { x: BOARD_PLACE.x, z: -7.6 },
+      stand: { x: BOARD_PLACE.x, z: -6.7 },
+      hit: { w: BOARD_PLACE.w, h: BOARD_PLACE.h, d: 0.4, y: BOARD_PLACE.y + BOARD_PLACE.h / 2 },
+    },
+    { id: "PRINTING_PRESS", at: { x: 4, z: -6.9 }, stand: { x: 4, z: -6 } },
+    { id: "ARCHIVE_SHELF", at: { x: -11.6, z: -5.6 }, stand: { x: -10.8, z: -5.6 } },
+    {
+      id: "CORKBOARD",
+      at: { x: -7.9, z: -7.8 },
+      stand: { x: -8.6, z: -7.1 },
+      hit: { w: 2.2, h: 1.1, d: 0.4, y: 1.7 },
+    },
+    { id: "INSPECTION", at: { x: 1.2, z: 3.4 }, stand: { x: 1.2, z: 4.3 } },
   ],
   layout: HALL_LAYOUT.items,
   blockers: layoutBlockers(HALL_LAYOUT.items),

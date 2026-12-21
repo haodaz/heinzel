@@ -4,7 +4,12 @@ import type { Locale } from "./i18n/locale";
 
 export const MAX_TEXT_LENGTH = 10_000;
 
-export const REQUEST_STATUSES = ["new", "triaged", "in_progress", "done", "needs_you"] as const;
+// fixing and checking come with migration 0004 (the night crew may set them; nothing does yet).
+export const REQUEST_STATUSES = ["new", "triaged", "fixing", "in_progress", "checking", "done", "needs_you"] as const;
+
+/** A request about a product, or a message left for the Product Creator with the reception bell. */
+export const REQUEST_KINDS = ["request", "message"] as const;
+export type RequestKindColumn = (typeof REQUEST_KINDS)[number];
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
 export const ATTACHMENT_KINDS = ["image", "document", "spreadsheet"] as const;
@@ -36,6 +41,8 @@ export interface IntakeRequest {
   /** The product it is about (an id from lib/projects.ts; read it with projectOf, which also knows the old note). */
   projectId?: string;
   projectSource?: "guessed" | "picked";
+  /** "message" for a message left with the reception bell (read it with isMessage, which also knows the old note). */
+  kind?: RequestKindColumn;
   attachments: Attachment[];
 }
 
@@ -63,12 +70,15 @@ export interface RequestRow {
   user_id?: string | null;
   project_id?: string | null;
   project_source?: "guessed" | "picked" | null;
+  kind?: RequestKindColumn | null;
 }
 
 /** Columns selected from the database, matching RequestRow and AttachmentRow. */
 export const REQUEST_COLUMNS = "id, request_number, created_at, updated_at, sender, text, language, status, status_note";
 /** The same with the columns migration 0003 adds: the sender's account and the request's product. */
 export const REQUEST_COLUMNS_WITH_USER = `${REQUEST_COLUMNS}, user_id, project_id, project_source`;
+/** The same with the kind column migration 0004 adds. */
+export const REQUEST_COLUMNS_WITH_KIND = `${REQUEST_COLUMNS_WITH_USER}, kind`;
 export const ATTACHMENT_COLUMNS = "id, request_id, created_at, file_name, kind, mime_type, size_bytes, storage_path";
 
 export function toAttachment(row: AttachmentRow): Attachment {
@@ -96,6 +106,7 @@ export function toIntakeRequest(row: RequestRow, attachments: readonly Attachmen
     ...(row.user_id ? { userId: row.user_id } : {}),
     ...(row.project_id ? { projectId: row.project_id } : {}),
     ...(row.project_source ? { projectSource: row.project_source } : {}),
+    ...(row.kind ? { kind: row.kind } : {}),
     attachments: attachments.map(toAttachment),
   };
 }

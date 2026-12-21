@@ -666,9 +666,15 @@ a {
   color: #e7a679;
 }
 
-.status-in_progress {
+.status-in_progress,
+.status-fixing {
   background: rgb(232 100 44 / 18%);
   color: #f2925f;
+}
+
+.status-checking {
+  background: rgb(127 209 199 / 16%);
+  color: #8fd8cf;
 }
 
 .status-done {
@@ -2005,7 +2011,13 @@ body:has(.receipt-dialog[open]) {
   color: #7d4a24;
 }
 
-.receipt .status-in_progress {
+.receipt .status-checking {
+  background: #dcecea;
+  color: #2f5f59;
+}
+
+.receipt .status-in_progress,
+.receipt .status-fixing {
   background: #f8dfbf;
   color: #874a10;
 }
