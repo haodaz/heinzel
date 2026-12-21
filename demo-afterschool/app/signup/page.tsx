@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/EmptyState";
+import { KindIcon } from "@/components/KindIcon";
 import { SignupForm, type SignupLabel } from "@/components/SignupForm";
 import { gradeName, gradeRange, slotLabel, type SearchParams } from "@/lib/courses";
 import { schoolByCode, slotById } from "@/lib/data";
@@ -22,8 +24,11 @@ export default async function SignupPage({ searchParams }: Readonly<{ searchPara
   if (!found) {
     return (
       <>
-        <p className="notice">{t("signupMissing")}</p>
-        <Link href="/courses">{t("signupBack")}</Link>
+        <EmptyState title={t("signupMissing")}>
+          <Link href="/courses" className="button">
+            {t("signupBack")}
+          </Link>
+        </EmptyState>
       </>
     );
   }
@@ -39,19 +44,24 @@ export default async function SignupPage({ searchParams }: Readonly<{ searchPara
       <p className="hint">
         <Link href="/courses">← {t("signupBack")}</Link>
       </p>
-      <h1>
-        {t("signupTitle")}: {course.name[locale]}
-      </h1>
-      <p className="lead">
-        {schoolByCode(course.school)?.name[locale]} · {course.teacher[locale]} · {gradeRange(course.grades, locale)}
-      </p>
+      <div className="page-head signup-head">
+        <KindIcon kind={course.category} size={56} />
+        <div>
+          <h1>
+            {t("signupTitle")}: {course.name[locale]}
+          </h1>
+          <p className="lead">
+            {schoolByCode(course.school)?.name[locale]} · {course.teacher[locale]} · {gradeRange(course.grades, locale)}
+          </p>
+        </div>
+      </div>
       <SignupForm
         slots={course.slots.map((item) => ({ value: item.id, label: slotLabel(item, locale) }))}
         initialSlot={slot.id}
         grades={grades.map((grade) => ({ value: String(grade), label: gradeName(grade, locale) }))}
         labels={labels}
       />
-      <p className="hint">{t("signupDemo")}</p>
+      <p className="small-print">{t("signupDemo")}</p>
     </>
   );
 }

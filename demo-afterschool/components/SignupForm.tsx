@@ -51,7 +51,7 @@ export function SignupForm({ slots, initialSlot, grades, labels }: Readonly<Sign
   }
 
   return (
-    <form className="card signup-form" onSubmit={submit}>
+    <form className="chunk signup-form" onSubmit={submit}>
       <label className="field" htmlFor={`${id}-child`}>
         {labels.child}
         <input id={`${id}-child`} value={child} maxLength={30} onChange={(event) => setChild(event.target.value)} />
@@ -84,7 +84,7 @@ export function SignupForm({ slots, initialSlot, grades, labels }: Readonly<Sign
         </p>
       )}
       <div className="actions">
-        <button type="submit" className="primary">
+        <button type="submit" className="primary big">
           {labels.submit}
         </button>
       </div>

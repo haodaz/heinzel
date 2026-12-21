@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/EmptyState";
+import { KindIcon } from "@/components/KindIcon";
+import { GradeSelect, SchoolSelect } from "@/components/Selects";
 import {
-  GRADES,
   canSignUp,
   filterCourses,
-  gradeName,
   gradeRange,
   parseCourseFilters,
   seatsLeft,
@@ -22,30 +23,23 @@ export default async function CoursesPage({ searchParams }: Readonly<{ searchPar
 
   return (
     <>
-      <h1>{t("coursesTitle")}</h1>
-      <p className="lead">{t("coursesSummary")}</p>
-      <form className="filters filter-row" action="/courses">
+      <div className="page-head with-cta">
+        <div>
+          <h1>{t("coursesTitle")}</h1>
+          <p className="lead">{t("coursesSummary")}</p>
+        </div>
+        <Link href="/match" className="sticker tone-sun cta-sticker">
+          {t("coursesMatchCta")} →
+        </Link>
+      </div>
+      <form className="chunk filters filter-row" action="/courses">
         <label>
           {t("filterSchool")}
-          <select name="school" defaultValue={filters.school}>
-            <option value="">{t("filterAllSchools")}</option>
-            {DATASET.schools.map((school) => (
-              <option key={school.code} value={school.code}>
-                {school.name[locale]}
-              </option>
-            ))}
-          </select>
+          <SchoolSelect name="school" value={filters.school} anyLabel={t("filterAllSchools")} locale={locale} />
         </label>
         <label>
           {t("filterGrade")}
-          <select name="grade" defaultValue={filters.grade || ""}>
-            <option value="">{t("filterAllGrades")}</option>
-            {GRADES.map((grade) => (
-              <option key={grade} value={grade}>
-                {gradeName(grade, locale)}
-              </option>
-            ))}
-          </select>
+          <GradeSelect name="grade" value={filters.grade} anyLabel={t("filterAllGrades")} locale={locale} />
         </label>
         <label>
           {t("filterWeekday")}
@@ -58,17 +52,20 @@ export default async function CoursesPage({ searchParams }: Readonly<{ searchPar
             ))}
           </select>
         </label>
-        <button type="submit">{t("filterApply")}</button>
+        <button type="submit" className="primary">
+          {t("filterApply")}
+        </button>
       </form>
-      <p className="hint">{t("coursesCount", { count: courses.length })}</p>
-      {courses.length === 0 && <p className="notice">{t("coursesNone")}</p>}
+      <p className="count-pill">{t("coursesCount", { count: courses.length })}</p>
+      {courses.length === 0 && <EmptyState title={t("coursesNoneTitle")} text={t("coursesNone")} />}
       <ul className="course-list">
         {courses.map((course) => (
-          <li key={course.id} className="card course-card">
+          <li key={course.id} className={`chunk course-card kind-${course.category}`}>
             <div className="course-head">
-              <h2>{course.name[locale]}</h2>
+              <KindIcon kind={course.category} size={46} />
               <span className="tag">{categoryByCode(course.category)?.name[locale]}</span>
             </div>
+            <h2>{course.name[locale]}</h2>
             <p className="hint">{schoolByCode(course.school)?.name[locale]}</p>
             <dl className="facts">
               <dt>{t("courseTeacher")}</dt>
@@ -83,7 +80,7 @@ export default async function CoursesPage({ searchParams }: Readonly<{ searchPar
             <ul className="slot-list">
               {course.slots.map((slot) => (
                 <li key={slot.id}>
-                  <span>{slotLabel(slot, locale)}</span>
+                  <span className="slot-when">{slotLabel(slot, locale)}</span>
                   <span className="seats">
                     {seatsLeft(slot) === 0 ? t("seatsFull") : t("seatsLeft", { count: seatsLeft(slot) })}
                   </span>

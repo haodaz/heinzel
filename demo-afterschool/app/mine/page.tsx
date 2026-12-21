@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MySignups, type SlotInfo } from "@/components/MySignups";
 import { slotLabel } from "@/lib/courses";
 import { DATASET, schoolByCode } from "@/lib/data";
@@ -18,8 +19,10 @@ export default async function MinePage() {
 
   return (
     <>
-      <h1>{t("mineTitle")}</h1>
-      <p className="lead">{t("mineSummary")}</p>
+      <div className="page-head">
+        <h1>{t("mineTitle")}</h1>
+        <p className="lead">{t("mineSummary")}</p>
+      </div>
       <MySignups
         slots={slots}
         labels={{
@@ -29,6 +32,11 @@ export default async function MinePage() {
           course: t("mineCourse"),
           when: t("mineWhen"),
         }}
+        emptyAction={
+          <Link href="/match" className="button primary">
+            {t("mineNoneAction")} →
+          </Link>
+        }
       />
     </>
   );

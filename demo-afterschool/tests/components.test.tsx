@@ -55,8 +55,9 @@ function renderForm() {
 describe("header and footer", () => {
   it("shows the app in Chinese, and 提需求 links to the intake inbox with the current page", () => {
     render(<SiteHeader locale="zh" t={translator("zh")} />);
-    expect(screen.getByRole("link", { name: "云溪课后服务报名" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "云溪课后伙伴" }).getAttribute("href")).toBe("/");
     expect(screen.getByRole("link", { name: "我的报名" }).getAttribute("href")).toBe("/mine");
+    expect(screen.getByRole("link", { name: "帮我配课" }).getAttribute("href")).toBe("/match");
     const link = screen.getByRole("link", { name: "提需求" });
     expect(link.getAttribute("href")).toBe("https://www.aiyeban.com/inbox");
     fireEvent.click(link);
