@@ -58,7 +58,10 @@ export interface RoomModule<Id extends string = string> {
   layout?: readonly import("./furniture").LayoutItem[];
   /** Hanging signboards naming its work zones, with their bilingual label. */
   signs?: readonly ZoneSign[];
-  /** Ceiling beams across the room (their x), spanning its depth at the top of the walls. */
+  /**
+   * Where ceiling beams meet the back wall (their x). The view is a cut-away dollhouse with the ceiling removed, so
+   * only short stubs sticking out of the back wall are drawn (see beamStubs), never bars across the room.
+   */
   beams?: readonly number[];
   /** Warm point lights of the room (kept few: each costs every pixel). */
   lights?: readonly { x: number; y: number; z: number; color: number; intensity: number; distance: number }[];
@@ -177,6 +180,15 @@ export function buildingBounds(rooms: readonly RoomModule[]): Box {
     x1: Math.max(...open.map((room) => room.footprint.x1)),
     z1: Math.max(...open.map((room) => room.footprint.z1)),
   };
+}
+
+/** How far a ceiling beam stub sticks out of the back wall, in world units. */
+export const BEAM_STUB_LENGTH = 0.6;
+
+/** The ceiling beam stubs of a room: short pieces from the back wall into the room (centre z and length). */
+export function beamStubs(room: Pick<RoomModule, "footprint" | "beams">): { x: number; z: number; length: number }[] {
+  const length = Math.min(BEAM_STUB_LENGTH, room.footprint.z1 - room.footprint.z0);
+  return (room.beams ?? []).map((x) => ({ x, z: room.footprint.z0 + length / 2, length }));
 }
 
 /** Whether a point lies inside a box. */

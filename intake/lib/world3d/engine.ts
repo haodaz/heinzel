@@ -46,7 +46,7 @@ import { arrivals, planTransfers, type Transfer } from "../world/transfers";
 import { Actor, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
 import * as P from "./props";
 import * as Q from "./props2";
-import type { Placement } from "../world/building";
+import { beamStubs, type Placement } from "../world/building";
 import { layoutPlacements, type LayoutItem } from "../world/furniture";
 import { labelOpacity, labelScreen, labelText } from "../world/labels";
 import {
@@ -411,12 +411,11 @@ export class Workshop {
         this.place(grid, f.x0 + 1 / 16, 0, mid, quarter);
       }
     }
-    // ceiling beams across each room at the top of its walls, and the signboards over its work zones
+    // short ceiling-beam stubs along the back wall (the ceiling is cut away), and the signboards over the work zones
     for (const room of BUILDING_ROOMS) {
       if (!room.open) continue;
-      const f = room.footprint;
-      for (const x of room.beams ?? []) {
-        this.place(Q.beamStub(f.z1 - f.z0), x, H - 0.25, (f.z0 + f.z1) / 2, 0, 1, 2);
+      for (const stub of beamStubs(room)) {
+        this.place(Q.beamStub(stub.length), stub.x, H - 0.25, stub.z, 0, 1, 2);
       }
       for (const sign of room.signs ?? []) {
         this.place(Q.signBoard(), sign.x, sign.y, sign.z);

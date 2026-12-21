@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { buildGrid, findPath, isWalkable } from "@/lib/world/grid";
-import { buildingBounds, inBox, walkAreas, wallSegments, type RoomModule } from "@/lib/world/building";
+import {
+  BEAM_STUB_LENGTH,
+  beamStubs,
+  buildingBounds,
+  inBox,
+  walkAreas,
+  wallSegments,
+  type RoomModule,
+} from "@/lib/world/building";
 import { BUILDING_ROOMS, CELL, ROOM, WALK_MARGIN, WALL_SEGMENTS } from "@/lib/world/layout";
 
 function room(id: string, footprint: RoomModule["footprint"], open = true): RoomModule {
@@ -89,6 +97,16 @@ describe("the workshop building", () => {
     const opened = { ...later, open: true };
     const wider = buildGrid(buildingBounds([hall, side, opened]), [], 0.25, 0.2, walkAreas([hall, side, opened], 0.2));
     expect(findPath(wider, { x: 1, z: 1 }, { x: 11, z: 1 })).not.toBeNull();
+  });
+
+  it("draws ceiling beams only as short stubs along the back wall, never across the room", () => {
+    for (const r of BUILDING_ROOMS.filter((room) => room.open)) {
+      for (const stub of beamStubs(r)) {
+        expect(stub.length).toBeLessThanOrEqual(BEAM_STUB_LENGTH);
+        expect(stub.z - stub.length / 2).toBeCloseTo(r.footprint.z0);
+      }
+    }
+    expect(beamStubs(BUILDING_ROOMS[0]).length).toBeGreaterThan(0);
   });
 
   it("lets nobody stand in the wall: the walk areas stay inside the rooms", () => {
