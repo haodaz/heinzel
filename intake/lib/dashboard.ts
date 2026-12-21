@@ -1,0 +1,107 @@
+// What the workshop page says about the live request list: the banner over the world, "my requests", the
+// workshop feed and the crew panel. Pure, so both languages are tested.
+
+import type { MessageKey } from "./i18n/dictionary";
+import { fill } from "./office/bubbles";
+import { ELF_ROLES, ELF_WORK_STATIONS, cardsByStation, type ElfRole } from "./office/stations";
+import { formatRequestNumber } from "./receipt";
+import { normalizeSenderName } from "./senderName";
+import type { IntakeRequest } from "./types";
+
+type Translate = (key: MessageKey) => string;
+
+/** The two views of the page after the gate. */
+export const VIEWS = ["world", "dashboard"] as const;
+export type View = (typeof VIEWS)[number];
+
+/** The tabs of the panel docked beside the world. */
+export const SIDE_TABS = ["requests", "send"] as const;
+export type SideTab = (typeof SIDE_TABS)[number];
+
+export interface BannerLine {
+  text: string;
+  /** What the orange button does: open the form, or the request list. */
+  action: SideTab;
+  cta: string;
+}
+
+function numbers(requests: readonly IntakeRequest[]): string {
+  const said = requests.slice(0, 3).map((request) => formatRequestNumber(request.requestNumber));
+  return requests.length > 3 ? `${said.join(", ")}…` : said.join(", ");
+}
+
+/**
+ * The most useful live line for the banner over the world, most urgent first: requests waiting for the Product
+ * Creator, new letters in the in-tray, work in progress, finished work, then an invitation to send the first one.
+ */
+export function bannerLine(requests: readonly IntakeRequest[], t: Translate): BannerLine {
+  const stacks = cardsByStation(requests);
+  const send = (text: string): BannerLine => ({ text, action: "send", cta: t("bannerSend") });
+  const list = (text: string): BannerLine => ({ text, action: "requests", cta: t("bannerList") });
+  if (stacks.creator.length > 0) {
+    return list(fill(t("bannerNeedsYou"), { count: stacks.creator.length, numbers: numbers(stacks.creator) }));
+  }
+  if (stacks.inbox.length > 0) {
+    return send(fill(t("bannerInbox"), { count: stacks.inbox.length }));
+  }
+  const working = [...stacks.fixer, ...stacks.triage, ...stacks.checker, ...stacks.analyst];
+  if (working.length > 0) {
+    return list(
+      fill(t("bannerWorking"), { count: working.length, number: formatRequestNumber(working[0].requestNumber) }),
+    );
+  }
+  if (stacks.reporter.length > 0) {
+    return list(fill(t("bannerDone"), { count: stacks.reporter.length }));
+  }
+  return send(t("bannerEmpty"));
+}
+
+function senderKey(name: string | null | undefined): string | null {
+  return normalizeSenderName(name)?.toLocaleLowerCase() ?? null;
+}
+
+/** The requests sent under this device's name (same name ignoring case and extra spaces), newest first. */
+export function myRequests(requests: readonly IntakeRequest[], name: string | null): IntakeRequest[] {
+  const key = senderKey(name);
+  if (key === null) {
+    return [];
+  }
+  return requests
+    .filter((request) => senderKey(request.sender) === key)
+    .sort((a, b) => b.requestNumber - a.requestNumber);
+}
+
+export interface FeedItem {
+  request: IntakeRequest;
+  /** "sent": a new request arrived; "status": the crew moved it on. */
+  kind: "sent" | "status";
+  at: string;
+}
+
+/** The workshop feed: the newest arrivals and status changes, newest first. */
+export function feedItems(requests: readonly IntakeRequest[], limit = 8): FeedItem[] {
+  return requests
+    .map((request): FeedItem => {
+      const moved = request.status !== "new" && Date.parse(request.updatedAt) > Date.parse(request.createdAt);
+      return { request, kind: moved ? "status" : "sent", at: moved ? request.updatedAt : request.createdAt };
+    })
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b.request.requestNumber - a.request.requestNumber)
+    .slice(0, Math.max(0, limit));
+}
+
+export interface CrewSummary {
+  role: ElfRole;
+  /** Cards keeping this elf busy (the triage elf also counts the in-tray). */
+  count: number;
+  /** The card in its hands now: the oldest at its own desk, or the next letter to fetch. */
+  holding: IntakeRequest | null;
+}
+
+/** One line per elf for the crew panel. */
+export function crewSummary(requests: readonly IntakeRequest[]): CrewSummary[] {
+  const stacks = cardsByStation(requests);
+  return ELF_ROLES.map((role) => {
+    const cards = ELF_WORK_STATIONS[role].flatMap((station) => stacks[station]);
+    return { role, count: cards.length, holding: cards[0] ?? null };
+  });
+}
