@@ -1,6 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ClaudeCreate } from "../src/claude.ts";
 import { loadConfig, type Config } from "../src/config.ts";
 import { SAMPLE_REQUESTS } from "../src/fixtures.ts";
 import { memoryLog } from "../src/log.ts";
@@ -23,7 +24,12 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
 /** A "process": fresh store objects reading the same files, as after a restart. */
 export function openNight(
   config: Config,
-  { tools = new FakeTools(), onCheckpoint, seed = SAMPLE_REQUESTS }: { tools?: FakeTools; onCheckpoint?: (point: Checkpoint, step: StepRow) => void; seed?: CrewRequest[] } = {},
+  {
+    tools = new FakeTools(),
+    onCheckpoint,
+    seed = SAMPLE_REQUESTS,
+    claudeCreate,
+  }: { tools?: FakeTools; onCheckpoint?: (point: Checkpoint, step: StepRow) => void; seed?: CrewRequest[]; claudeCreate?: ClaudeCreate } = {},
 ) {
   const requests = new FileRequestSource(join(config.stateDir, "requests.json"), seed);
   const state = new FileStateStore(join(config.stateDir, "crew-state.json"));
@@ -35,7 +41,7 @@ export function openNight(
     tools,
     log,
     mode: "test",
-    makeModel: (spent) => createCrewModel(config, { fake: true, spentSoFarUsd: spent }),
+    makeModel: (spent) => createCrewModel(config, { fake: true, spentSoFarUsd: spent, ...(claudeCreate ? { claudeCreate } : {}) }),
     ...(onCheckpoint ? { onCheckpoint } : {}),
   });
   return { night, requests, state, log, tools };
