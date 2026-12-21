@@ -2,6 +2,7 @@
 
 import type { PreparedUpload } from "./attachments";
 import type { Locale } from "./i18n/locale";
+import type { ProjectId, ProjectSource } from "./projects";
 import type { IntakeRequest } from "./types";
 
 export type SubmitFailure = "unauthorized" | "invalid" | "upload_failed" | "failed";
@@ -20,6 +21,9 @@ export interface NewRequestInput {
   sender: string;
   text: string;
   language: Locale;
+  /** The product it is about, and whether it was guessed or picked (left out when unknown). */
+  projectId?: ProjectId;
+  projectSource?: ProjectSource;
   files?: readonly File[];
 }
 

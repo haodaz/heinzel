@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES, MAX_FILE_NAME_LENGTH, cleanFileName, fileTypeOf } from "./attachments";
 import { LOCALES } from "./i18n/locale";
+import { PROJECT_IDS, PROJECT_SOURCES } from "./projects";
 import { normalizeSenderName } from "./senderName";
 import { MAX_TEXT_LENGTH } from "./types";
 
@@ -47,6 +48,9 @@ export const newRequestSchema = z
     sender: senderSchema,
     text: textSchema,
     language: z.enum(LOCALES),
+    /** The product the request is about, and whether the receptionist guessed it or the visitor picked it. */
+    projectId: z.enum(PROJECT_IDS).optional(),
+    projectSource: z.enum(PROJECT_SOURCES).optional(),
     /** Set when files were uploaded first; it came from POST /api/uploads. */
     requestId: z.uuid().optional(),
     attachments: z

@@ -7,16 +7,23 @@ import {
   ATTACHMENT_COLUMNS,
   REQUEST_COLUMNS,
   REQUEST_COLUMNS_WITH_USER,
+  MAX_TEXT_LENGTH,
   toIntakeRequest,
   type AttachmentRow,
   type RequestRow,
 } from "@/lib/types";
+import { projectNote } from "@/lib/requestProject";
 import { issuePaths, newRequestSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
 const LIST_LIMIT = 100;
 const UNIQUE_VIOLATION = "23505";
+
+/** The text with a note at its end, shortened if needed so it stays within the database's limit. */
+function withNote(text: string, note: string): string {
+  return `${text.slice(0, MAX_TEXT_LENGTH - note.length)}${note}`;
+}
 
 type RequestRowWithAttachments = RequestRow & { attachments: AttachmentRow[] | null };
 
@@ -77,14 +84,25 @@ export async function POST(request: Request) {
     return collected.response;
   }
 
-  const insert = (withUser: boolean) =>
+  const { projectId, projectSource } = parsed.data;
+  const extra = {
+    ...(user ? { user_id: user.id } : {}),
+    ...(projectId ? { project_id: projectId, project_source: projectSource ?? "picked" } : {}),
+  };
+  const useNewColumns = Object.keys(extra).length > 0;
+  const insert = (withNewColumns: boolean) =>
     supabase
       .from("requests")
-      .insert(withUser ? { id: requestId, sender, text, language, user_id: user?.id ?? null } : { id: requestId, sender, text, language })
-      .select(withUser ? REQUEST_COLUMNS_WITH_USER : REQUEST_COLUMNS)
+      .insert(
+        withNewColumns
+          ? { id: requestId, sender, text, language, ...extra }
+          : // before migration 0003: the product is kept as a note at the end of the text
+            { id: requestId, sender, language, text: projectId ? withNote(text, projectNote(projectId, projectSource ?? "picked")) : text },
+      )
+      .select(withNewColumns ? REQUEST_COLUMNS_WITH_USER : REQUEST_COLUMNS)
       .single();
-  let { data, error } = await insert(user !== null);
-  if (user !== null && isMissingSchema(error)) {
+  let { data, error } = await insert(useNewColumns);
+  if (useNewColumns && isMissingSchema(error)) {
     ({ data, error } = await insert(false));
   }
   if (error?.code === UNIQUE_VIOLATION) {

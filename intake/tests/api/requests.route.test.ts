@@ -149,6 +149,32 @@ describe("POST /api/requests", () => {
     expect(response.status).toBe(409);
   });
 
+  it("stores the product and whether it was guessed or picked", async () => {
+    const fake = useFake({ requests: [{ data: { ...row, project_id: "notice", project_source: "guessed" } }] });
+    const response = await post(
+      JSON.stringify({ sender: "Ada", text: "Fix", language: "en", projectId: "notice", projectSource: "guessed" }),
+    );
+    expect((await response.json()).request).toMatchObject({ projectId: "notice", projectSource: "guessed" });
+    expect(fake.callsTo("requests", "insert")[0].args[0]).toMatchObject({ project_id: "notice", project_source: "guessed" });
+  });
+
+  it("keeps the product as a note in the text while the project columns do not exist yet", async () => {
+    const fake = useFake({
+      requests: [{ error: { message: "column project_id does not exist", code: "42703" } }, { data: row }],
+    });
+    const response = await post(JSON.stringify({ sender: "Ada", text: "Fix", language: "en", projectId: "afterschool" }));
+    expect(response.status).toBe(201);
+    const fallback = fake.callsTo("requests", "insert")[1].args[0] as Record<string, string>;
+    expect(fallback).not.toHaveProperty("project_id");
+    expect(fallback.text).toBe("Fix\n\n—— 产品 / Product: afterschool (picked)");
+  });
+
+  it("refuses an unknown product", async () => {
+    useFake({});
+    const response = await post(JSON.stringify({ sender: "Ada", text: "Fix", language: "en", projectId: "mars" }));
+    expect(response.status).toBe(400);
+  });
+
   it("answers 500 when Supabase is not configured", async () => {
     vi.mocked(getSupabase).mockImplementation(() => {
       throw new ConfigError("SUPABASE_SERVICE_ROLE_KEY is not set");
