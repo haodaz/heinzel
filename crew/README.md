@@ -16,6 +16,31 @@ Omega's `omega_handoff` tool, under one Omega hard spend budget for the night.
 SonarQube: branch and PR analysis is not on the free plan, so the checker records the branch's gate when it exists
 and otherwise main's gate. **Sonar on main after merge is the final gate**, and the log says so.
 
+## Release tiers (`release-policy.json`)
+
+After a passing check the checker decides, per project, from `crew/release-policy.json` (the owner edits it):
+
+- **auto**: a bug or copy/translation fix in a demo product (`edu-dashboard`, `notice`, `afterschool`) that passed
+  lint, typecheck, tests and the Tirion review, the checker is sure about, with at most 3 files and 80 changed
+  lines, all inside the project folder. The crew merges the branch into `main` (`git merge --no-ff`, push over the
+  existing remote; Vercel deploys production), the request becomes `done` with `crew_release.state = released`.
+  Then SonarQube on main: the quality gate of the analysis of exactly the merge commit (up to 3 looks of
+  `CREW_SONAR_WAIT_MIN`). Gate not OK → `git revert -m 1 <merge>`, push, the request goes to `needs_you` with
+  Sonar's reason. No analysis at all → the release stays, marked unverified.
+- **approve**: everything else (features, taste, anything in `heinzel` / `intake/` / `crew/`, bigger diffs, an
+  unsure checker): stays on its branch with the preview and compare links, status `needs_you`.
+
+Every decision and its reasons are in the `decide` step of `crew_steps`, in `requests.crew_release` (for intake's
+NPC lines) and in the morning report. Preview links follow Vercel: `https://<vercel project>-git-<branch slug>-elodie1.vercel.app`,
+shortened with Vercel's hash suffix when the label is over 63 characters.
+
+## Notifications
+
+The crew writes a `notifications` row (migration 0006) when a request is triaged with a question, the fix starts,
+a preview is ready for approval, it is released, it goes to 好大壮, it fails, it is reverted, or 好大壮 answers in its
+thread (`request_messages` with `asked_by 'owner'`). Each has bilingual title and body and the live / preview link.
+Ids come from (request, event), so a restart never sends one twice.
+
 ## Commands
 
 ```bash
@@ -65,3 +90,4 @@ Supabase: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are read (not copied) f
 
 Before `0003_accounts_and_threads.sql` runs, follow-up questions go into the status note. Before `0005_crew.sql`
 runs, crew state lives in `crew/state/crew-state.json`, and `fixing` / `checking` are written as `in_progress`.
+Before `0006_notifications.sql` runs, notifications and `crew_release` are skipped (the log says so).

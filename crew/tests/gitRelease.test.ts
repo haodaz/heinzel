@@ -18,7 +18,7 @@ function setUp() {
   const work = join(dir, "work");
   git(dir, "init", "--quiet", "--bare", "--initial-branch=main", origin);
   git(dir, "clone", "--quiet", origin, work);
-  git(work, "checkout", "--quiet", "-b", "main");
+  git(work, "symbolic-ref", "HEAD", "refs/heads/main");
   writeFileSync(join(work, "page.txt"), "Recieved\n");
   git(work, "add", ".");
   git(work, "commit", "--quiet", "-m", "start");

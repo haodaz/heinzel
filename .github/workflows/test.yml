@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [intake, demo-app, demo-notice, demo-afterschool]
+        app: [intake, demo-app, demo-notice, demo-afterschool, crew]
     defaults:
       run:
         working-directory: ${{ matrix.app }}
@@ -29,5 +29,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        if: matrix.app != 'crew'
         env:
           NEXT_TELEMETRY_DISABLED: 1
