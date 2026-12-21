@@ -44,7 +44,10 @@ export default async function SalesTrendPage() {
           </thead>
           <tbody>
             {months.map((month) => {
-              const trendClass = month.change === null ? "flat" : month.change >= 0 ? "up" : "down";
+              let trendClass = "flat";
+              if (month.change !== null) {
+                trendClass = month.change >= 0 ? "up" : "down";
+              }
               return (
                 <tr key={month.month}>
                   <td>{formatMonth(month.month, tag)}</td>

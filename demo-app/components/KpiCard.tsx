@@ -3,7 +3,7 @@ interface KpiCardProps {
   value: string;
 }
 
-export function KpiCard({ label, value }: KpiCardProps) {
+export function KpiCard({ label, value }: Readonly<KpiCardProps> = { label: "", value: "–" }) {
   return (
     <div className="card">
       <p className="kpi-value">{value}</p>

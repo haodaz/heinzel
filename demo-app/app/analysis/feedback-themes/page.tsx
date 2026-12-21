@@ -45,7 +45,7 @@ export default async function FeedbackThemesPage() {
               <ul>
                 {theme.complaints.map((comment) => {
                   const store = storesByCode.get(comment.store);
-                  const storeName = store && store.name[locale];
+                  const storeName = store?.name[locale];
                   return (
                     <li key={comment.id}>
                       <q lang={languageTag(comment.language)}>{comment.text}</q>

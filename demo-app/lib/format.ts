@@ -11,13 +11,13 @@ export function formatMoney(cents: number, tag: string, fractionDigits = 0): str
 }
 
 /** Short amounts for chart axes, e.g. "¥8M" or "¥800万". */
-export function formatMoneyCompact(cents: number, tag: string): string {
+export function formatMoneyCompact(cents: number, tag: string, options = { maximumFractionDigits: 1 }): string {
   return new Intl.NumberFormat(tag, {
     style: "currency",
     currency: "CNY",
     currencyDisplay: "narrowSymbol",
     notation: "compact",
-    maximumFractionDigits: 1,
+    ...options,
   }).format(cents / 100);
 }
 

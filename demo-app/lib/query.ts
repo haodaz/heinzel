@@ -52,7 +52,7 @@ export function parseFilters(params: SearchParams, dataset: Dataset): QueryFilte
   const from = clampDate(firstValue(params.from), range, range.start);
   const to = clampDate(firstValue(params.to), range, range.end);
   const category = firstValue(params.category);
-  const page = Number.parseInt(firstValue(params.page), 10);
+  const page = parseInt(firstValue(params.page), 10);
   return {
     from: from <= to ? from : to,
     to: from <= to ? to : from,

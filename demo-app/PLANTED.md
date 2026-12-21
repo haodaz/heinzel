@@ -16,11 +16,13 @@ When you fix one, add a test that would have caught it.
 
 ## SonarQube code smells (maintainability only)
 
-| # | Where | Rule |
-|---|---|---|
-| 1 | `app/analysis/sales-trend/page.tsx`, `trendClass` | Nested ternary operator (typescript:S3358). |
-| 2 | `components/KpiCard.tsx`, props | React props not marked read-only (typescript:S6759). |
-| 3 | `app/analysis/feedback-themes/page.tsx`, `store && store.name[locale]` | Prefer optional chaining (typescript:S6582). |
-| 4 | `lib/data.ts`, above `loadDataset` | `TODO` comment (typescript:S1135). |
+Each one triggers a rule that is active in the project's quality profile ("Sonar way core" for TypeScript), so it shows up as an open issue on SonarQube Cloud.
 
-None of these is a SonarQube bug, vulnerability or security hotspot, so the quality gate stays green.
+| # | Where | Smell | Rule |
+|---|---|---|---|
+| 1 | `lib/format.ts`, `formatMoneyCompact` | Object literal as default parameter: `options = { maximumFractionDigits: 1 }`. | `typescript:S7737` (code smell, minor) |
+| 2 | `components/KpiCard.tsx`, props | Object literal as default parameter: `= { label: "", value: "–" }`. | `typescript:S7737` (code smell, minor) |
+| 3 | `lib/query.ts`, `parseFilters` | Global `parseInt` instead of `Number.parseInt`. | `typescript:S7773` (code smell, minor) |
+| 4 | `lib/data.ts`, `parseSalesCsv` | Global `parseFloat` instead of `Number.parseFloat`. | `typescript:S7773` (code smell, minor) |
+
+None of these is a SonarQube bug, vulnerability or security hotspot, and together they keep the maintainability rating at A, so the quality gate stays green.

@@ -72,7 +72,7 @@ export function parseSalesCsv(text: string): SaleRow[] {
         store,
         category,
         units: Number(units),
-        revenueCents: Math.round(Number(revenue) * 100),
+        revenueCents: Math.round(parseFloat(revenue) * 100),
       };
     });
 }
@@ -97,7 +97,6 @@ export function sumRevenueCents(rows: readonly SaleRow[]): number {
 
 let cached: Dataset | undefined;
 
-// TODO: parse the CSV once at build time instead of once per server instance.
 export function loadDataset(): Dataset {
   if (cached === undefined) {
     const sales = parseSalesCsv(readDataFile("sales.csv"));
