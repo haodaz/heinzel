@@ -1,0 +1,1688 @@
+{
+ "term": {
+  "zh": "2026—2027学年第一学期",
+  "en": "Autumn term 2026–2027"
+ },
+ "schools": [
+  {
+   "code": "P01",
+   "name": {
+    "zh": "云溪实验小学",
+    "en": "Yunxi Experimental Primary"
+   }
+  },
+  {
+   "code": "P02",
+   "name": {
+    "zh": "云溪第一小学",
+    "en": "Yunxi No. 1 Primary"
+   }
+  },
+  {
+   "code": "P03",
+   "name": {
+    "zh": "云溪桂花路小学",
+    "en": "Guihua Road Primary"
+   }
+  },
+  {
+   "code": "P04",
+   "name": {
+    "zh": "云溪湖畔小学",
+    "en": "Lakeside Primary"
+   }
+  },
+  {
+   "code": "P05",
+   "name": {
+    "zh": "云溪青山小学",
+    "en": "Qingshan Primary"
+   }
+  },
+  {
+   "code": "J01",
+   "name": {
+    "zh": "云溪第二中学",
+    "en": "Yunxi No. 2 Middle School"
+   }
+  },
+  {
+   "code": "J02",
+   "name": {
+    "zh": "云溪实验中学",
+    "en": "Yunxi Experimental Middle"
+   }
+  },
+  {
+   "code": "J03",
+   "name": {
+    "zh": "云溪南湖初级中学",
+    "en": "Nanhu Junior High"
+   }
+  }
+ ],
+ "classes": [
+  {
+   "code": "P01-3-1",
+   "school": "P01",
+   "grade": 3,
+   "name": {
+    "zh": "三年级1班",
+    "en": "Grade 3, Class 1"
+   },
+   "parents": 44
+  },
+  {
+   "code": "P01-4-2",
+   "school": "P01",
+   "grade": 4,
+   "name": {
+    "zh": "四年级2班",
+    "en": "Grade 4, Class 2"
+   },
+   "parents": 44
+  },
+  {
+   "code": "P01-5-1",
+   "school": "P01",
+   "grade": 5,
+   "name": {
+    "zh": "五年级1班",
+    "en": "Grade 5, Class 1"
+   },
+   "parents": 38
+  },
+  {
+   "code": "P02-3-1",
+   "school": "P02",
+   "grade": 3,
+   "name": {
+    "zh": "三年级1班",
+    "en": "Grade 3, Class 1"
+   },
+   "parents": 38
+  },
+  {
+   "code": "P02-4-2",
+   "school": "P02",
+   "grade": 4,
+   "name": {
+    "zh": "四年级2班",
+    "en": "Grade 4, Class 2"
+   },
+   "parents": 41
+  },
+  {
+   "code": "P02-5-1",
+   "school": "P02",
+   "grade": 5,
+   "name": {
+    "zh": "五年级1班",
+    "en": "Grade 5, Class 1"
+   },
+   "parents": 42
+  },
+  {
+   "code": "P03-3-1",
+   "school": "P03",
+   "grade": 3,
+   "name": {
+    "zh": "三年级1班",
+    "en": "Grade 3, Class 1"
+   },
+   "parents": 43
+  },
+  {
+   "code": "P03-4-2",
+   "school": "P03",
+   "grade": 4,
+   "name": {
+    "zh": "四年级2班",
+    "en": "Grade 4, Class 2"
+   },
+   "parents": 36
+  },
+  {
+   "code": "P03-5-1",
+   "school": "P03",
+   "grade": 5,
+   "name": {
+    "zh": "五年级1班",
+    "en": "Grade 5, Class 1"
+   },
+   "parents": 39
+  },
+  {
+   "code": "P04-3-1",
+   "school": "P04",
+   "grade": 3,
+   "name": {
+    "zh": "三年级1班",
+    "en": "Grade 3, Class 1"
+   },
+   "parents": 38
+  },
+  {
+   "code": "P04-4-2",
+   "school": "P04",
+   "grade": 4,
+   "name": {
+    "zh": "四年级2班",
+    "en": "Grade 4, Class 2"
+   },
+   "parents": 43
+  },
+  {
+   "code": "P04-5-1",
+   "school": "P04",
+   "grade": 5,
+   "name": {
+    "zh": "五年级1班",
+    "en": "Grade 5, Class 1"
+   },
+   "parents": 48
+  },
+  {
+   "code": "P05-3-1",
+   "school": "P05",
+   "grade": 3,
+   "name": {
+    "zh": "三年级1班",
+    "en": "Grade 3, Class 1"
+   },
+   "parents": 37
+  },
+  {
+   "code": "P05-4-2",
+   "school": "P05",
+   "grade": 4,
+   "name": {
+    "zh": "四年级2班",
+    "en": "Grade 4, Class 2"
+   },
+   "parents": 42
+  },
+  {
+   "code": "P05-5-1",
+   "school": "P05",
+   "grade": 5,
+   "name": {
+    "zh": "五年级1班",
+    "en": "Grade 5, Class 1"
+   },
+   "parents": 41
+  },
+  {
+   "code": "J01-7-1",
+   "school": "J01",
+   "grade": 7,
+   "name": {
+    "zh": "七年级1班",
+    "en": "Grade 7, Class 1"
+   },
+   "parents": 38
+  },
+  {
+   "code": "J01-8-2",
+   "school": "J01",
+   "grade": 8,
+   "name": {
+    "zh": "八年级2班",
+    "en": "Grade 8, Class 2"
+   },
+   "parents": 41
+  },
+  {
+   "code": "J01-9-1",
+   "school": "J01",
+   "grade": 9,
+   "name": {
+    "zh": "九年级1班",
+    "en": "Grade 9, Class 1"
+   },
+   "parents": 43
+  },
+  {
+   "code": "J02-7-1",
+   "school": "J02",
+   "grade": 7,
+   "name": {
+    "zh": "七年级1班",
+    "en": "Grade 7, Class 1"
+   },
+   "parents": 40
+  },
+  {
+   "code": "J02-8-2",
+   "school": "J02",
+   "grade": 8,
+   "name": {
+    "zh": "八年级2班",
+    "en": "Grade 8, Class 2"
+   },
+   "parents": 42
+  },
+  {
+   "code": "J02-9-1",
+   "school": "J02",
+   "grade": 9,
+   "name": {
+    "zh": "九年级1班",
+    "en": "Grade 9, Class 1"
+   },
+   "parents": 41
+  },
+  {
+   "code": "J03-7-1",
+   "school": "J03",
+   "grade": 7,
+   "name": {
+    "zh": "七年级1班",
+    "en": "Grade 7, Class 1"
+   },
+   "parents": 36
+  },
+  {
+   "code": "J03-8-2",
+   "school": "J03",
+   "grade": 8,
+   "name": {
+    "zh": "八年级2班",
+    "en": "Grade 8, Class 2"
+   },
+   "parents": 45
+  },
+  {
+   "code": "J03-9-1",
+   "school": "J03",
+   "grade": 9,
+   "name": {
+    "zh": "九年级1班",
+    "en": "Grade 9, Class 1"
+   },
+   "parents": 45
+  }
+ ],
+ "notices": [
+  {
+   "id": "N039",
+   "school": "J03",
+   "classes": [
+    "J03-7-1",
+    "J03-8-2",
+    "J03-9-1"
+   ],
+   "title": {
+    "zh": "期末考试安排",
+    "en": "End-of-term exams"
+   },
+   "body": {
+    "zh": "期末考试将于1月中旬进行，具体时间以班级通知为准，请督促孩子合理复习。",
+    "en": "End-of-term exams are in mid-January; your class will send the exact dates. Please help your child revise steadily."
+   },
+   "attachment": "期末考试时间表.pdf",
+   "sentAt": "2026-12-18T09:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J03-7-1": 35,
+    "J03-8-2": 35,
+    "J03-9-1": 37
+   }
+  },
+  {
+   "id": "N044",
+   "school": "P02",
+   "classes": [
+    "P02-4-2"
+   ],
+   "title": {
+    "zh": "本周作业提醒",
+    "en": "This week's homework"
+   },
+   "body": {
+    "zh": "本周语文背诵第三单元古诗，数学完成练习册第12至15页，周五统一检查。",
+    "en": "This week: learn the poems of unit 3 by heart and do maths workbook pages 12 to 15. We check on Friday."
+   },
+   "attachment": null,
+   "sentAt": "2026-12-18T01:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P02-4-2": 40
+   }
+  },
+  {
+   "id": "N009",
+   "school": "P04",
+   "classes": [
+    "P04-3-1",
+    "P04-4-2",
+    "P04-5-1"
+   ],
+   "title": {
+    "zh": "期末考试安排",
+    "en": "End-of-term exams"
+   },
+   "body": {
+    "zh": "期末考试将于1月中旬进行，具体时间以班级通知为准，请督促孩子合理复习。",
+    "en": "End-of-term exams are in mid-January; your class will send the exact dates. Please help your child revise steadily."
+   },
+   "attachment": "期末考试时间表.pdf",
+   "sentAt": "2026-12-16T00:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P04-3-1": 31,
+    "P04-4-2": 32,
+    "P04-5-1": 41
+   }
+  },
+  {
+   "id": "N059",
+   "school": "J01",
+   "classes": [
+    "J01-7-1",
+    "J01-8-2",
+    "J01-9-1"
+   ],
+   "title": {
+    "zh": "期末考试安排",
+    "en": "End-of-term exams"
+   },
+   "body": {
+    "zh": "期末考试将于1月中旬进行，具体时间以班级通知为准，请督促孩子合理复习。",
+    "en": "End-of-term exams are in mid-January; your class will send the exact dates. Please help your child revise steadily."
+   },
+   "attachment": "期末考试时间表.pdf",
+   "sentAt": "2026-12-15T12:00:00.000Z",
+   "status": "draft",
+   "reads": {
+    "J01-7-1": 0,
+    "J01-8-2": 0,
+    "J01-9-1": 0
+   }
+  },
+  {
+   "id": "N019",
+   "school": "P04",
+   "classes": [
+    "P04-3-1",
+    "P04-4-2",
+    "P04-5-1"
+   ],
+   "title": {
+    "zh": "期末考试安排",
+    "en": "End-of-term exams"
+   },
+   "body": {
+    "zh": "期末考试将于1月中旬进行，具体时间以班级通知为准，请督促孩子合理复习。",
+    "en": "End-of-term exams are in mid-January; your class will send the exact dates. Please help your child revise steadily."
+   },
+   "attachment": "期末考试时间表.pdf",
+   "sentAt": "2026-12-15T02:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P04-3-1": 37,
+    "P04-4-2": 38,
+    "P04-5-1": 36
+   }
+  },
+  {
+   "id": "N054",
+   "school": "P01",
+   "classes": [
+    "P01-5-1"
+   ],
+   "title": {
+    "zh": "本周作业提醒",
+    "en": "This week's homework"
+   },
+   "body": {
+    "zh": "本周语文背诵第三单元古诗，数学完成练习册第12至15页，周五统一检查。",
+    "en": "This week: learn the poems of unit 3 by heart and do maths workbook pages 12 to 15. We check on Friday."
+   },
+   "attachment": null,
+   "sentAt": "2026-12-14T11:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P01-5-1": 38
+   }
+  },
+  {
+   "id": "N055",
+   "school": "J03",
+   "classes": [
+    "J03-7-1",
+    "J03-8-2",
+    "J03-9-1"
+   ],
+   "title": {
+    "zh": "流感季健康提示",
+    "en": "Flu season health tips"
+   },
+   "body": {
+    "zh": "近期流感高发，孩子如有发热请在家休息并告知班主任，痊愈后凭证明返校。",
+    "en": "Flu is going around. If your child has a fever, keep them at home and tell the class teacher; they return with a doctor's note."
+   },
+   "attachment": "健康提示.pdf",
+   "sentAt": "2026-12-10T11:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J03-7-1": 23,
+    "J03-8-2": 39,
+    "J03-9-1": 31
+   }
+  },
+  {
+   "id": "N045",
+   "school": "J03",
+   "classes": [
+    "J03-7-1",
+    "J03-8-2",
+    "J03-9-1"
+   ],
+   "title": {
+    "zh": "流感季健康提示",
+    "en": "Flu season health tips"
+   },
+   "body": {
+    "zh": "近期流感高发，孩子如有发热请在家休息并告知班主任，痊愈后凭证明返校。",
+    "en": "Flu is going around. If your child has a fever, keep them at home and tell the class teacher; they return with a doctor's note."
+   },
+   "attachment": "健康提示.pdf",
+   "sentAt": "2026-12-09T09:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J03-7-1": 31,
+    "J03-8-2": 35,
+    "J03-9-1": 36
+   }
+  },
+  {
+   "id": "N029",
+   "school": "P02",
+   "classes": [
+    "P02-3-1",
+    "P02-4-2",
+    "P02-5-1"
+   ],
+   "title": {
+    "zh": "期末考试安排",
+    "en": "End-of-term exams"
+   },
+   "body": {
+    "zh": "期末考试将于1月中旬进行，具体时间以班级通知为准，请督促孩子合理复习。",
+    "en": "End-of-term exams are in mid-January; your class will send the exact dates. Please help your child revise steadily."
+   },
+   "attachment": "期末考试时间表.pdf",
+   "sentAt": "2026-12-08T23:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P02-3-1": 34,
+    "P02-4-2": 27,
+    "P02-5-1": 37
+   }
+  },
+  {
+   "id": "N049",
+   "school": "J01",
+   "classes": [
+    "J01-7-1",
+    "J01-8-2",
+    "J01-9-1"
+   ],
+   "title": {
+    "zh": "期末考试安排",
+    "en": "End-of-term exams"
+   },
+   "body": {
+    "zh": "期末考试将于1月中旬进行，具体时间以班级通知为准，请督促孩子合理复习。",
+    "en": "End-of-term exams are in mid-January; your class will send the exact dates. Please help your child revise steadily."
+   },
+   "attachment": "期末考试时间表.pdf",
+   "sentAt": "2026-12-07T07:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J01-7-1": 26,
+    "J01-8-2": 36,
+    "J01-9-1": 42
+   }
+  },
+  {
+   "id": "N035",
+   "school": "J01",
+   "classes": [
+    "J01-7-1",
+    "J01-8-2",
+    "J01-9-1"
+   ],
+   "title": {
+    "zh": "流感季健康提示",
+    "en": "Flu season health tips"
+   },
+   "body": {
+    "zh": "近期流感高发，孩子如有发热请在家休息并告知班主任，痊愈后凭证明返校。",
+    "en": "Flu is going around. If your child has a fever, keep them at home and tell the class teacher; they return with a doctor's note."
+   },
+   "attachment": "健康提示.pdf",
+   "sentAt": "2026-12-04T03:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J01-7-1": 31,
+    "J01-8-2": 30,
+    "J01-9-1": 28
+   }
+  },
+  {
+   "id": "N005",
+   "school": "P01",
+   "classes": [
+    "P01-3-1",
+    "P01-4-2",
+    "P01-5-1"
+   ],
+   "title": {
+    "zh": "流感季健康提示",
+    "en": "Flu season health tips"
+   },
+   "body": {
+    "zh": "近期流感高发，孩子如有发热请在家休息并告知班主任，痊愈后凭证明返校。",
+    "en": "Flu is going around. If your child has a fever, keep them at home and tell the class teacher; they return with a doctor's note."
+   },
+   "attachment": "健康提示.pdf",
+   "sentAt": "2026-12-03T09:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P01-3-1": 40,
+    "P01-4-2": 38,
+    "P01-5-1": 28
+   }
+  },
+  {
+   "id": "N025",
+   "school": "J01",
+   "classes": [
+    "J01-7-1",
+    "J01-8-2",
+    "J01-9-1"
+   ],
+   "title": {
+    "zh": "流感季健康提示",
+    "en": "Flu season health tips"
+   },
+   "body": {
+    "zh": "近期流感高发，孩子如有发热请在家休息并告知班主任，痊愈后凭证明返校。",
+    "en": "Flu is going around. If your child has a fever, keep them at home and tell the class teacher; they return with a doctor's note."
+   },
+   "attachment": "健康提示.pdf",
+   "sentAt": "2026-11-30T06:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J01-7-1": 29,
+    "J01-8-2": 28,
+    "J01-9-1": 32
+   }
+  },
+  {
+   "id": "N028",
+   "school": "J01",
+   "classes": [
+    "J01-8-2"
+   ],
+   "title": {
+    "zh": "课后服务调整",
+    "en": "Change to after-school care"
+   },
+   "body": {
+    "zh": "下周起课后服务结束时间调整为17:30，请家长按时接孩子。",
+    "en": "From next week after-school care ends at 5:30 pm. Please pick your child up on time."
+   },
+   "attachment": null,
+   "sentAt": "2026-11-25T23:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J01-8-2": 33
+   }
+  },
+  {
+   "id": "N056",
+   "school": "P03",
+   "classes": [
+    "P03-4-2"
+   ],
+   "title": {
+    "zh": "春游回执收集",
+    "en": "Class outing reply slip"
+   },
+   "body": {
+    "zh": "本班将组织参观科技馆，请家长在周三前确认是否同意孩子参加。",
+    "en": "The class visits the science museum. Please confirm by Wednesday whether your child may come."
+   },
+   "attachment": "外出活动告家长书.docx",
+   "sentAt": "2026-11-23T06:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P03-4-2": 30
+   }
+  },
+  {
+   "id": "N015",
+   "school": "P01",
+   "classes": [
+    "P01-3-1",
+    "P01-4-2",
+    "P01-5-1"
+   ],
+   "title": {
+    "zh": "流感季健康提示",
+    "en": "Flu season health tips"
+   },
+   "body": {
+    "zh": "近期流感高发，孩子如有发热请在家休息并告知班主任，痊愈后凭证明返校。",
+    "en": "Flu is going around. If your child has a fever, keep them at home and tell the class teacher; they return with a doctor's note."
+   },
+   "attachment": "健康提示.pdf",
+   "sentAt": "2026-11-23T00:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P01-3-1": 29,
+    "P01-4-2": 43,
+    "P01-5-1": 26
+   }
+  },
+  {
+   "id": "N048",
+   "school": "J01",
+   "classes": [
+    "J01-9-1"
+   ],
+   "title": {
+    "zh": "课后服务调整",
+    "en": "Change to after-school care"
+   },
+   "body": {
+    "zh": "下周起课后服务结束时间调整为17:30，请家长按时接孩子。",
+    "en": "From next week after-school care ends at 5:30 pm. Please pick your child up on time."
+   },
+   "attachment": null,
+   "sentAt": "2026-11-20T01:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J01-9-1": 33
+   }
+  },
+  {
+   "id": "N038",
+   "school": "P02",
+   "classes": [
+    "P02-3-1"
+   ],
+   "title": {
+    "zh": "课后服务调整",
+    "en": "Change to after-school care"
+   },
+   "body": {
+    "zh": "下周起课后服务结束时间调整为17:30，请家长按时接孩子。",
+    "en": "From next week after-school care ends at 5:30 pm. Please pick your child up on time."
+   },
+   "attachment": null,
+   "sentAt": "2026-11-19T02:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P02-3-1": 36
+   }
+  },
+  {
+   "id": "N036",
+   "school": "J02",
+   "classes": [
+    "J02-9-1"
+   ],
+   "title": {
+    "zh": "春游回执收集",
+    "en": "Class outing reply slip"
+   },
+   "body": {
+    "zh": "本班将组织参观科技馆，请家长在周三前确认是否同意孩子参加。",
+    "en": "The class visits the science museum. Please confirm by Wednesday whether your child may come."
+   },
+   "attachment": "外出活动告家长书.docx",
+   "sentAt": "2026-11-17T11:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J02-9-1": 29
+   }
+  },
+  {
+   "id": "N006",
+   "school": "J02",
+   "classes": [
+    "J02-9-1"
+   ],
+   "title": {
+    "zh": "春游回执收集",
+    "en": "Class outing reply slip"
+   },
+   "body": {
+    "zh": "本班将组织参观科技馆，请家长在周三前确认是否同意孩子参加。",
+    "en": "The class visits the science museum. Please confirm by Wednesday whether your child may come."
+   },
+   "attachment": "外出活动告家长书.docx",
+   "sentAt": "2026-11-16T11:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J02-9-1": 27
+   }
+  },
+  {
+   "id": "N024",
+   "school": "P03",
+   "classes": [
+    "P03-4-2"
+   ],
+   "title": {
+    "zh": "本周作业提醒",
+    "en": "This week's homework"
+   },
+   "body": {
+    "zh": "本周语文背诵第三单元古诗，数学完成练习册第12至15页，周五统一检查。",
+    "en": "This week: learn the poems of unit 3 by heart and do maths workbook pages 12 to 15. We check on Friday."
+   },
+   "attachment": null,
+   "sentAt": "2026-11-16T06:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P03-4-2": 36
+   }
+  },
+  {
+   "id": "N014",
+   "school": "J02",
+   "classes": [
+    "J02-9-1"
+   ],
+   "title": {
+    "zh": "本周作业提醒",
+    "en": "This week's homework"
+   },
+   "body": {
+    "zh": "本周语文背诵第三单元古诗，数学完成练习册第12至15页，周五统一检查。",
+    "en": "This week: learn the poems of unit 3 by heart and do maths workbook pages 12 to 15. We check on Friday."
+   },
+   "attachment": null,
+   "sentAt": "2026-11-16T04:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J02-9-1": 34
+   }
+  },
+  {
+   "id": "N020",
+   "school": "P01",
+   "classes": [
+    "P01-3-1"
+   ],
+   "title": {
+    "zh": "图书漂流活动",
+    "en": "Book swap"
+   },
+   "body": {
+    "zh": "本班开展图书漂流活动，请每位同学带一本适合同龄人阅读的课外书。",
+    "en": "Our class runs a book swap. Please send one book that suits children of this age."
+   },
+   "attachment": null,
+   "sentAt": "2026-11-16T03:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P01-3-1": 29
+   }
+  },
+  {
+   "id": "N016",
+   "school": "P05",
+   "classes": [
+    "P05-4-2"
+   ],
+   "title": {
+    "zh": "春游回执收集",
+    "en": "Class outing reply slip"
+   },
+   "body": {
+    "zh": "本班将组织参观科技馆，请家长在周三前确认是否同意孩子参加。",
+    "en": "The class visits the science museum. Please confirm by Wednesday whether your child may come."
+   },
+   "attachment": "外出活动告家长书.docx",
+   "sentAt": "2026-11-13T11:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P05-4-2": 42
+   }
+  },
+  {
+   "id": "N050",
+   "school": "P01",
+   "classes": [
+    "P01-5-1"
+   ],
+   "title": {
+    "zh": "图书漂流活动",
+    "en": "Book swap"
+   },
+   "body": {
+    "zh": "本班开展图书漂流活动，请每位同学带一本适合同龄人阅读的课外书。",
+    "en": "Our class runs a book swap. Please send one book that suits children of this age."
+   },
+   "attachment": null,
+   "sentAt": "2026-11-12T12:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P01-5-1": 31
+   }
+  },
+  {
+   "id": "N042",
+   "school": "J02",
+   "classes": [
+    "J02-8-2"
+   ],
+   "title": {
+    "zh": "期中家长会通知",
+    "en": "Midterm parent meeting"
+   },
+   "body": {
+    "zh": "本周五下午4点在本班教室召开家长会，请每位家长准时参加，如不能到场请提前告知班主任。",
+    "en": "The parent meeting is this Friday at 4 pm in the classroom. Please come on time, or tell the class teacher in advance."
+   },
+   "attachment": "家长会议程.pdf",
+   "sentAt": "2026-11-11T23:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J02-8-2": 35
+   }
+  },
+  {
+   "id": "N026",
+   "school": "P02",
+   "classes": [
+    "P02-3-1"
+   ],
+   "title": {
+    "zh": "春游回执收集",
+    "en": "Class outing reply slip"
+   },
+   "body": {
+    "zh": "本班将组织参观科技馆，请家长在周三前确认是否同意孩子参加。",
+    "en": "The class visits the science museum. Please confirm by Wednesday whether your child may come."
+   },
+   "attachment": "外出活动告家长书.docx",
+   "sentAt": "2026-11-11T08:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P02-3-1": 38
+   }
+  },
+  {
+   "id": "N012",
+   "school": "J02",
+   "classes": [
+    "J02-8-2"
+   ],
+   "title": {
+    "zh": "期中家长会通知",
+    "en": "Midterm parent meeting"
+   },
+   "body": {
+    "zh": "本周五下午4点在本班教室召开家长会，请每位家长准时参加，如不能到场请提前告知班主任。",
+    "en": "The parent meeting is this Friday at 4 pm in the classroom. Please come on time, or tell the class teacher in advance."
+   },
+   "attachment": "家长会议程.pdf",
+   "sentAt": "2026-11-10T10:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J02-8-2": 41
+   }
+  },
+  {
+   "id": "N032",
+   "school": "J01",
+   "classes": [
+    "J01-9-1"
+   ],
+   "title": {
+    "zh": "期中家长会通知",
+    "en": "Midterm parent meeting"
+   },
+   "body": {
+    "zh": "本周五下午4点在本班教室召开家长会，请每位家长准时参加，如不能到场请提前告知班主任。",
+    "en": "The parent meeting is this Friday at 4 pm in the classroom. Please come on time, or tell the class teacher in advance."
+   },
+   "attachment": "家长会议程.pdf",
+   "sentAt": "2026-11-10T07:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J01-9-1": 42
+   }
+  },
+  {
+   "id": "N060",
+   "school": "P04",
+   "classes": [
+    "P04-3-1"
+   ],
+   "title": {
+    "zh": "图书漂流活动",
+    "en": "Book swap"
+   },
+   "body": {
+    "zh": "本班开展图书漂流活动，请每位同学带一本适合同龄人阅读的课外书。",
+    "en": "Our class runs a book swap. Please send one book that suits children of this age."
+   },
+   "attachment": null,
+   "sentAt": "2026-11-10T05:30:00.000Z",
+   "status": "draft",
+   "reads": {
+    "P04-3-1": 0
+   }
+  },
+  {
+   "id": "N058",
+   "school": "P02",
+   "classes": [
+    "P02-4-2"
+   ],
+   "title": {
+    "zh": "课后服务调整",
+    "en": "Change to after-school care"
+   },
+   "body": {
+    "zh": "下周起课后服务结束时间调整为17:30，请家长按时接孩子。",
+    "en": "From next week after-school care ends at 5:30 pm. Please pick your child up on time."
+   },
+   "attachment": null,
+   "sentAt": "2026-11-10T00:00:00.000Z",
+   "status": "draft",
+   "reads": {
+    "P02-4-2": 0
+   }
+  },
+  {
+   "id": "N052",
+   "school": "J02",
+   "classes": [
+    "J02-8-2"
+   ],
+   "title": {
+    "zh": "期中家长会通知",
+    "en": "Midterm parent meeting"
+   },
+   "body": {
+    "zh": "本周五下午4点在本班教室召开家长会，请每位家长准时参加，如不能到场请提前告知班主任。",
+    "en": "The parent meeting is this Friday at 4 pm in the classroom. Please come on time, or tell the class teacher in advance."
+   },
+   "attachment": "家长会议程.pdf",
+   "sentAt": "2026-11-09T23:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J02-8-2": 28
+   }
+  },
+  {
+   "id": "N046",
+   "school": "P04",
+   "classes": [
+    "P04-3-1"
+   ],
+   "title": {
+    "zh": "春游回执收集",
+    "en": "Class outing reply slip"
+   },
+   "body": {
+    "zh": "本班将组织参观科技馆，请家长在周三前确认是否同意孩子参加。",
+    "en": "The class visits the science museum. Please confirm by Wednesday whether your child may come."
+   },
+   "attachment": "外出活动告家长书.docx",
+   "sentAt": "2026-11-08T23:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P04-3-1": 31
+   }
+  },
+  {
+   "id": "N002",
+   "school": "P03",
+   "classes": [
+    "P03-3-1"
+   ],
+   "title": {
+    "zh": "期中家长会通知",
+    "en": "Midterm parent meeting"
+   },
+   "body": {
+    "zh": "本周五下午4点在本班教室召开家长会，请每位家长准时参加，如不能到场请提前告知班主任。",
+    "en": "The parent meeting is this Friday at 4 pm in the classroom. Please come on time, or tell the class teacher in advance."
+   },
+   "attachment": "家长会议程.pdf",
+   "sentAt": "2026-11-06T09:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P03-3-1": 43
+   }
+  },
+  {
+   "id": "N022",
+   "school": "P03",
+   "classes": [
+    "P03-5-1"
+   ],
+   "title": {
+    "zh": "期中家长会通知",
+    "en": "Midterm parent meeting"
+   },
+   "body": {
+    "zh": "本周五下午4点在本班教室召开家长会，请每位家长准时参加，如不能到场请提前告知班主任。",
+    "en": "The parent meeting is this Friday at 4 pm in the classroom. Please come on time, or tell the class teacher in advance."
+   },
+   "attachment": "家长会议程.pdf",
+   "sentAt": "2026-11-06T00:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P03-5-1": 25
+   }
+  },
+  {
+   "id": "N008",
+   "school": "P02",
+   "classes": [
+    "P02-5-1"
+   ],
+   "title": {
+    "zh": "课后服务调整",
+    "en": "Change to after-school care"
+   },
+   "body": {
+    "zh": "下周起课后服务结束时间调整为17:30，请家长按时接孩子。",
+    "en": "From next week after-school care ends at 5:30 pm. Please pick your child up on time."
+   },
+   "attachment": null,
+   "sentAt": "2026-11-05T08:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P02-5-1": 33
+   }
+  },
+  {
+   "id": "N004",
+   "school": "P03",
+   "classes": [
+    "P03-5-1"
+   ],
+   "title": {
+    "zh": "本周作业提醒",
+    "en": "This week's homework"
+   },
+   "body": {
+    "zh": "本周语文背诵第三单元古诗，数学完成练习册第12至15页，周五统一检查。",
+    "en": "This week: learn the poems of unit 3 by heart and do maths workbook pages 12 to 15. We check on Friday."
+   },
+   "attachment": null,
+   "sentAt": "2026-10-30T07:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P03-5-1": 32
+   }
+  },
+  {
+   "id": "N018",
+   "school": "J03",
+   "classes": [
+    "J03-7-1"
+   ],
+   "title": {
+    "zh": "课后服务调整",
+    "en": "Change to after-school care"
+   },
+   "body": {
+    "zh": "下周起课后服务结束时间调整为17:30，请家长按时接孩子。",
+    "en": "From next week after-school care ends at 5:30 pm. Please pick your child up on time."
+   },
+   "attachment": null,
+   "sentAt": "2026-10-26T00:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J03-7-1": 27
+   }
+  },
+  {
+   "id": "N003",
+   "school": "P02",
+   "classes": [
+    "P02-3-1",
+    "P02-4-2",
+    "P02-5-1"
+   ],
+   "title": {
+    "zh": "秋季运动会",
+    "en": "Autumn sports day"
+   },
+   "body": {
+    "zh": "学校将举办秋季运动会，请为孩子准备运动服和运动鞋，当天自带水杯。",
+    "en": "The school holds its autumn sports day. Please give your child sportswear, trainers and a water bottle."
+   },
+   "attachment": "运动会项目表.xlsx",
+   "sentAt": "2026-10-22T23:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P02-3-1": 32,
+    "P02-4-2": 34,
+    "P02-5-1": 35
+   }
+  },
+  {
+   "id": "N043",
+   "school": "J02",
+   "classes": [
+    "J02-7-1",
+    "J02-8-2",
+    "J02-9-1"
+   ],
+   "title": {
+    "zh": "秋季运动会",
+    "en": "Autumn sports day"
+   },
+   "body": {
+    "zh": "学校将举办秋季运动会，请为孩子准备运动服和运动鞋，当天自带水杯。",
+    "en": "The school holds its autumn sports day. Please give your child sportswear, trainers and a water bottle."
+   },
+   "attachment": "运动会项目表.xlsx",
+   "sentAt": "2026-10-21T23:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J02-7-1": 35,
+    "J02-8-2": 26,
+    "J02-9-1": 26
+   }
+  },
+  {
+   "id": "N013",
+   "school": "P02",
+   "classes": [
+    "P02-3-1",
+    "P02-4-2",
+    "P02-5-1"
+   ],
+   "title": {
+    "zh": "秋季运动会",
+    "en": "Autumn sports day"
+   },
+   "body": {
+    "zh": "学校将举办秋季运动会，请为孩子准备运动服和运动鞋，当天自带水杯。",
+    "en": "The school holds its autumn sports day. Please give your child sportswear, trainers and a water bottle."
+   },
+   "attachment": "运动会项目表.xlsx",
+   "sentAt": "2026-10-21T09:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P02-3-1": 28,
+    "P02-4-2": 28,
+    "P02-5-1": 35
+   }
+  },
+  {
+   "id": "N053",
+   "school": "P03",
+   "classes": [
+    "P03-3-1",
+    "P03-4-2",
+    "P03-5-1"
+   ],
+   "title": {
+    "zh": "秋季运动会",
+    "en": "Autumn sports day"
+   },
+   "body": {
+    "zh": "学校将举办秋季运动会，请为孩子准备运动服和运动鞋，当天自带水杯。",
+    "en": "The school holds its autumn sports day. Please give your child sportswear, trainers and a water bottle."
+   },
+   "attachment": "运动会项目表.xlsx",
+   "sentAt": "2026-10-15T23:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P03-3-1": 34,
+    "P03-4-2": 26,
+    "P03-5-1": 26
+   }
+  },
+  {
+   "id": "N033",
+   "school": "P05",
+   "classes": [
+    "P05-3-1",
+    "P05-4-2",
+    "P05-5-1"
+   ],
+   "title": {
+    "zh": "秋季运动会",
+    "en": "Autumn sports day"
+   },
+   "body": {
+    "zh": "学校将举办秋季运动会，请为孩子准备运动服和运动鞋，当天自带水杯。",
+    "en": "The school holds its autumn sports day. Please give your child sportswear, trainers and a water bottle."
+   },
+   "attachment": "运动会项目表.xlsx",
+   "sentAt": "2026-10-15T05:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P05-3-1": 30,
+    "P05-4-2": 42,
+    "P05-5-1": 28
+   }
+  },
+  {
+   "id": "N023",
+   "school": "J01",
+   "classes": [
+    "J01-7-1",
+    "J01-8-2",
+    "J01-9-1"
+   ],
+   "title": {
+    "zh": "秋季运动会",
+    "en": "Autumn sports day"
+   },
+   "body": {
+    "zh": "学校将举办秋季运动会，请为孩子准备运动服和运动鞋，当天自带水杯。",
+    "en": "The school holds its autumn sports day. Please give your child sportswear, trainers and a water bottle."
+   },
+   "attachment": "运动会项目表.xlsx",
+   "sentAt": "2026-10-14T10:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J01-7-1": 29,
+    "J01-8-2": 37,
+    "J01-9-1": 39
+   }
+  },
+  {
+   "id": "N010",
+   "school": "P04",
+   "classes": [
+    "P04-3-1"
+   ],
+   "title": {
+    "zh": "图书漂流活动",
+    "en": "Book swap"
+   },
+   "body": {
+    "zh": "本班开展图书漂流活动，请每位同学带一本适合同龄人阅读的课外书。",
+    "en": "Our class runs a book swap. Please send one book that suits children of this age."
+   },
+   "attachment": null,
+   "sentAt": "2026-10-06T01:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P04-3-1": 29
+   }
+  },
+  {
+   "id": "N040",
+   "school": "P03",
+   "classes": [
+    "P03-3-1"
+   ],
+   "title": {
+    "zh": "图书漂流活动",
+    "en": "Book swap"
+   },
+   "body": {
+    "zh": "本班开展图书漂流活动，请每位同学带一本适合同龄人阅读的课外书。",
+    "en": "Our class runs a book swap. Please send one book that suits children of this age."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-29T10:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P03-3-1": 41
+   }
+  },
+  {
+   "id": "N001",
+   "school": "J02",
+   "classes": [
+    "J02-7-1",
+    "J02-8-2",
+    "J02-9-1"
+   ],
+   "title": {
+    "zh": "国庆节放假安排",
+    "en": "National Day holiday"
+   },
+   "body": {
+    "zh": "10月1日至7日放假，10月8日正常上课。假期请注意出行安全，按时完成假期作业。",
+    "en": "School is closed from 1 to 7 October and reopens on 8 October. Please travel safely and finish the holiday homework."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-28T05:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J02-7-1": 28,
+    "J02-8-2": 30,
+    "J02-9-1": 35
+   }
+  },
+  {
+   "id": "N031",
+   "school": "P05",
+   "classes": [
+    "P05-3-1",
+    "P05-4-2",
+    "P05-5-1"
+   ],
+   "title": {
+    "zh": "国庆节放假安排",
+    "en": "National Day holiday"
+   },
+   "body": {
+    "zh": "10月1日至7日放假，10月8日正常上课。假期请注意出行安全，按时完成假期作业。",
+    "en": "School is closed from 1 to 7 October and reopens on 8 October. Please travel safely and finish the holiday homework."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-28T05:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P05-3-1": 30,
+    "P05-4-2": 27,
+    "P05-5-1": 41
+   }
+  },
+  {
+   "id": "N011",
+   "school": "P04",
+   "classes": [
+    "P04-3-1",
+    "P04-4-2",
+    "P04-5-1"
+   ],
+   "title": {
+    "zh": "国庆节放假安排",
+    "en": "National Day holiday"
+   },
+   "body": {
+    "zh": "10月1日至7日放假，10月8日正常上课。假期请注意出行安全，按时完成假期作业。",
+    "en": "School is closed from 1 to 7 October and reopens on 8 October. Please travel safely and finish the holiday homework."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-28T03:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P04-3-1": 28,
+    "P04-4-2": 43,
+    "P04-5-1": 34
+   }
+  },
+  {
+   "id": "N021",
+   "school": "J02",
+   "classes": [
+    "J02-7-1",
+    "J02-8-2",
+    "J02-9-1"
+   ],
+   "title": {
+    "zh": "国庆节放假安排",
+    "en": "National Day holiday"
+   },
+   "body": {
+    "zh": "10月1日至7日放假，10月8日正常上课。假期请注意出行安全，按时完成假期作业。",
+    "en": "School is closed from 1 to 7 October and reopens on 8 October. Please travel safely and finish the holiday homework."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-27T23:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J02-7-1": 31,
+    "J02-8-2": 37,
+    "J02-9-1": 40
+   }
+  },
+  {
+   "id": "N017",
+   "school": "P04",
+   "classes": [
+    "P04-3-1",
+    "P04-4-2",
+    "P04-5-1"
+   ],
+   "title": {
+    "zh": "校园安全教育周",
+    "en": "School safety week"
+   },
+   "body": {
+    "zh": "本周为安全教育周，请家长与孩子一起学习交通安全和防溺水知识。",
+    "en": "It is safety week. Please go over road safety and water safety with your child."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-24T23:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P04-3-1": 26,
+    "P04-4-2": 42,
+    "P04-5-1": 32
+   }
+  },
+  {
+   "id": "N041",
+   "school": "J03",
+   "classes": [
+    "J03-7-1",
+    "J03-8-2",
+    "J03-9-1"
+   ],
+   "title": {
+    "zh": "国庆节放假安排",
+    "en": "National Day holiday"
+   },
+   "body": {
+    "zh": "10月1日至7日放假，10月8日正常上课。假期请注意出行安全，按时完成假期作业。",
+    "en": "School is closed from 1 to 7 October and reopens on 8 October. Please travel safely and finish the holiday homework."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-24T11:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J03-7-1": 33,
+    "J03-8-2": 37,
+    "J03-9-1": 41
+   }
+  },
+  {
+   "id": "N051",
+   "school": "J01",
+   "classes": [
+    "J01-7-1",
+    "J01-8-2",
+    "J01-9-1"
+   ],
+   "title": {
+    "zh": "国庆节放假安排",
+    "en": "National Day holiday"
+   },
+   "body": {
+    "zh": "10月1日至7日放假，10月8日正常上课。假期请注意出行安全，按时完成假期作业。",
+    "en": "School is closed from 1 to 7 October and reopens on 8 October. Please travel safely and finish the holiday homework."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-24T09:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J01-7-1": 33,
+    "J01-8-2": 41,
+    "J01-9-1": 42
+   }
+  },
+  {
+   "id": "N030",
+   "school": "J03",
+   "classes": [
+    "J03-9-1"
+   ],
+   "title": {
+    "zh": "图书漂流活动",
+    "en": "Book swap"
+   },
+   "body": {
+    "zh": "本班开展图书漂流活动，请每位同学带一本适合同龄人阅读的课外书。",
+    "en": "Our class runs a book swap. Please send one book that suits children of this age."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-22T09:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J03-9-1": 43
+   }
+  },
+  {
+   "id": "N047",
+   "school": "P05",
+   "classes": [
+    "P05-3-1",
+    "P05-4-2",
+    "P05-5-1"
+   ],
+   "title": {
+    "zh": "校园安全教育周",
+    "en": "School safety week"
+   },
+   "body": {
+    "zh": "本周为安全教育周，请家长与孩子一起学习交通安全和防溺水知识。",
+    "en": "It is safety week. Please go over road safety and water safety with your child."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-22T02:15:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P05-3-1": 24,
+    "P05-4-2": 34,
+    "P05-5-1": 33
+   }
+  },
+  {
+   "id": "N037",
+   "school": "P02",
+   "classes": [
+    "P02-3-1",
+    "P02-4-2",
+    "P02-5-1"
+   ],
+   "title": {
+    "zh": "校园安全教育周",
+    "en": "School safety week"
+   },
+   "body": {
+    "zh": "本周为安全教育周，请家长与孩子一起学习交通安全和防溺水知识。",
+    "en": "It is safety week. Please go over road safety and water safety with your child."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-21T09:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P02-3-1": 38,
+    "P02-4-2": 37,
+    "P02-5-1": 27
+   }
+  },
+  {
+   "id": "N027",
+   "school": "J03",
+   "classes": [
+    "J03-7-1",
+    "J03-8-2",
+    "J03-9-1"
+   ],
+   "title": {
+    "zh": "校园安全教育周",
+    "en": "School safety week"
+   },
+   "body": {
+    "zh": "本周为安全教育周，请家长与孩子一起学习交通安全和防溺水知识。",
+    "en": "It is safety week. Please go over road safety and water safety with your child."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-18T01:00:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J03-7-1": 30,
+    "J03-8-2": 33,
+    "J03-9-1": 44
+   }
+  },
+  {
+   "id": "N057",
+   "school": "J02",
+   "classes": [
+    "J02-7-1",
+    "J02-8-2",
+    "J02-9-1"
+   ],
+   "title": {
+    "zh": "校园安全教育周",
+    "en": "School safety week"
+   },
+   "body": {
+    "zh": "本周为安全教育周，请家长与孩子一起学习交通安全和防溺水知识。",
+    "en": "It is safety week. Please go over road safety and water safety with your child."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-17T08:45:00.000Z",
+   "status": "draft",
+   "reads": {
+    "J02-7-1": 0,
+    "J02-8-2": 0,
+    "J02-9-1": 0
+   }
+  },
+  {
+   "id": "N034",
+   "school": "P02",
+   "classes": [
+    "P02-5-1"
+   ],
+   "title": {
+    "zh": "本周作业提醒",
+    "en": "This week's homework"
+   },
+   "body": {
+    "zh": "本周语文背诵第三单元古诗，数学完成练习册第12至15页，周五统一检查。",
+    "en": "This week: learn the poems of unit 3 by heart and do maths workbook pages 12 to 15. We check on Friday."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-16T01:30:00.000Z",
+   "status": "sent",
+   "reads": {
+    "P02-5-1": 32
+   }
+  },
+  {
+   "id": "N007",
+   "school": "J03",
+   "classes": [
+    "J03-7-1",
+    "J03-8-2",
+    "J03-9-1"
+   ],
+   "title": {
+    "zh": "校园安全教育周",
+    "en": "School safety week"
+   },
+   "body": {
+    "zh": "本周为安全教育周，请家长与孩子一起学习交通安全和防溺水知识。",
+    "en": "It is safety week. Please go over road safety and water safety with your child."
+   },
+   "attachment": null,
+   "sentAt": "2026-09-15T11:45:00.000Z",
+   "status": "sent",
+   "reads": {
+    "J03-7-1": 33,
+    "J03-8-2": 42,
+    "J03-9-1": 33
+   }
+  }
+ ]
+}
