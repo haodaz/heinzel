@@ -227,9 +227,7 @@ describe("InboxView request list", () => {
     renderInbox();
     await list().findByText(/^No requests yet\./);
     expect(screen.queryByLabelText("What should the night crew do?")).toBeNull();
-    const card = within(screen.getByRole("region", { name: "Request desk" }));
-    expect(card.getByText("Requests, messages for Hao Dazhuang and progress questions all go to the reception elf.")).toBeTruthy();
-    fireEvent.click(card.getByRole("button", { name: "Go to the desk" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bring a request" }));
     expect(navigation.to).toHaveBeenCalledWith("/desk");
   });
 });

@@ -1,6 +1,7 @@
 // Every UI string lives here, once per language (the desk, My requests, the profile menu and empty states in extra.ts).
 
 import { extraEn, extraZh } from "./extra";
+import { pagesEn, pagesZh } from "./pages";
 
 const en = {
   appName: "Heinzel Night Workshop",
@@ -116,7 +117,7 @@ const en = {
   bannerSend: "Drop a request",
   bannerList: "See the list",
   viewTabsLabel: "Views",
-  menuLabel: "More: status, name and language",
+  menuLabel: "More: language",
   checkInTitle: "Check in at reception",
   visitorFallbackName: "Visitor",
   accountLogin: "Login",
@@ -264,6 +265,7 @@ const en = {
   themesRecommendations: "Suggestions for Hao Dazhuang",
   themesBriefThemes: "Themes the crew found",
   ...extraEn,
+  ...pagesEn,
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -383,7 +385,7 @@ const zh: Messages = {
   bannerSend: "投递",
   bannerList: "看清单",
   viewTabsLabel: "视图",
-  menuLabel: "更多：状态、名字和语言",
+  menuLabel: "更多：语言",
   checkInTitle: "前台登记",
   visitorFallbackName: "访客",
   accountLogin: "登录名",
@@ -530,6 +532,7 @@ const zh: Messages = {
   themesRecommendations: "给好大壮的建议",
   themesBriefThemes: "夜班整理出的主题",
   ...extraZh,
+  ...pagesZh,
 };
 
 export const dictionary = { en, zh } satisfies Record<string, Messages>;

@@ -1,50 +1,30 @@
 "use client";
 
-import { useId, useRef, type PointerEvent, type ReactNode } from "react";
-import { SIDE_TABS, type SideTab } from "@/lib/dashboard";
-import type { MessageKey } from "@/lib/i18n/dictionary";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 import { useLanguage } from "../LanguageProvider";
-
-const TAB_LABELS: Record<SideTab, MessageKey> = { requests: "sideTabRequests", send: "sideTabSend" };
-const TAB_ICONS: Record<SideTab, string> = { requests: "☰", send: "✉" };
+import { PixelIcon, StringLights } from "../ui/kit";
 
 interface SidePanelProps {
-  tab: SideTab;
-  onTab: (tab: SideTab) => void;
   /** Desktop: the panel is folded to an icon rail. */
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   /** Phones: the bottom sheet is pulled up (otherwise only the peek bar shows). */
   sheetOpen: boolean;
   onSheetOpenChange: (open: boolean) => void;
-  panels: Record<SideTab, ReactNode>;
+  /** The visitor's requests and the big "投递需求" button. */
+  children: ReactNode;
   hidden?: boolean;
 }
 
 /**
- * The panel docked to the right of the world (a bottom sheet on phones) with two tabs: every request, and the
- * request form. Both stay mounted so a half-written request survives switching tabs or views.
+ * The framed panel docked to the right of the world (a bottom sheet on phones): the visitor's own requests as list
+ * cards and one big orange "投递需求 / Bring a request" button to the request desk. No form here: anything new goes
+ * through the reception elf at /desk.
  */
-export function SidePanel({
-  tab,
-  onTab,
-  collapsed,
-  onCollapsedChange,
-  sheetOpen,
-  onSheetOpenChange,
-  panels,
-  hidden = false,
-}: Readonly<SidePanelProps>) {
+export function SidePanel({ collapsed, onCollapsedChange, sheetOpen, onSheetOpenChange, children, hidden = false }: Readonly<SidePanelProps>) {
   const { t } = useLanguage();
-  const id = useId();
   const dragStart = useRef<number | null>(null);
   const dragged = useRef(false);
-
-  function choose(next: SideTab) {
-    onTab(next);
-    onCollapsedChange(false);
-    onSheetOpenChange(true);
-  }
 
   // phones: drag the handle up to open the sheet, down to close it; a tap toggles it
   function handleDown(event: PointerEvent<HTMLButtonElement>) {
@@ -63,22 +43,10 @@ export function SidePanel({
     }
   }
 
-  const classes = ["side", collapsed ? "is-collapsed" : "", sheetOpen ? "is-sheet-open" : ""].filter(Boolean);
+  const classes = ["side", "mp-side", collapsed ? "is-collapsed" : "", sheetOpen ? "is-sheet-open" : ""].filter(Boolean);
   return (
-    <aside className={classes.join(" ")} aria-label={t("sideTabsLabel")} hidden={hidden}>
+    <aside className={classes.join(" ")} aria-label={t("sideTitle")} hidden={hidden}>
       <div className="side-rail">
-        {SIDE_TABS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            className={`side-rail-button${option === tab ? " is-active" : ""}`}
-            aria-label={t(TAB_LABELS[option])}
-            title={t(TAB_LABELS[option])}
-            onClick={() => choose(option)}
-          >
-            <span aria-hidden="true">{TAB_ICONS[option]}</span>
-          </button>
-        ))}
         <button
           type="button"
           className="side-rail-button side-expand"
@@ -86,7 +54,7 @@ export function SidePanel({
           title={t("sideExpand")}
           onClick={() => onCollapsedChange(false)}
         >
-          <span aria-hidden="true">«</span>
+          <PixelIcon name="scroll" size={20} />
         </button>
       </div>
       <div className="side-body">
@@ -106,35 +74,13 @@ export function SidePanel({
             }
           }}
         />
-        <div className="side-head">
-          <div className="side-tabs" role="tablist" aria-label={t("sideTabsLabel")}>
-            {SIDE_TABS.map((option) => (
-              <button
-                key={option}
-                id={`${id}-tab-${option}`}
-                type="button"
-                role="tab"
-                className="side-tab"
-                aria-selected={option === tab}
-                aria-controls={`${id}-panel-${option}`}
-                tabIndex={option === tab ? 0 : -1}
-                onClick={() => choose(option)}
-                onKeyDown={(event) => {
-                  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-                    event.preventDefault();
-                    const next = SIDE_TABS[(SIDE_TABS.indexOf(option) + 1) % SIDE_TABS.length];
-                    choose(next);
-                    document.getElementById(`${id}-tab-${next}`)?.focus();
-                  }
-                }}
-              >
-                {t(TAB_LABELS[option])}
-              </button>
-            ))}
-          </div>
+        <div className="side-head mp-panel-head">
+          <PixelIcon name="scroll" size={22} />
+          <h2 className="mp-panel-title">{t("sideTitle")}</h2>
+          <StringLights count={5} />
           <button
             type="button"
-            className="side-collapse"
+            className="mp-chevron side-collapse"
             aria-label={t("sideCollapse")}
             title={t("sideCollapse")}
             onClick={() => onCollapsedChange(true)}
@@ -142,18 +88,7 @@ export function SidePanel({
             <span aria-hidden="true">»</span>
           </button>
         </div>
-        {SIDE_TABS.map((option) => (
-          <div
-            key={option}
-            id={`${id}-panel-${option}`}
-            className="side-panel"
-            role="tabpanel"
-            aria-labelledby={`${id}-tab-${option}`}
-            hidden={option !== tab}
-          >
-            {panels[option]}
-          </div>
-        ))}
+        <div className="side-panel">{children}</div>
       </div>
     </aside>
   );

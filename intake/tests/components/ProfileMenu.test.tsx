@@ -104,15 +104,18 @@ describe("the profile button", () => {
     expect(screen.queryByRole("dialog", { name: "Your look" })).toBeNull();
   });
 
-  it("signed in: avatar and name, a menu with the login, 换造型, 我的需求, 通知 with the unread count and 退出", async () => {
+  it("signed in: bell, avatar and name; a framed menu with the profile row, 我的需求, 通知, 换造型, rules, deletion and 退出", async () => {
     serve(ADA, 2);
     await renderMenu();
+    expect(screen.getByRole("link", { name: "Notifications: 2 unread" }).getAttribute("href")).toBe("/mine#notifications");
     const button = screen.getByRole("button", { name: "Account menu: Ada" });
     expect(button.textContent).toContain("Ada");
-    expect(button.querySelector(".sprite-thumb")).toBeTruthy();
+    expect(button.querySelector(".profile-avatar-frame .sprite-thumb")).toBeTruthy();
     fireEvent.click(button);
     const menu = within(screen.getByRole("group", { name: "Account menu: Ada" }));
-    expect(menu.getByText("Login: ada@example.com")).toBeTruthy();
+    expect(menu.getByRole("link", { name: /Ada\s*Profile/ }).getAttribute("href")).toBe("/profile");
+    expect(menu.getByRole("link", { name: "Rules & Privacy" }).getAttribute("href")).toBe("/profile/rules");
+    expect(menu.getByRole("button", { name: "Request account deletion" })).toBeTruthy();
     expect(menu.getByRole("button", { name: "Change look" })).toBeTruthy();
     expect(menu.getByRole("link", { name: "My requests" }).getAttribute("href")).toBe("/mine");
     expect(menu.getByRole("link", { name: /Notifications/ }).textContent).toContain("2 unread");
@@ -120,6 +123,27 @@ describe("the profile button", () => {
     expect(menu.getByRole("button", { name: "Sign out" })).toBeTruthy();
     fireEvent.click(menu.getByRole("button", { name: "Change look" }));
     expect(screen.getByRole("dialog", { name: "Your look" })).toBeTruthy();
+  });
+
+  it("asks 好大壮 to delete the account with a message, after a small confirmation", async () => {
+    const fetchMock = serve(ADA);
+    fetchMock.mockImplementationOnce(async () => Response.json({ available: true, logins: true, user: ADA }));
+    await renderMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Account menu: Ada" }));
+    fireEvent.click(screen.getByRole("button", { name: "Request account deletion" }));
+    const confirm = within(screen.getByRole("group", { name: "Request account deletion" }));
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      url === "/api/requests" && init?.method === "POST"
+        ? Response.json({ request: { id: "r1", requestNumber: 9, createdAt: "2026-12-21T10:00:00Z", attachments: [] } }, { status: 201 })
+        : Response.json({ available: true, logins: true, user: ADA, notifications: [] }),
+    );
+    await act(async () => {
+      fireEvent.click(confirm.getByRole("button", { name: "Send the request" }));
+    });
+    const post = fetchMock.mock.calls.find(([url, init]) => url === "/api/requests" && init?.method === "POST");
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ kind: "message", projectId: "heinzel", sender: "Ada" });
+    expect(JSON.parse(String(post?.[1]?.body)).text).toContain("ada@example.com");
+    expect(screen.getByRole("status").textContent).toContain("Hao Dazhuang will delete your account");
   });
 
   it("shows 管理后台 to the owner only", async () => {

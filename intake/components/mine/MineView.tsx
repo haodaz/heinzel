@@ -1,29 +1,36 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { myRequests } from "@/lib/dashboard";
 import { loadNotifications, markNotificationsRead, type NotificationList } from "@/lib/notifications";
 import { fill } from "@/lib/office/bubbles";
-import { releaseLinks, ticketStages } from "@/lib/progress";
-import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
-import { textWithoutNotes } from "@/lib/requestProject";
-import { loadThread, sendFollowUp, type ThreadMessage } from "@/lib/threads";
+import { formatReceiptTime } from "@/lib/receipt";
 import type { IntakeRequest } from "@/lib/types";
-import { AppHeader } from "../AppHeader";
-import { StageTimeline } from "../desk/StageTimeline";
+import { statusTone } from "@/lib/ui/statusTone";
 import { EmptyState } from "../EmptyState";
 import { useLanguage } from "../LanguageProvider";
-import { ProjectTag } from "../ProjectTag";
 import { ReceiptDialog } from "../ReceiptDialog";
-import { StatusBadge } from "../StatusBadge";
+import { RequestCard } from "../requests/RequestCard";
+import { CtaButton, FilterChips, Panel } from "../ui/kit";
+import { PageFrame } from "../ui/PageFrame";
 import { useAccount } from "../useAccount";
 import { useRequests } from "../useRequests";
 import { useSenderName } from "../useSenderName";
 
+type MineFilter = "all" | "open" | "waiting" | "done";
+
+function matches(request: IntakeRequest, filter: MineFilter): boolean {
+  if (filter === "all") return true;
+  const tone = statusTone(request.status);
+  if (filter === "done") return tone === "done";
+  if (filter === "waiting") return tone === "waiting";
+  return tone !== "done" && tone !== "waiting";
+}
+
 /**
- * My requests, a full page: the visitor's tickets as cards with their progress timeline (提交 → 分诊 → 修理中 →
- * 检查中 → 已上线 / 等好大壮), the thread under each (the crew's follow-up questions and answers; reply inline), links to
- * the preview and the live page, the receipt, and their notifications.
+ * My requests, a full page in the framed look: the painted reception strip, the visitor's tickets as list cards
+ * (opening to the timeline 提交 → 分诊 → 修理中 → 检查中 → 已上线 / 等好大壮, links, the thread with a reply box and quick
+ * replies, the receipt), filter chips, and the notifications as a timeline beside them.
  */
 export function MineView() {
   const { t } = useLanguage();
@@ -34,6 +41,7 @@ export function MineView() {
   const userId = account.user?.id ?? null;
   const [receipt, setReceipt] = useState<IntakeRequest | null>(null);
   const [notes, setNotes] = useState<NotificationList | null>(null);
+  const [filter, setFilter] = useState<MineFilter>("all");
 
   useEffect(() => {
     if (userId === null) return;
@@ -47,10 +55,11 @@ export function MineView() {
   }, [userId]);
 
   const mine = state.status === "ready" ? myRequests(state.requests, name, userId) : [];
+  const shown = mine.filter((request) => matches(request, filter));
   const toDesk = (
-    <a className="button button-cta" href="/desk">
+    <CtaButton href="/desk" small>
       {t("mineGoDesk")}
-    </a>
+    </CtaButton>
   );
 
   let body;
@@ -68,48 +77,57 @@ export function MineView() {
     body = <EmptyState art="triage" line={t("mineEmpty")} action={toDesk} />;
   } else {
     body = (
-      <ul className="mine-cards">
-        {mine.map((request) => (
-          <li key={request.id}>
-            <MineCard request={request} author={name} onReceipt={() => setReceipt(request)} onReplied={reload} />
-          </li>
-        ))}
-      </ul>
+      <>
+        <FilterChips<MineFilter>
+          label={t("mineFilterLabel")}
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { id: "all", label: t("mineFilterAll") },
+            { id: "open", label: t("mineFilterOpen") },
+            { id: "waiting", label: t("mineFilterWaiting") },
+            { id: "done", label: t("mineFilterDone") },
+          ]}
+        />
+        {shown.length === 0 && <EmptyState art="analyst" line={t("mineFilterNone")} compact />}
+        <ul className="mp-list">
+          {shown.map((request) => (
+            <li key={request.id}>
+              <RequestCard request={request} author={name} defaultOpen={mine.length <= 3} onReceipt={setReceipt} onReplied={reload} />
+            </li>
+          ))}
+        </ul>
+      </>
     );
   }
 
   return (
-    <div className="app mine-app">
-      <AppHeader />
-      <main className="app-main page-main mine">
-        <div className="page-head">
-          <a className="chip chip-button" href="/inbox">
-            <span aria-hidden="true">← </span>
-            {t("deskBack")}
-          </a>
-          <h1 className="page-title">{t("mineTitle")}</h1>
-          <a className="button button-small" href="/desk">
-            {t("mineGoDesk")}
-          </a>
-        </div>
-        <p className="hint">{t("mineIntro")}</p>
-        <div className="mine-layout">
-          <section className="mine-list-col" aria-label={t("mineTitle")}>
-            {mine.length > 0 && <p className="caps">{fill(t("mineCount"), { count: mine.length })}</p>}
-            {body}
-          </section>
-          <Notifications
-            list={notes}
-            onReadAll={() => {
-              void markNotificationsRead("all").then((ok) => {
-                if (ok && notes) setNotes({ notifications: notes.notifications.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })), unread: 0 });
-              });
-            }}
-          />
-        </div>
-      </main>
+    <PageFrame
+      scene="reception"
+      icon="scroll"
+      title={t("mineTitle")}
+      subtitle={t("mineIntro")}
+      actions={
+        <CtaButton href="/desk" small>
+          {t("sideBringRequest")}
+        </CtaButton>
+      }
+    >
+      <div className="mp-split mine-split">
+        <Panel icon="scroll" title={mine.length > 0 ? fill(t("mineCount"), { count: mine.length }) : t("mineTitle")} lights>
+          {body}
+        </Panel>
+        <Notifications
+          list={notes}
+          onReadAll={() => {
+            void markNotificationsRead("all").then((ok) => {
+              if (ok && notes) setNotes({ notifications: notes.notifications.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() })), unread: 0 });
+            });
+          }}
+        />
+      </div>
       {receipt && <ReceiptDialog key={receipt.id} request={receipt} onClose={() => setReceipt(null)} />}
-    </div>
+    </PageFrame>
   );
 }
 
@@ -117,161 +135,38 @@ function Notifications({ list, onReadAll }: Readonly<{ list: NotificationList | 
   const { t, locale } = useLanguage();
   const items = list?.notifications ?? [];
   return (
-    <section id="notifications" className="panel mine-notes" aria-labelledby="mine-notes-title">
-      <div className="mine-notes-head">
-        <h2 id="mine-notes-title" className="caps">
-          {t("mineNotifications")}
-        </h2>
-        {list && list.unread > 0 && (
-          <button type="button" className="button button-small" onClick={onReadAll}>
-            {t("mineMarkRead")}
-          </button>
-        )}
-      </div>
-      {items.length === 0 ? (
-        <EmptyState art="reporter" line={t("mineNotificationsEmpty")} compact />
-      ) : (
-        <ul className="notes">
-          {items.map((note) => (
-            <li key={note.id} className={note.readAt ? "note" : "note is-unread"}>
-              <strong>{note.title[locale]}</strong>
-              {note.body[locale] && <p>{note.body[locale]}</p>}
-              <span className="hint">{formatReceiptTime(note.createdAt, locale)}</span>
-              {note.link && (
-                <a href={note.link} target="_blank" rel="noreferrer">
-                  {note.link}
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-interface MineCardProps {
-  request: IntakeRequest;
-  author: string;
-  onReceipt: () => void;
-  onReplied: () => void;
-}
-
-/** One ticket: number, status, product, its text, the timeline, links, the thread with an inline reply. */
-export function MineCard({ request, author, onReceipt, onReplied }: Readonly<MineCardProps>) {
-  const { t, locale } = useLanguage();
-  const id = useId();
-  const [thread, setThread] = useState<ThreadMessage[] | null>(null);
-  const [reply, setReply] = useState("");
-  const [sending, setSending] = useState<"idle" | "sending" | "sent" | "failed">("idle");
-  const [version, setVersion] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    void loadThread(request.id).then((messages) => {
-      if (active) setThread(messages);
-    });
-    return () => {
-      active = false;
-    };
-  }, [request.id, version]);
-
-  async function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const body = reply.trim();
-    if (!body) return;
-    const lastQuestion = [...(thread ?? [])].reverse().find((message) => message.question)?.question ?? undefined;
-    setSending("sending");
-    try {
-      await sendFollowUp(request.id, { author, askedBy: "visitor", question: lastQuestion, body });
-      setReply("");
-      setSending("sent");
-      setVersion((n) => n + 1);
-      onReplied();
-    } catch {
-      setSending("failed");
-    }
-  }
-
-  const stages = ticketStages({ status: request.status, release: request.crewRelease ?? null });
-  const links = releaseLinks(request.crewRelease ?? null);
-  const lines = textWithoutNotes(request.text).split("\n");
-  return (
-    <article className="panel mine-card" aria-labelledby={`${id}-title`}>
-      <div className="mine-card-head">
-        <span className="request-number">{formatRequestNumber(request.requestNumber)}</span>
-        <ProjectTag request={request} />
-        <StatusBadge status={request.status} />
-        <time className="hint" dateTime={request.createdAt}>
-          {formatReceiptTime(request.createdAt, locale)}
-        </time>
-      </div>
-      <h2 id={`${id}-title`} className="mine-card-title">
-        {lines[0]}
-      </h2>
-      {lines.length > 1 && <p className="request-text">{lines.slice(1).join("\n").trim()}</p>}
-      <StageTimeline stages={stages} />
-      {links.length > 0 && (
-        <ul className="live-links">
-          {links.map((link) => (
-            <li key={link.href}>
-              <a href={link.href} target="_blank" rel="noreferrer">
-                {t(link.label)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-      <section className="mine-thread" aria-label={t("mineThread")}>
-        <h3 className="caps">{t("mineThread")}</h3>
-        {thread === null && <p className="hint">{t("listLoading")}</p>}
-        {thread?.length === 0 && <EmptyState art="fixer" line={t("mineThreadEmpty")} compact />}
-        {thread && thread.length > 0 && (
-          <ul className="thread">
-            {thread.map((message) => (
-              <li key={message.id}>
-                <span className="hint">
-                  {message.author} · {formatReceiptTime(message.createdAt, locale)}
-                </span>
-                {message.question && <p className="hint">{message.question}</p>}
-                <p>{message.body}</p>
+    <div id="notifications">
+      <Panel
+        icon="bell"
+        title={t("mineNotifications")}
+        collapsible
+        actions={
+          list && list.unread > 0 ? (
+            <button type="button" className="button button-small" onClick={onReadAll}>
+              {t("mineMarkRead")}
+            </button>
+          ) : null
+        }
+      >
+        {items.length === 0 ? (
+          <EmptyState art="reporter" line={t("mineNotificationsEmpty")} compact />
+        ) : (
+          <ol className="notes mp-timeline">
+            {items.map((note) => (
+              <li key={note.id} className={note.readAt ? "note" : "note is-unread"}>
+                <strong>{note.title[locale]}</strong>
+                {note.body[locale] && <p>{note.body[locale]}</p>}
+                <span className="hint">{formatReceiptTime(note.createdAt, locale)}</span>
+                {note.link && (
+                  <a href={note.link} target="_blank" rel="noreferrer">
+                    {note.link}
+                  </a>
+                )}
               </li>
             ))}
-          </ul>
+          </ol>
         )}
-        <form className="mine-reply" onSubmit={(event) => void send(event)}>
-          <label className="visually-hidden" htmlFor={`${id}-reply`}>
-            {t("mineReplyLabel")}
-          </label>
-          <textarea
-            id={`${id}-reply`}
-            className="textarea"
-            rows={2}
-            maxLength={5000}
-            placeholder={t("mineReplyLabel")}
-            value={reply}
-            onChange={(event) => setReply(event.target.value)}
-          />
-          <button type="submit" className="button button-small" disabled={sending === "sending" || reply.trim() === ""}>
-            {t("mineReply")}
-          </button>
-          {sending === "sent" && (
-            <p className="hint" role="status">
-              {t("mineReplySent")}
-            </p>
-          )}
-          {sending === "failed" && (
-            <p className="notice notice-error" role="alert">
-              {t("mineReplyFailed")}
-            </p>
-          )}
-        </form>
-      </section>
-      <div className="actions">
-        <button type="button" className="button button-small" onClick={onReceipt}>
-          {t("receiptView")}
-        </button>
-      </div>
-    </article>
+      </Panel>
+    </div>
   );
 }

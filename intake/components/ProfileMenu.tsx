@@ -12,6 +12,8 @@ import type { LookColors } from "@/lib/world/appearance";
 import type { VisitorLook } from "@/lib/world/manifest";
 import { useLanguage } from "./LanguageProvider";
 import { accountError, registerAccount, saveAppearance, signInAccount, useAccount, type AccountError } from "./useAccount";
+import { requestAccountDeletion } from "./profile/accountRequests";
+import { PixelIcon } from "./ui/kit";
 import { AvatarEditor } from "./world/AvatarEditor";
 import { SpriteThumb } from "./world/SpriteThumb";
 import { useVisitorLook } from "./world/useVisitorLook";
@@ -32,12 +34,14 @@ function leaveGate() {
 }
 
 /**
- * The profile button at the top right. Signed out: 登录, with 注册 inside. Signed in: the pixel avatar and the display
- * name, opening a drop-down with the login (small), 换造型, 我的需求, 通知 (unread count), 管理后台 (owner only) and 退出.
- * The avatar editor opens from here, and by itself right after registering.
+ * The profile button at the top right. Signed out: 登录, with 注册 inside. Signed in: a bell with the unread count, and
+ * the pixel avatar in a gold square with the display name, opening a framed card: a header row (avatar, name,
+ * 个人主页 › to /profile), 我的需求, 通知 (count), 换造型, 管理后台 (owner only), then 规则与隐私, 申请删除账号 (a message
+ * to 好大壮 after a small confirmation) and 退出 in orange-red. The avatar editor opens from here, and by itself right
+ * after registering.
  */
 export function ProfileMenu() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const account = useAccount();
   const { look, colors, saveLook, saveColors } = useVisitorLook();
   const panelId = useId();
@@ -46,6 +50,7 @@ export function ProfileMenu() {
   const [mode, setMode] = useState<"signin" | "register">("signin");
   const [editing, setEditing] = useState<"menu" | "registered" | null>(null);
   const [unread, setUnread] = useState(0);
+  const [deletion, setDeletion] = useState<"idle" | "confirm" | "sending" | "sent" | "failed">("idle");
   const user = account.user;
   const userId = user?.id ?? null;
 
@@ -155,24 +160,62 @@ export function ProfileMenu() {
     );
   }
 
+  async function requestDeletion() {
+    if (!user) return;
+    setDeletion("sending");
+    const ok = await requestAccountDeletion(user, locale);
+    setDeletion(ok ? "sent" : "failed");
+  }
+
+  const label = fill(t("profileMenuLabel"), { name: user.name });
   return (
     <div className="profile" ref={root}>
+      <a className="profile-bell" href="/mine#notifications" aria-label={fill(t("profileBellLabel"), { count: unread })}>
+        <PixelIcon name="bell" size={20} />
+        {unread > 0 && <span className="profile-bell-count">{unread}</span>}
+      </a>
       <button
         type="button"
-        className="chip chip-button profile-button is-signed-in"
+        className="profile-button is-signed-in"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={fill(t("profileMenuLabel"), { name: user.name })}
+        aria-label={label}
         onClick={() => setOpen((value) => !value)}
       >
-        <SpriteThumb id={currentLook} width={26} crop="portrait" className="profile-avatar" />
+        <span className="profile-avatar-frame">
+          <SpriteThumb id={currentLook} width={26} crop="portrait" className="profile-avatar" />
+        </span>
         <span className="profile-name">{user.name}</span>
-        {unread > 0 && <span className="count is-busy profile-dot">{unread}</span>}
+        <PixelIcon name="sparkle" size={14} className="profile-sparkle" />
       </button>
       {open && (
-        <div id={panelId} className="profile-panel profile-menu" role="group" aria-label={fill(t("profileMenuLabel"), { name: user.name })}>
-          <p className="profile-login">{fill(t("accountLoginShown"), { login: user.login })}</p>
-          <ul>
+        <div id={panelId} className="profile-panel profile-menu mp-menu" role="group" aria-label={label}>
+          <a className="mp-menu-head" href="/profile">
+            <span className="profile-avatar-frame is-large">
+              <SpriteThumb id={currentLook} width={40} crop="portrait" className="profile-avatar" />
+            </span>
+            <span className="mp-menu-who">
+              <strong>{user.name}</strong>
+              <span className="hint">{t("profilePageLink")}</span>
+            </span>
+            <span className="mp-menu-chevron" aria-hidden="true">
+              ›
+            </span>
+          </a>
+          <ul className="mp-menu-list">
+            <li>
+              <a className="profile-item" href="/mine">
+                <PixelIcon name="scroll" size={18} />
+                {t("profileMine")}
+              </a>
+            </li>
+            <li>
+              <a className="profile-item" href="/mine#notifications">
+                <PixelIcon name="bell" size={18} />
+                {t("profileNotifications")}
+                {unread > 0 && <span className="count is-busy">{fill(t("profileUnread"), { count: unread })}</span>}
+              </a>
+            </li>
             <li>
               <button
                 type="button"
@@ -182,29 +225,62 @@ export function ProfileMenu() {
                   setEditing("menu");
                 }}
               >
+                <PixelIcon name="person" size={18} />
                 {t("profileLook")}
               </button>
-            </li>
-            <li>
-              <a className="profile-item" href="/mine">
-                {t("profileMine")}
-              </a>
-            </li>
-            <li>
-              <a className="profile-item" href="/mine#notifications">
-                {t("profileNotifications")}
-                {unread > 0 && <span className="count is-busy">{fill(t("profileUnread"), { count: unread })}</span>}
-              </a>
             </li>
             {user.isOwner && (
               <li>
                 <a className="profile-item" href="/studio">
+                  <PixelIcon name="lock" size={18} />
                   {t("profileStudio")}
                 </a>
               </li>
             )}
+          </ul>
+          <hr className="mp-menu-divider" />
+          <ul className="mp-menu-list">
             <li>
-              <button type="button" className="profile-item" onClick={() => void signOut()}>
+              <a className="profile-item" href="/profile/rules">
+                <PixelIcon name="book" size={18} />
+                {t("profileRules")}
+              </a>
+            </li>
+            <li>
+              {deletion === "idle" && (
+                <button type="button" className="profile-item" onClick={() => setDeletion("confirm")}>
+                  <PixelIcon name="door" size={18} />
+                  {t("profileDelete")}
+                </button>
+              )}
+              {deletion === "confirm" && (
+                <div className="mp-menu-confirm" role="group" aria-label={t("profileDelete")}>
+                  <p>{t("profileDeleteConfirm")}</p>
+                  <div className="actions">
+                    <button type="button" className="button button-small" onClick={() => setDeletion("idle")}>
+                      {t("nameCancel")}
+                    </button>
+                    <button type="button" className="button button-small button-danger" onClick={() => void requestDeletion()}>
+                      {t("profileDeleteSend")}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {deletion === "sending" && <p className="hint mp-menu-note">{t("listLoading")}</p>}
+              {deletion === "sent" && (
+                <p className="hint mp-menu-note" role="status">
+                  {t("profileDeleteSent")}
+                </p>
+              )}
+              {deletion === "failed" && (
+                <p className="notice notice-error mp-menu-note" role="alert">
+                  {t("profileDeleteFailed")}
+                </p>
+              )}
+            </li>
+            <li>
+              <button type="button" className="profile-item is-sign-out" onClick={() => void signOut()}>
+                <PixelIcon name="arrow" size={18} />
                 {t("signOut")}
               </button>
             </li>

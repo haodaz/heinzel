@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AccountProvider } from "@/components/AccountProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import "./globals.css";
+import "./ui.css";
 
 export const metadata = {
   title: "Heinzel 夜班工坊 · Night Workshop",

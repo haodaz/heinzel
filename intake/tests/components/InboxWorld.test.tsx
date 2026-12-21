@@ -108,7 +108,7 @@ function skipLines(box: ReturnType<typeof within>) {
 }
 
 function side() {
-  return within(screen.getByRole("complementary", { name: "Requests and form" }));
+  return within(screen.getByRole("complementary", { name: "My requests" }));
 }
 
 beforeEach(() => {
@@ -120,38 +120,34 @@ beforeEach(() => {
 });
 
 describe("InboxView: world view and the docked panel", () => {
-  it("opens on the world with the request list in the panel beside it", async () => {
-    serve([request(3, "done")]);
+  it("opens on the world with the visitor's own requests as cards in the panel beside it", async () => {
+    serve([request(3, "done"), request(4, "new", "Grace")]);
     await renderInbox();
 
     expect(views().getByRole("button", { name: "World" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("region", { name: "The night workshop, walkable" })).toBeTruthy();
-    expect(side().getByRole("tab", { name: "Requests" }).getAttribute("aria-selected")).toBe("true");
-    const panel = side().getByRole("tabpanel", { name: "Requests" });
-    expect(await within(panel).findByText("request 3")).toBeTruthy();
-    expect(side().queryByRole("tabpanel", { name: "Send" })).toBeNull();
+    const card = within(await side().findByRole("article", { name: "request 3" }));
+    expect(card.getByText("@Ada")).toBeTruthy();
+    expect(card.getByText("HZ-0003")).toBeTruthy();
+    expect(side().queryByText("request 4")).toBeNull();
+    expect(side().queryByRole("tab")).toBeNull();
   });
 
-  it("has no form of its own in the panel: the Send tab leads to the reception elf's desk", async () => {
+  it("has no form in the panel: one big Bring a request button opens the reception elf's desk", async () => {
     await renderInbox();
-    fireEvent.click(side().getByRole("tab", { name: "Send" }));
-    const tab = within(side().getByRole("tabpanel", { name: "Send" }));
-    expect(tab.queryByLabelText("What should the night crew do?")).toBeNull();
-    fireEvent.click(tab.getByRole("button", { name: "Go to the desk" }));
+    expect(side().queryByLabelText("What should the night crew do?")).toBeNull();
+    expect(side().queryByRole("textbox")).toBeNull();
+    fireEvent.click(side().getByRole("button", { name: "Bring a request" }));
     expect(navigation.to).toHaveBeenCalledWith("/desk");
-
-    fireEvent.keyDown(side().getByRole("tab", { name: "Send" }), { key: "ArrowRight" });
-    expect(side().getByRole("tab", { name: "Requests" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("folds the panel to an icon rail and opens it again", async () => {
     await renderInbox();
     fireEvent.click(side().getByRole("button", { name: "Collapse the panel" }));
-    const aside = screen.getByRole("complementary", { name: "Requests and form" });
+    const aside = screen.getByRole("complementary", { name: "My requests" });
     expect(aside.classList.contains("is-collapsed")).toBe(true);
-    fireEvent.click(within(aside).getByRole("button", { name: "Send" }));
+    fireEvent.click(within(aside).getAllByRole("button", { name: "Open the panel" })[0]);
     expect(aside.classList.contains("is-collapsed")).toBe(false);
-    expect(side().getByRole("tab", { name: "Send" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("shows the live banner and its button opens the request desk", async () => {
@@ -169,16 +165,10 @@ describe("InboxView: world view and the docked panel", () => {
     expect(document.querySelector(".world-tools")).toBeNull();
   });
 
-  it("changes the sender's name from the chip in the top bar (visitors without an account)", async () => {
+  it("keeps the top bar clean: no name chip for guests and no Product Creator chip", async () => {
     await renderInbox();
-    fireEvent.click(screen.getByRole("button", { name: "Sending as Ada. Change name" }));
-    const dialog = screen.getByRole("dialog", { name: "Who is sending?" });
-    const input = within(dialog).getByLabelText("Your name");
-    expect(input).toHaveProperty("value", "Ada");
-    fireEvent.change(input, { target: { value: "Grace" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(screen.getByRole("button", { name: "Sending as Grace. Change name" })).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: "Who is sending?" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sending as Ada. Change name" })).toBeNull();
+    expect(screen.queryByText(/Product Creator \(/)).toBeNull();
   });
 });
 
@@ -398,15 +388,14 @@ describe("InboxView: dashboard view", () => {
     expect(navigation.to).toHaveBeenCalledWith("/desk");
   });
 
-  it("names the views and panel tabs in Chinese", async () => {
+  it("names the views and the side panel in Chinese", async () => {
     await renderInbox();
     fireEvent.click(screen.getByRole("button", { name: "中文" }));
     const zhViews = within(screen.getByRole("navigation", { name: "视图" }));
     expect(zhViews.getByRole("button", { name: "看板" })).toBeTruthy();
     expect(zhViews.getByRole("button", { name: "工坊" })).toBeTruthy();
-    const zhSide = within(screen.getByRole("complementary", { name: "需求和投递" }));
-    expect(zhSide.getByRole("tab", { name: "需求" })).toBeTruthy();
-    expect(zhSide.getByRole("tab", { name: "投递" })).toBeTruthy();
+    const zhSide = within(screen.getByRole("complementary", { name: "我的需求", hidden: true }));
+    expect(zhSide.getByRole("button", { name: "投递需求", hidden: true })).toBeTruthy();
     expect(screen.getByText("工坊静悄悄 · 投递第一个需求吧")).toBeTruthy();
   });
 });

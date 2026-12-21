@@ -4,23 +4,19 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ProfileMenu } from "./ProfileMenu";
 import { useLanguage } from "./LanguageProvider";
-import { useCreatorAwake } from "./useCreatorAwake";
 
 interface AppHeaderProps {
   /** The view tabs (看板 / 工坊), after the gate. */
   nav?: ReactNode;
-  /** More chips before the language switch (the sender's name). */
-  chips?: ReactNode;
 }
 
 /**
- * The thin dark top bar: logo, view tabs, the Product Creator's status, chips, the language switch and the profile
- * button at the far right. On phones it stays one row: the status, chips and language fold into a "⋯" menu (the same
- * elements, shown as a drop-down); the profile button stays.
+ * The thin dark top bar: logo, view tabs, the language switch and the profile button at the far right. Nothing else:
+ * 好大壮's state lives in the world and the dashboard, a guest's name in the sign-in flow. On phones the language
+ * folds into a "⋯" menu; the profile button stays.
  */
-export function AppHeader({ nav, chips }: Readonly<AppHeaderProps>) {
+export function AppHeader({ nav }: Readonly<AppHeaderProps>) {
   const { t } = useLanguage();
-  const awake = useCreatorAwake();
   const menuId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -57,10 +53,6 @@ export function AppHeader({ nav, chips }: Readonly<AppHeaderProps>) {
         <span aria-hidden="true">⋯</span>
       </button>
       <div id={menuId} className={`topbar-right${menuOpen ? " is-open" : ""}`}>
-        <p className={`chip creator-status${awake ? " is-awake" : ""}`}>
-          {t(awake ? "creatorStatusAwake" : "creatorStatusAsleep")}
-        </p>
-        {chips}
         <LanguageSwitch />
       </div>
       <ProfileMenu />

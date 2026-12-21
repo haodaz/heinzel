@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { bannerLine, myRequests, viewHref, type SideTab, type View } from "@/lib/dashboard";
 import { deskHref, navigateTo } from "@/lib/navigate";
-import { fill } from "@/lib/office/bubbles";
 import type { IntakeRequest } from "@/lib/types";
 import { webglAvailable } from "@/lib/world3d/support";
 import { AppHeader } from "./AppHeader";
 import { EmptyState } from "./EmptyState";
-import { NamePrompt } from "./NamePrompt";
 import { OfficeScene } from "./OfficeScene";
 import { ReceiptDialog } from "./ReceiptDialog";
 import { RequestList } from "./RequestList";
@@ -16,12 +14,13 @@ import { SignOutButton } from "./SignOutButton";
 import { useLanguage } from "./LanguageProvider";
 import { useRequests } from "./useRequests";
 import { useSenderName } from "./useSenderName";
-import { saveDisplayName, useAccount } from "./useAccount";
+import { useAccount } from "./useAccount";
+import { RequestCard } from "./requests/RequestCard";
 import { Dashboard } from "./shell/Dashboard";
 import { SidePanel } from "./shell/SidePanel";
 import { ViewTabs } from "./shell/ViewTabs";
+import { CtaButton } from "./ui/kit";
 import { WorkshopWorld } from "./world/WorkshopWorld";
-import { WorldPanel } from "./world/WorldPanel";
 import { useVisitorLook } from "./world/useVisitorLook";
 
 const NO_REQUESTS: readonly IntakeRequest[] = [];
@@ -44,21 +43,43 @@ function subscribeNever(): () => void {
   return () => undefined;
 }
 
-/** The one way in for anything new: the reception elf at the desk (a card in the panel and the flat page). */
-function DeskCard({ onOpen }: Readonly<{ onOpen: () => void }>) {
+interface SideRequestsProps {
+  mine: readonly IntakeRequest[];
+  name: string | null;
+  onOpenDesk: () => void;
+  onViewReceipt: (request: IntakeRequest) => void;
+  onReplied: () => void;
+}
+
+/** The side panel's content: one big "投递需求" button to the desk, then the visitor's own requests as list cards. */
+export function SideRequests({ mine, name, onOpenDesk, onViewReceipt, onReplied }: Readonly<SideRequestsProps>) {
   const { t } = useLanguage();
   return (
-    <section className="card desk-card" aria-label={t("deskTitle")}>
-      <EmptyState
-        art="triage"
-        line={t("sideDeskLine")}
-        action={
-          <button type="button" className="button button-cta" onClick={onOpen}>
-            {t("sideDeskButton")}
-          </button>
-        }
-      />
-    </section>
+    <div className="side-requests">
+      <CtaButton wide onClick={onOpenDesk}>
+        {t("sideBringRequest")}
+      </CtaButton>
+      <p className="hint side-requests-line">{t("sideDeskLine")}</p>
+      {name === null && <EmptyState art="visitor_1" line={t("dashMineNoName")} compact />}
+      {name !== null && mine.length === 0 && <EmptyState art="triage" line={t("sideMineEmpty")} compact />}
+      {mine.length > 0 && (
+        <ul className="mp-list">
+          {mine.map((request) => (
+            <li key={request.id}>
+              <RequestCard request={request} author={name} compact onReceipt={onViewReceipt} onReplied={onReplied} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="side-requests-links">
+        <a className="button button-small" href="/mine">
+          {t("deskSeeMine")}
+        </a>
+        <a className="button button-small" href="/board">
+          {t("boardOpen")}
+        </a>
+      </div>
+    </div>
   );
 }
 
@@ -90,44 +111,33 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
       window.history.replaceState(window.history.state, "", viewHref(window.location.href, next));
     }
   }, []);
-  const [sideTab, setSideTab] = useState<SideTab>("requests");
   const [collapsed, setCollapsed] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [editingName, setEditingName] = useState(false);
   const [receipt, setReceipt] = useState<IntakeRequest | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
   const closeReceipt = useCallback(() => setReceipt(null), []);
-  const closeName = useCallback(() => setEditingName(false), []);
-  /** Opens the docked panel (the bottom sheet on phones) on a tab, in the world view. */
+  const openDesk = useCallback((topic?: "message") => navigateTo(deskHref(source, topic ?? null)), [source]);
+  /** Opens the docked panel (the bottom sheet on phones) in the world view; "send" goes straight to the desk. */
   const openSide = useCallback(
     (tab: SideTab) => {
+      if (tab === "send") {
+        openDesk();
+        return;
+      }
       setView("world");
-      setSideTab(tab);
       setCollapsed(false);
       setSheetOpen(true);
     },
-    [setView],
+    [setView, openDesk],
   );
-  const openDesk = useCallback((topic?: "message") => navigateTo(deskHref(source, topic ?? null)), [source]);
   const openMine = useCallback(() => navigateTo("/mine"), []);
-  /** After the name dialog: a signed-in account also saves the name it is called by. */
-  const finishName = useCallback(
-    (saved: string | null) => {
-      setEditingName(false);
-      if (saved !== null && account.user) {
-        void saveDisplayName(saved).then((ok) => {
-          if (ok) void account.refresh();
-        });
-      }
-    },
-    [account],
-  );
   const showWorld = useCallback(() => setView("world"), [setView]);
   const showDashboard = useCallback(() => setView("dashboard"), [setView]);
   const fail = useCallback(() => setFailed(true), []);
 
   const sceneRequests = state.status === "ready" ? state.requests : NO_REQUESTS;
+  const mine = myRequests(sceneRequests, name, userId);
   const mode: Support = failed ? "flat" : detected;
   const dashboard = view === "dashboard";
 
@@ -140,7 +150,7 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
     return () => element.removeEventListener("click", showWorld);
   }, [dashboard, showWorld]);
 
-  // What fills the world area: the walkable workshop; without WebGL the flat scene with the desk card and the list.
+  // What fills the world area: the walkable workshop; without WebGL the flat scene with the desk button and the list.
   let stage: ReactNode = null;
   if (mode === "flat") {
     stage = dashboard ? (
@@ -148,7 +158,9 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
     ) : (
       <div className="flat-page stack">
         <OfficeScene requests={sceneRequests} onOpenCard={setReceipt} />
-        <DeskCard onOpen={() => openDesk()} />
+        <CtaButton wide onClick={() => openDesk()}>
+          {t("sideBringRequest")}
+        </CtaButton>
         <RequestList state={state} refreshing={refreshing} onRefresh={reload} onViewReceipt={setReceipt} />
         <div className="sign-out">
           <SignOutButton />
@@ -163,9 +175,9 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
         lookColors={colors ?? account.user?.lookColors ?? null}
         name={name}
         userId={userId}
-        paused={receipt !== null || editingName}
+        paused={receipt !== null}
         preview={dashboard}
-        banner={bannerLine(sceneRequests, t, myRequests(sceneRequests, name, userId))}
+        banner={bannerLine(sceneRequests, t, mine)}
         onViewReceipt={setReceipt}
         onOpenSide={openSide}
         onOpenDesk={openDesk}
@@ -177,24 +189,10 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
     );
   }
 
-  // the name chip is for visitors without an account; an account's name lives in the profile menu
-  const nameChip =
-    name === null || account.user ? null : (
-      <button
-        type="button"
-        className="chip chip-button name-chip"
-        aria-label={fill(t("nameChipLabel"), { name })}
-        onClick={() => setEditingName(true)}
-      >
-        <span aria-hidden="true">✎ </span>
-        {name}
-      </button>
-    );
-
   const shellClasses = ["shell", `shell-${view}`, mode === "flat" ? "is-flat" : "", collapsed ? "side-collapsed" : ""];
   return (
     <div className="app">
-      <AppHeader nav={<ViewTabs view={view} onView={setView} />} chips={nameChip} />
+      <AppHeader nav={<ViewTabs view={view} onView={setView} />} />
       <main className={shellClasses.filter(Boolean).join(" ")}>
         <h2 className="visually-hidden">{t("inboxTitle")}</h2>
         <div className="shell-stage" ref={stageRef}>
@@ -213,31 +211,15 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
         {mode === "webgl" && (
           <SidePanel
             hidden={dashboard}
-            tab={sideTab}
-            onTab={setSideTab}
             collapsed={collapsed}
             onCollapsedChange={setCollapsed}
             sheetOpen={sheetOpen}
             onSheetOpenChange={setSheetOpen}
-            panels={{
-              requests: (
-                <>
-                  <RequestList state={state} refreshing={refreshing} onRefresh={reload} onViewReceipt={setReceipt} />
-                  <div className="sign-out">
-                    <SignOutButton />
-                  </div>
-                </>
-              ),
-              send: <DeskCard onOpen={() => openDesk()} />,
-            }}
-          />
+          >
+            <SideRequests mine={mine} name={name} onOpenDesk={() => openDesk()} onViewReceipt={setReceipt} onReplied={reload} />
+          </SidePanel>
         )}
       </main>
-      {editingName && (
-        <WorldPanel title={t("nameTitle")} onClose={closeName}>
-          <NamePrompt startEditing initialName={name} onDone={finishName} />
-        </WorldPanel>
-      )}
       {receipt && <ReceiptDialog key={receipt.id} request={receipt} onClose={closeReceipt} />}
     </div>
   );
