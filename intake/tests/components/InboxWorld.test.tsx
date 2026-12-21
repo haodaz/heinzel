@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InboxView } from "@/components/InboxView";
 import { LanguageProvider } from "@/components/LanguageProvider";
@@ -23,6 +23,9 @@ vi.mock("@/lib/world3d/engine", () => ({
     setStick() {}
     zoomBy() {}
     recentre() {}
+    setEditMode() {}
+    setEditSelection() {}
+    setRoomLayout() {}
     talk() {}
     dispose() {}
   },
@@ -147,6 +150,32 @@ describe("InboxView: world view and the docked panel", () => {
     expect(screen.getByRole("group", { name: "Pick your look" })).toBeTruthy();
     fireEvent.click(side().getByRole("tab", { name: "Send" }));
     expect(side().getByLabelText("What should the night crew do?")).toBeTruthy();
+  });
+});
+
+describe("InboxView: place mode", () => {
+  it("shows the place panel only with ?edit=1, and gives the layout JSON when the clipboard is refused", async () => {
+    await renderInbox();
+    expect(screen.queryByRole("complementary", { name: "Place mode" })).toBeNull();
+    cleanup();
+
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+    });
+    render(
+      <LanguageProvider>
+        <InboxView editMode />
+      </LanguageProvider>,
+    );
+    await act(async () => undefined);
+    const panel = within(screen.getByRole("complementary", { name: "Place mode" }));
+    expect(panel.getByRole("option", { name: "Reception desk" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(panel.getByRole("button", { name: "Copy layout JSON" }));
+    });
+    const json = panel.getByRole("textbox", { name: "Copy layout JSON" }) as HTMLTextAreaElement;
+    expect(JSON.parse(json.value).items.length).toBeGreaterThan(60);
   });
 });
 

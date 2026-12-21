@@ -12,6 +12,7 @@ import { useLanguage } from "../LanguageProvider";
 import { useCreatorAwake } from "../useCreatorAwake";
 import { DialogueBox } from "./DialogueBox";
 import { Joystick } from "./Joystick";
+import { PlacePanel } from "./PlacePanel";
 
 interface WorkshopWorldProps {
   requests: readonly IntakeRequest[];
@@ -30,6 +31,8 @@ interface WorkshopWorldProps {
   onChangeLook: () => void;
   /** The engine could not start or WebGL stopped: the page falls back to the flat scene. */
   onFailure: () => void;
+  /** The owner's place mode for furniture (?edit=1). */
+  editMode?: boolean;
 }
 
 /**
@@ -48,6 +51,7 @@ export function WorkshopWorld({
   onEnter,
   onChangeLook,
   onFailure,
+  editMode = false,
 }: Readonly<WorkshopWorldProps>) {
   const { t } = useLanguage();
   const awake = useCreatorAwake();
@@ -219,6 +223,7 @@ export function WorkshopWorld({
           {ready && talking === null && <Joystick onMove={move} />}
         </>
       )}
+      {hud && editMode && <PlacePanel engine={engine} ready={ready} />}
       {preview && (
         <div className="world-preview-bar">
           <p className="caps">{t("dashPreviewTitle")}</p>

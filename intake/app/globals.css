@@ -985,6 +985,56 @@ a {
   max-width: 620px;
 }
 
+/* the owner's place mode (?edit=1) */
+.place-panel {
+  position: absolute;
+  top: 56px;
+  left: 12px;
+  z-index: 4;
+  display: grid;
+  gap: 8px;
+  width: min(300px, calc(100% - 24px));
+  padding: 12px;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  background: rgb(26 20 13 / 94%);
+  box-shadow: var(--shadow);
+  font-size: 0.875rem;
+}
+
+.place-panel .caps {
+  margin: 0;
+  color: var(--gold);
+}
+
+.place-field {
+  display: grid;
+  gap: 4px;
+}
+
+.place-panel select {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--copper-soft);
+  border-radius: var(--radius-small);
+  background: #17120c;
+  color: var(--ink);
+}
+
+.place-selected,
+.place-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.place-json {
+  min-height: 120px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.75rem;
+}
+
 /* zone names over the hanging signboards, following their point in the room */
 .zone-labels {
   position: absolute;

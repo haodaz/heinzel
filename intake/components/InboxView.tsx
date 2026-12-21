@@ -153,6 +153,7 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
         onEnter={showWorld}
         onChangeLook={changeLook}
         onFailure={fail}
+        editMode={editMode}
       />
     );
   }

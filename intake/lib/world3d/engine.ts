@@ -60,6 +60,13 @@ export interface WorkshopEvents {
   onFailure: () => void;
 }
 
+/** A pointer on the floor, for the place mode (world units). */
+export interface FloorPointer {
+  type: "down" | "move" | "up";
+  x: number;
+  z: number;
+}
+
 export interface WorkshopOptions {
   mobile: boolean;
   reducedMotion: boolean;
@@ -189,6 +196,9 @@ export class Workshop {
   private readonly signs: THREE.Sprite[] = [];
   private readonly labels: { element: HTMLElement; at: THREE.Vector3 }[] = [];
   private labelLayer: HTMLElement | null = null;
+  private editHandler: ((pointer: FloorPointer) => void) | null = null;
+  private editDown = false;
+  private selectionOutline: THREE.Line | null = null;
   /** Each room's furniture meshes, so the place mode can rebuild one room. */
   private readonly furniture = new Map<string, VoxelHandle[]>();
   private sky: THREE.Texture | null = null;
@@ -1007,7 +1017,61 @@ export class Workshop {
     this.zoomBy(Math.exp(Math.max(-1, Math.min(1, event.deltaY / 300))));
   };
 
+  /** The place mode: floor pointers go to `handler` instead of walking (null ends it). */
+  setEditMode(handler: ((pointer: FloorPointer) => void) | null): void {
+    this.editHandler = handler;
+    this.editDown = false;
+    if (handler) {
+      this.visitorPath = [];
+      this.pending = null;
+    }
+    if (!handler) this.setEditSelection(null);
+  }
+
+  /** Outlines the selected piece's footprint on the floor (null clears it). */
+  setEditSelection(box: { x0: number; z0: number; x1: number; z1: number } | null): void {
+    if (this.selectionOutline) {
+      this.root.remove(this.selectionOutline);
+      this.selectionOutline.geometry.dispose();
+      (this.selectionOutline.material as THREE.Material).dispose();
+      this.selectionOutline = null;
+    }
+    if (!box) return;
+    const y = FLOOR + 0.03;
+    const points = [
+      [box.x0, box.z0],
+      [box.x1, box.z0],
+      [box.x1, box.z1],
+      [box.x0, box.z1],
+      [box.x0, box.z0],
+    ].map(([x, z]) => new THREE.Vector3(x, y, z));
+    this.selectionOutline = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(points),
+      new THREE.LineBasicMaterial({ color: 0xe2b04a, depthTest: false }),
+    );
+    this.selectionOutline.renderOrder = 8;
+    this.root.add(this.selectionOutline);
+  }
+
+  /** Where a pointer meets the floor, or null. */
+  private floorPoint(event: PointerEvent): { x: number; z: number } | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const pointer = new THREE.Vector2(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.ray.setFromCamera(pointer, this.camera);
+    const point = new THREE.Vector3();
+    const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR);
+    return this.ray.ray.intersectPlane(floor, point) ? { x: point.x, z: point.z } : null;
+  }
+
   private readonly onPointerMove = (event: PointerEvent) => {
+    if (this.editHandler && this.editDown) {
+      const at = this.floorPoint(event);
+      if (at) this.editHandler({ type: "move", ...at });
+      return;
+    }
     if (!this.touches.has(event.pointerId)) return;
     this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (this.touches.size === 2) {
@@ -1019,6 +1083,11 @@ export class Workshop {
   };
 
   private readonly onPointerUp = (event: PointerEvent) => {
+    if (this.editHandler && this.editDown) {
+      this.editDown = false;
+      const at = this.floorPoint(event) ?? { x: 0, z: 0 };
+      this.editHandler({ type: "up", ...at });
+    }
     this.touches.delete(event.pointerId);
     if (this.touches.size < 2) this.pinch = null;
   };
@@ -1032,6 +1101,15 @@ export class Workshop {
         this.pending = null;
         return;
       }
+    }
+    if (this.editHandler && !this.preview) {
+      const at = this.floorPoint(event);
+      if (at) {
+        this.editDown = true;
+        this.renderer.domElement.setPointerCapture?.(event.pointerId);
+        this.editHandler({ type: "down", ...at });
+      }
+      return;
     }
     if (this.paused || this.preview) return;
     this.el.focus({ preventScroll: true });
@@ -1258,6 +1336,7 @@ export class Workshop {
     clearSheetCache();
     for (const sign of this.signs) disposeSprite(sign);
     this.labelLayer?.remove();
+    this.setEditSelection(null);
     this.sky?.dispose();
     if (this.ground) {
       this.ground.geometry.dispose();

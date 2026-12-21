@@ -29,7 +29,7 @@ export interface ParsedLayout {
 export const LAYOUT_STEP = 0.05;
 
 export function snap(value: number, step = LAYOUT_STEP): number {
-  return Math.round(value / step) * step;
+  return Number((Math.round(value / step) * step).toFixed(6));
 }
 
 function round(value: number): number {
