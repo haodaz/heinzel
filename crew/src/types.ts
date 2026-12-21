@@ -82,11 +82,13 @@ export interface ForYou {
 
 /** Which model wrote a part of the report, and why a fallback was used. */
 export interface ModelUse {
-  /** "Claude claude-sonnet-5-5", "Meta muse-ember-1.0", "fake model" or "rules". */
+  /** "Claude claude-sonnet-5-5", "Meta muse-ember-1.0", "Qwen qwen-plus", "fake model" or "rules". */
   model: string;
-  /** Set when the planned model was not used (Claude failed or is off): said in the log and the report. */
+  /** Set when the planned model was not used (an earlier hop failed, answered unusably or is off): said in the log and the report. */
   note: string | null;
   claudeCostUsd: number;
+  /** The Qwen (DashScope) part of the call's cost (absent in rows written before Qwen was added). */
+  qwenCostUsd?: number;
 }
 
 export interface Brief {

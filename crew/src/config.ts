@@ -1,4 +1,5 @@
-// Settings: crew/.env.local (META_API_KEY and CREW_*), the intake's env file (Supabase, ANTHROPIC_API_KEY), then process.env.
+// Settings: crew/.env.local (META_API_KEY and CREW_*), the intake's env file (Supabase, ANTHROPIC_API_KEY, DASHSCOPE_*),
+// then process.env.
 // Secrets are kept in memory only and never logged.
 
 import { existsSync, readFileSync } from "node:fs";
@@ -43,9 +44,17 @@ export interface Config {
   claudePriceOutputPerM: number;
   /** Timeout of one Claude API request (the SDK retries twice on top). */
   claudeTimeoutMs: number;
+  /** Alibaba Qwen through DashScope's OpenAI-compatible endpoint: the last fallback of every model call. */
+  qwenApiKey: string | null;
+  qwenBaseUrl: string;
+  qwenModel: string;
+  /** USD per million tokens for Qwen in the spend budget (assumed defaults: check the DashScope console). */
+  qwenPriceInputPerM: number;
+  qwenPriceOutputPerM: number;
   /** True while the prices are the built-in assumptions (the env does not set them): the report says so. */
   metaPricesAssumed: boolean;
   claudePricesAssumed: boolean;
+  qwenPricesAssumed: boolean;
   budgetUsd: number;
   hours: number;
   pollMinutes: number;
@@ -82,6 +91,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const intakeEnvPath = pick("CREW_INTAKE_ENV") ?? "/Users/aisandbox/Documents/heinzel/intake/.env.local";
   const intakeEnv = readEnvFile(intakeEnvPath);
   const supa = (key: string) => env[key] ?? intakeEnv[key] ?? null;
+  // Keys for the model APIs: process env, crew/.env.local, then the intake env file (an explicit empty value wins).
+  const shared = (key: string) => pick(key) ?? intakeEnv[key];
   return {
     metaApiKey: pick("META_API_KEY") || null,
     metaBaseUrl: pick("META_BASE_URL") || "https://api.meta.ai/v1",
@@ -96,8 +107,16 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     claudePriceInputPerM: num(pick("CREW_CLAUDE_PRICE_INPUT_PER_M"), 3),
     claudePriceOutputPerM: num(pick("CREW_CLAUDE_PRICE_OUTPUT_PER_M"), 15),
     claudeTimeoutMs: num(pick("CREW_CLAUDE_TIMEOUT_SEC"), 120) * 1000,
+    // An explicit empty DASHSCOPE_API_KEY switches Qwen off.
+    qwenApiKey: shared("DASHSCOPE_API_KEY") || null,
+    qwenBaseUrl: shared("DASHSCOPE_BASE_URL") || "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    qwenModel: shared("QWEN_MODEL") || "qwen-plus",
+    // ASSUMED prices (qwen-plus list prices on Alibaba Cloud Model Studio): set the real ones from the console.
+    qwenPriceInputPerM: num(pick("CREW_QWEN_PRICE_INPUT_PER_M"), 0.4),
+    qwenPriceOutputPerM: num(pick("CREW_QWEN_PRICE_OUTPUT_PER_M"), 1.2),
     metaPricesAssumed: !pick("META_PRICE_INPUT_PER_M") || !pick("META_PRICE_OUTPUT_PER_M"),
     claudePricesAssumed: !pick("CREW_CLAUDE_PRICE_INPUT_PER_M") || !pick("CREW_CLAUDE_PRICE_OUTPUT_PER_M"),
+    qwenPricesAssumed: !pick("CREW_QWEN_PRICE_INPUT_PER_M") || !pick("CREW_QWEN_PRICE_OUTPUT_PER_M"),
     budgetUsd: num(pick("CREW_BUDGET_USD"), 3),
     hours: num(pick("CREW_HOURS"), 6),
     pollMinutes: num(pick("CREW_POLL_MINUTES"), 5),

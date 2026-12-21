@@ -78,10 +78,12 @@ export interface MorningReport {
     failed: number;
     waiting: number;
     untouched: number;
-    /** Everything the night's model calls cost (Meta and Claude), inside the budget. */
+    /** Everything the night's model calls cost (Meta, Claude and Qwen), inside the budget. */
     costUsd: number;
     /** The Claude API part of costUsd (analyst and reporter). */
     claudeCostUsd?: number;
+    /** The Qwen (DashScope) part of costUsd: every call that fell through to the last hop. */
+    qwenCostUsd?: number;
     /** The prices behind the cost are the built-in assumptions (not set from the consoles). */
     pricesAssumed?: boolean;
     budgetUsd: number;
@@ -301,6 +303,7 @@ export function buildReport(input: {
   /** When the previous morning report was written (what counts as new), null on the first night. */
   since?: string | null;
   claudeCostUsd?: number;
+  qwenCostUsd?: number;
   pricesAssumed?: boolean;
   models?: { analyst: ModelUse; reporter: ModelUse };
   forYou?: ForYou[];
@@ -319,6 +322,7 @@ export function buildReport(input: {
     untouched: requests.filter((r) => r.status === "new" && !touched.has(r.id)).length + count("in_progress") + count("untouched"),
     costUsd: Number(input.costUsd.toFixed(4)),
     claudeCostUsd: Number((input.claudeCostUsd ?? 0).toFixed(4)),
+    qwenCostUsd: Number((input.qwenCostUsd ?? 0).toFixed(4)),
     pricesAssumed: input.pricesAssumed ?? false,
     budgetUsd: run.budgetUsd,
     budgetStopped: input.budgetStopped,
@@ -465,8 +469,9 @@ export function reportMarkdown(r: MorningReport): string {
   L.push(`- 💬 等提问人回复 / Waiting for the requester: **${s.waiting}**`);
   L.push(`- ⏳ 未处理 / Not reached: **${s.untouched}**`);
   const claude = s.claudeCostUsd ?? 0;
+  const qwen = s.qwenCostUsd ?? 0;
   L.push(
-    `- 💰 花费 / Cost of the night: **$${s.costUsd.toFixed(4)}** of $${s.budgetUsd.toFixed(2)} (Meta $${Math.max(0, s.costUsd - claude).toFixed(4)} · Claude API $${claude.toFixed(4)})` +
+    `- 💰 花费 / Cost of the night: **$${s.costUsd.toFixed(4)}** of $${s.budgetUsd.toFixed(2)} (Meta $${Math.max(0, s.costUsd - claude - qwen).toFixed(4)} · Claude API $${claude.toFixed(4)} · Qwen $${qwen.toFixed(4)})` +
       `${s.pricesAssumed ? " — 按假设单价估算，请对照控制台 / at assumed prices, check the consoles" : ""}` +
       `${s.budgetStopped ? " — 预算用完，提前停止 / budget reached, model work stopped" : ""}; Claude Code: subscription (reported $${s.fixerCostUsd.toFixed(2)} equivalent)`,
   );

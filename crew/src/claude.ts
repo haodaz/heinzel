@@ -80,11 +80,13 @@ export function estimateClaudeInputTokens(request: ModelRequest): number {
   return Math.ceil(bytes / 2) + 200;
 }
 
-/** Removes anything that looks like an Anthropic key from an error text, and shortens it. */
+/** Removes anything that looks like an API key (Anthropic, DashScope `sk-…`, a bearer token) from an error text, and shortens it. */
 export function scrubError(error: unknown): string {
   const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
   return raw
     .replace(/sk-ant-[A-Za-z0-9_-]+/g, "sk-ant-…")
+    .replace(/\bsk-[A-Za-z0-9_-]{8,}/g, "sk-…")
+    .replace(/Bearer [^\s"',]+/gi, "Bearer …")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 240);

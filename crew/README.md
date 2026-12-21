@@ -20,6 +20,12 @@ and why. The analyst's needs are checked against the data: unknown request numbe
 counted once, and counts, senders and quotes come from the requests themselves. A failed Claude call keeps its
 reserved maximum in the budget (the ledger cannot know whether it was billed), so the budget is never overspent.
 
+Alibaba Qwen (DashScope's OpenAI-compatible endpoint, `qwen-plus` by default) is the last fallback of every model
+call: analyst and reporter run Claude → Meta → Qwen, triage, dispatcher and checker run Meta → Qwen. A hop whose call
+fails or whose answer is unusable hands the same task to the next one; each step's log line says which provider
+answered (`by Qwen qwen-plus (fallback: Meta muse-ember-1.0 failed: …)`), and the report shows the Qwen cost apart.
+Without `DASHSCOPE_API_KEY` the chains end at Meta, as before.
+
 SonarQube: branch and PR analysis is not on the free plan, so the checker records the branch's gate when it exists
 and otherwise main's gate. **Sonar on main after merge is the final gate**, and the log says so.
 
@@ -96,6 +102,9 @@ Claude: `ANTHROPIC_API_KEY` (from `CREW_INTAKE_ENV` or `crew/.env.local`), `CREW
 (default `claude-sonnet-5-5`), `CREW_CLAUDE_PRICE_INPUT_PER_M` / `CREW_CLAUDE_PRICE_OUTPUT_PER_M` (assumed defaults 3 / 15:
 check the Anthropic console; until both prices are set, the report says its cost is at assumed prices),
 `CREW_CLAUDE_TIMEOUT_SEC`. Dry runs and `--fake-model` never call Claude.
+Qwen: `DASHSCOPE_API_KEY` and `DASHSCOPE_BASE_URL` (default `https://dashscope.aliyuncs.com/compatible-mode/v1`), from
+`CREW_INTAKE_ENV` or `crew/.env.local`; `QWEN_MODEL` (default `qwen-plus`); `CREW_QWEN_PRICE_INPUT_PER_M` /
+`CREW_QWEN_PRICE_OUTPUT_PER_M` (assumed defaults 0.4 / 1.2: check the DashScope console). Dry runs never call Qwen.
 Supabase: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are read (not copied) from `CREW_INTAKE_ENV`
 (default `/Users/aisandbox/Documents/heinzel/intake/.env.local`). Secrets are never logged.
 

@@ -1,14 +1,17 @@
 // The crew as Omega agents in one app. Work moves between them with Omega's omega_handoff tool:
 //   triage -> dispatcher -> fixer -> checker -> (fixer again | done)
-// analyst and reporter close the night, on Claude (Claude API, inside the spend budget); when a Claude call fails or
-// its answer is unusable they run again on Meta ("analyst-meta", "reporter-meta") and say so. The fixer is Claude
+// analyst and reporter close the night, on Claude (Claude API, inside the spend budget). Every model call runs down a
+// chain of hops, the same agent on the next model when a call fails or its answer is unusable, and says so:
+//   analyst, reporter:           Claude -> Meta ("<role>-meta") -> Qwen ("<role>-qwen")
+//   triage, dispatcher, checker: Meta -> Qwen ("<role>-qwen")
+// Qwen (DashScope) is the last hop of each chain when DASHSCOPE_API_KEY is set. The fixer is Claude
 // Code, plugged in as its own Omega model provider, so it is a crew member like the others (and outside the spend
 // budget: it runs on the owner's subscription).
 // Every agent answers in JSON; an unusable answer falls back to the deterministic rules and says so.
 
 import { agent, createOmega, type ModelProvider, type ModelRequest } from "@future-agi/omega-core";
 import { scrubError } from "./claude.ts";
-import type { ClaudeRole, CrewModel } from "./model.ts";
+import type { CrewModel } from "./model.ts";
 import { dataOf } from "./model.ts";
 import { classifyText, isCopyFix } from "./fakeBrain.ts";
 import { KINDS, type Brief, type CheckOutcome, type FixOutcome, type ForYou, type Kind, type ModelUse, type TriageResult } from "./types.ts";
@@ -92,6 +95,11 @@ export function extractJson(content: unknown): Record<string, unknown> | null {
   }
 }
 
+/** Keeps what a failed call cost on the error, for the step's accounting (primitives thrown cannot carry it). */
+function withCost(error: unknown, costUsd: number): void {
+  if (error !== null && typeof error === "object") (error as { costUsd?: number }).costUsd = costUsd;
+}
+
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === "string").map((x) => x.slice(0, 500)) : []);
 
 export interface FixRunner {
@@ -119,6 +127,17 @@ export interface AgentCall<T> {
   costUsd: number;
   handoff: { toAgentId: string; reason: string } | null;
   fallback: boolean;
+  /** Which model answered and why an earlier hop did not (absent for the fixer, which is not a model call). */
+  use?: ModelUse;
+}
+
+export type ModelRole = "triage" | "dispatcher" | "checker" | "analyst" | "reporter";
+
+/** One hop of a role's fallback chain: the Omega agent to run, the model's human name, and whose cost it is. */
+export interface Hop {
+  agentId: string;
+  label: string;
+  kind: "claude" | "meta" | "qwen";
 }
 
 /** A call of the analyst or reporter: which model answered, and why if not the planned one. */
@@ -138,17 +157,33 @@ export class Crew {
   constructor(model: CrewModel, fixRunner: FixRunner) {
     this.model = model;
     const id = model.provider.id;
-    const claude = [model.claude.analyst.provider, model.claude.reporter.provider].filter((p): p is ModelProvider => p !== null);
-    const writer = (role: ClaudeRole) => role.provider?.id ?? id;
+    const extra = [
+      model.claude.analyst.provider,
+      model.claude.reporter.provider,
+      model.qwen.provider,
+      model.qwen.writers.analyst,
+      model.qwen.writers.reporter,
+    ].filter((p): p is ModelProvider => p !== null);
+    const qwen = model.qwen;
+    const qwenAgents = qwen.provider
+      ? [
+          agent({ id: "triage-qwen", name: "Triage (Qwen fallback)", instructions: INSTRUCTIONS.triage, model: qwen.provider.id, handoffs: ["dispatcher"] }),
+          agent({ id: "dispatcher-qwen", name: "Dispatcher (Qwen fallback)", instructions: INSTRUCTIONS.dispatcher, model: qwen.provider.id, handoffs: ["fixer"] }),
+          agent({ id: "checker-qwen", name: "Checker (Qwen fallback)", instructions: INSTRUCTIONS.checker, model: qwen.provider.id, handoffs: ["fixer"] }),
+          agent({ id: "analyst-qwen", name: "Analyst (Qwen fallback)", instructions: INSTRUCTIONS.analyst, model: qwen.writers.analyst?.id ?? qwen.provider.id }),
+          agent({ id: "reporter-qwen", name: "Reporter (Qwen fallback)", instructions: INSTRUCTIONS.reporter, model: qwen.writers.reporter?.id ?? qwen.provider.id }),
+        ]
+      : [];
     this.app = createOmega({
-      providers: [model.provider, claudeCodeProvider(fixRunner), ...claude.filter((p, i) => claude.findIndex((q) => q.id === p.id) === i)],
+      providers: [model.provider, claudeCodeProvider(fixRunner), ...extra.filter((p, i) => extra.findIndex((q) => q.id === p.id) === i)],
       agents: [
+        ...qwenAgents,
         agent({ id: "triage", name: "Triage", instructions: INSTRUCTIONS.triage, model: id, handoffs: ["dispatcher"] }),
         agent({ id: "dispatcher", name: "Dispatcher", instructions: INSTRUCTIONS.dispatcher, model: id, handoffs: ["fixer"] }),
         agent({ id: "fixer", name: "Fixer (Claude Code)", instructions: INSTRUCTIONS.fixer, model: "claude-code", handoffs: ["checker"] }),
         agent({ id: "checker", name: "Checker", instructions: INSTRUCTIONS.checker, model: id, handoffs: ["fixer"] }),
-        agent({ id: "analyst", name: "Analyst", instructions: INSTRUCTIONS.analyst, model: writer(model.claude.analyst) }),
-        agent({ id: "reporter", name: "Reporter", instructions: INSTRUCTIONS.reporter, model: writer(model.claude.reporter) }),
+        agent({ id: "analyst", name: "Analyst", instructions: INSTRUCTIONS.analyst, model: model.claude.analyst.provider?.id ?? id }),
+        agent({ id: "reporter", name: "Reporter", instructions: INSTRUCTIONS.reporter, model: model.claude.reporter.provider?.id ?? id }),
         agent({ id: "analyst-meta", name: "Analyst (Meta fallback)", instructions: INSTRUCTIONS.analyst, model: id }),
         agent({ id: "reporter-meta", name: "Reporter (Meta fallback)", instructions: INSTRUCTIONS.reporter, model: id }),
       ],
@@ -163,14 +198,75 @@ export class Crew {
       const handoff = result.handoff ? { toAgentId: result.handoff.toAgentId, reason: result.handoff.reason ?? "" } : null;
       return { json: extractJson(result.content), costUsd: this.model.spentUsd() - before, handoff };
     } catch (error) {
-      (error as { costUsd?: number }).costUsd = this.model.spentUsd() - before;
+      withCost(error, this.model.spentUsd() - before);
       throw error;
     }
   }
 
+  /** The fallback chain of a role, in order: only the hops whose model is on. */
+  hops(role: ModelRole): Hop[] {
+    const meta: Hop = { agentId: role, label: this.model.metaLabel, kind: "meta" };
+    const qwen: Hop | null = this.model.qwen.provider ? { agentId: `${role}-qwen`, label: this.model.qwen.label, kind: "qwen" } : null;
+    if (role === "analyst" || role === "reporter") {
+      const claude = this.model.claude[role];
+      return [
+        ...(claude.provider ? [{ agentId: role, label: `Claude ${claude.model}`, kind: "claude" as const }] : []),
+        { ...meta, agentId: `${role}-meta` },
+        ...(qwen ? [qwen] : []),
+      ];
+    }
+    return [meta, ...(qwen ? [qwen] : [])];
+  }
+
+  /**
+   * One model call down the role's chain: a hop whose call fails (API error, timeout, budget refusal) or whose answer is
+   * unusable hands the same task to the next hop, and `use.note` says why. The last hop's answer is returned even if
+   * unusable (the caller's rules fill in), and its error propagates (a budget refusal stops model work for the night).
+   */
+  private async chain(
+    role: ModelRole,
+    task: string,
+    data: unknown,
+    usable: (json: Record<string, unknown> | null) => boolean,
+  ): Promise<{ json: Record<string, unknown> | null; costUsd: number; handoff: AgentCall<unknown>["handoff"]; use: ModelUse }> {
+    const hops = this.hops(role);
+    const notes: string[] = [];
+    if (role === "analyst" || role === "reporter") {
+      const off = this.model.claude[role].off;
+      if (off) notes.push(`Claude is off: ${off}`);
+    }
+    const cost = { total: 0, claude: 0, qwen: 0 };
+    const add = (hop: Hop, usd: number) => {
+      cost.total += usd;
+      if (hop.kind === "claude") cost.claude += usd;
+      if (hop.kind === "qwen") cost.qwen += usd;
+    };
+    for (const [i, hop] of hops.entries()) {
+      const last = i === hops.length - 1;
+      try {
+        const r = await this.call(hop.agentId, task, data);
+        add(hop, r.costUsd);
+        if (last || usable(r.json)) {
+          const use: ModelUse = { model: hop.label, note: notes.length ? notes.join("; ") : null, claudeCostUsd: cost.claude, qwenCostUsd: cost.qwen };
+          return { json: r.json, costUsd: cost.total, handoff: r.handoff, use };
+        }
+        notes.push(`${hop.label} gave no usable JSON answer`);
+      } catch (error) {
+        add(hop, (error as { costUsd?: number } | null)?.costUsd ?? 0);
+        if (last) {
+          withCost(error, cost.total);
+          throw error;
+        }
+        notes.push(`${hop.label} failed: ${scrubError(error)}`);
+      }
+    }
+    throw new Error(`no model is on for ${role}`);
+  }
+
   async triage(input: { hz: string; request: unknown; text: string; suggestedProject: string; projects: string[] }): Promise<AgentCall<TriageResult>> {
-    const { json, costUsd, handoff } = await this.call("triage", `Triage request ${input.hz}.`, input);
-    const kind = KINDS.includes(json?.kind as Kind) ? (json?.kind as Kind) : null;
+    const known = (j: Record<string, unknown> | null) => KINDS.includes(j?.kind as Kind);
+    const { json, costUsd, handoff, use } = await this.chain("triage", `Triage request ${input.hz}.`, input, known);
+    const kind = known(json) ? (json?.kind as Kind) : null;
     const rules = classifyText(input.text);
     const value: TriageResult = {
       kind: kind ?? rules.kind,
@@ -180,12 +276,13 @@ export class Crew {
       reason: typeof json?.reason === "string" && json.reason ? json.reason.slice(0, 500) : `rules: ${rules.kind}`,
       question: typeof json?.question === "string" && json.question.trim() ? json.question.slice(0, 1000) : null,
     };
-    return { value, costUsd, handoff, fallback: kind === null };
+    return { value, costUsd, handoff, fallback: kind === null, use };
   }
 
   async dispatch(input: { hz: string; kind: Kind; projectId: string; folder: string; request: unknown; branch: string }): Promise<AgentCall<Brief>> {
-    const { json, costUsd, handoff } = await this.call("dispatcher", `Write the brief for ${input.hz}.`, input);
-    const ok = typeof json?.brief === "string" && json.brief.length > 20;
+    const good = (j: Record<string, unknown> | null) => typeof j?.brief === "string" && j.brief.length > 20;
+    const { json, costUsd, handoff, use } = await this.chain("dispatcher", `Write the brief for ${input.hz}.`, input, good);
+    const ok = good(json);
     const req = input.request as { text?: string; sender?: string };
     const value: Brief = {
       branch: input.branch,
@@ -195,7 +292,7 @@ export class Crew {
         : `Request ${input.hz} (${input.kind}) from ${req.sender}:\n${req.text ?? ""}\n\nMake one focused change that resolves it, with a test.`,
       doneWhen: strings(json?.doneWhen).length ? strings(json?.doneWhen) : ["The request is resolved", "lint, typecheck and tests pass"],
     };
-    return { value, costUsd, handoff, fallback: !ok };
+    return { value, costUsd, handoff, fallback: !ok, use };
   }
 
   async fix(input: { hz: string; worktree: string; folder: string; brief: string; previousReasons: string[] }): Promise<AgentCall<FixOutcome>> {
@@ -213,7 +310,7 @@ export class Crew {
     brief: string;
     check: Omit<CheckOutcome, "pass" | "reasons">;
   }): Promise<AgentCall<{ pass: boolean; confident: boolean; reasons: string[]; summary: string }>> {
-    const { json, costUsd, handoff } = await this.call("checker", `Check the work on ${input.hz}.`, { brief: input.brief, ...input.check });
+    const { json, costUsd, handoff, use } = await this.chain("checker", `Check the work on ${input.hz}.`, { brief: input.brief, ...input.check }, (j) => j !== null);
     // The commands and the review decide; the checker can only add reasons, never pass a failed command.
     const hardReasons = [
       ...input.check.commands.filter((c) => !c.ok).map((c) => `${c.name} failed: ${c.tail.slice(-300)}`),
@@ -235,40 +332,13 @@ export class Crew {
       costUsd,
       handoff,
       fallback: json === null,
+      use,
     };
-  }
-
-  /**
-   * The analyst or reporter: Claude first; if that call fails (API error, timeout, budget refusal) or its answer is
-   * unusable, the same agent on Meta, with the reason in `use.note`. A Meta call refused by the budget propagates.
-   */
-  private async writer(
-    role: "analyst" | "reporter",
-    task: string,
-    data: unknown,
-    usable: (json: Record<string, unknown> | null) => boolean,
-  ): Promise<{ json: Record<string, unknown> | null; costUsd: number; handoff: AgentCall<unknown>["handoff"]; use: ModelUse }> {
-    const claude = this.model.claude[role];
-    let note = claude.off ? `Claude is off: ${claude.off}` : null;
-    let claudeCostUsd = 0;
-    if (claude.provider) {
-      try {
-        const r = await this.call(role, task, data);
-        claudeCostUsd = r.costUsd;
-        if (usable(r.json)) return { ...r, use: { model: `Claude ${claude.model}`, note: null, claudeCostUsd } };
-        note = `Claude ${claude.model} gave no usable JSON answer`;
-      } catch (error) {
-        claudeCostUsd = (error as { costUsd?: number }).costUsd ?? 0;
-        note = `Claude ${claude.model} failed: ${scrubError(error)}`;
-      }
-    }
-    const meta = await this.call(`${role}-meta`, task, data);
-    return { ...meta, costUsd: meta.costUsd + claudeCostUsd, use: { model: this.model.metaLabel, note, claudeCostUsd } };
   }
 
   async analyze(data: unknown): Promise<WriterCall<Record<string, unknown>>> {
     const usable = (j: Record<string, unknown> | null) => j !== null && (Array.isArray(j.needs) || Array.isArray(j.insights) || Array.isArray(j.recommendations));
-    const { json, costUsd, handoff, use } = await this.writer("analyst", "Write the insight brief from all requests so far.", data, usable);
+    const { json, costUsd, handoff, use } = await this.chain("analyst", "Write the insight brief from all requests so far.", data, usable);
     return { value: usable(json) ? (json as Record<string, unknown>) : {}, costUsd, handoff, fallback: !usable(json), use };
   }
 
@@ -284,7 +354,7 @@ export class Crew {
         .map((f) => ({ hz: typeof f.hz === "string" && known.has(f.hz) ? f.hz : null, zh: String(f.zh).slice(0, 400), en: String(f.en).slice(0, 400) }));
       return { headline: { zh: h.zh.slice(0, 600), en: h.en.slice(0, 600) }, forYou };
     };
-    const { json, costUsd, handoff, use } = await this.writer("reporter", "Write the top of the morning report.", data, (j) => parse(j) !== null);
+    const { json, costUsd, handoff, use } = await this.chain("reporter", "Write the top of the morning report.", data, (j) => parse(j) !== null);
     const value = parse(json);
     return { value, costUsd, handoff, fallback: value === null, use };
   }
