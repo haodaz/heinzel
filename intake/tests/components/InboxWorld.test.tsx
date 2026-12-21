@@ -6,9 +6,15 @@ import { VISITOR_LOOK_STORAGE_KEY } from "@/components/world/useVisitorLook";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
 import type { IntakeRequest, RequestStatus } from "@/lib/types";
+import { FEATURES } from "@/lib/world/features";
 
 // This browser "has WebGL"; the three.js engine is replaced by a stand-in that only records guided walks.
-const engineCalls = vi.hoisted(() => ({ guideTo: vi.fn() }));
+type StubEvents = {
+  onInteract: (target: unknown) => void;
+  onNear: (target: unknown) => void;
+  onHover?: (target: unknown, at: { x: number; y: number } | null) => void;
+};
+const engineCalls = vi.hoisted(() => ({ guideTo: vi.fn(), events: null as StubEvents | null }));
 vi.mock("@/lib/world3d/support", () => ({
   webglAvailable: () => true,
   isTouchDevice: () => false,
@@ -16,11 +22,13 @@ vi.mock("@/lib/world3d/support", () => ({
 }));
 vi.mock("@/lib/world3d/engine", () => ({
   Workshop: class {
-    private readonly events: { onInteract: (target: unknown) => void };
-    constructor(_el: unknown, _prompt: unknown, events: { onInteract: (target: unknown) => void }) {
+    private readonly events: StubEvents;
+    constructor(_el: unknown, _prompt: unknown, events: StubEvents) {
       this.events = events;
+      engineCalls.events = events;
     }
     setCreatorAwake() {}
+    setLocale() {}
     setPreview() {}
     async start() {}
     setRequests() {}
@@ -161,6 +169,10 @@ describe("InboxView: world view and the docked panel", () => {
     window.localStorage.removeItem(SENDER_NAME_STORAGE_KEY);
     await renderInbox();
     const talk = within(screen.getByRole("dialog", { name: "Reception elf" }));
+    // she first says what she does, then asks the newcomer to check in
+    expect(talk.getByText(/Reception elf here\. My job: welcomes you/)).toBeTruthy();
+    fireEvent.click(talk.getByRole("button", { name: "Next line" }));
+    fireEvent.click(talk.getByRole("button", { name: "Next line" }));
     expect(talk.getByText(/First time here\?/)).toBeTruthy();
     // the whole line at once ends typing, then the choices stand at the box's top-right
     fireEvent.click(talk.getByRole("button", { name: "Next line" }));
@@ -183,6 +195,88 @@ describe("InboxView: world view and the docked panel", () => {
   });
 });
 
+describe("InboxView: controls help, verbs, hover cards and panels", () => {
+  it("shows the controls hint only on the first visit, then the ⓘ button opens the help card", async () => {
+    await renderInbox();
+    const hint = screen.getByRole("note");
+    expect(hint.textContent).toContain("WASD");
+    fireEvent.click(within(hint).getByRole("button", { name: "Got it" }));
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(window.localStorage.getItem("heinzel.worldHintSeen")).toBe("1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Controls help" }));
+    const card = within(screen.getByRole("region", { name: "How to get around" }));
+    expect(card.getByText(/^Move: WASD/)).toBeTruthy();
+    expect(card.getByText(/^Talk: walk up to someone/)).toBeTruthy();
+    expect(card.getByText(/Mail slot: Drop a request; bell: Ring for Hao Dazhuang/)).toBeTruthy();
+    expect(card.getByText(/^Zoom: mouse wheel, pinch/)).toBeTruthy();
+    expect(card.getByText(/^Switch views/)).toBeTruthy();
+    fireEvent.click(card.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "How to get around" })).toBeNull();
+
+    // remembered on the device: the next visit opens without the hint
+    cleanup();
+    await renderInbox();
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.getByRole("button", { name: "Controls help" })).toBeTruthy();
+  });
+
+  it("puts a verb that fits the target in the floating prompt, with the key hint", async () => {
+    await renderInbox();
+    const prompt = () => document.querySelector(".world-talk") as HTMLButtonElement;
+    const near = async (target: unknown) => act(async () => engineCalls.events?.onNear(target));
+    await near({ kind: "spot", id: "INBOX" });
+    expect(prompt().hidden).toBe(false);
+    expect(prompt().textContent).toBe("Drop a requestE");
+    await near({ kind: "spot", id: "BELL" });
+    expect(prompt().textContent).toBe("Ring for Hao DazhuangE");
+    await near({ kind: "spot", id: "CORKBOARD" });
+    expect(prompt().textContent).toBe("ViewE");
+    await near({ kind: "spot", id: "PRINTING_PRESS" });
+    expect(prompt().textContent).toBe("Read the reportE");
+    await near({ kind: "crew", role: "fixer" });
+    expect(prompt().textContent).toBe("TalkE");
+    await near({ kind: "creature", id: "owl" });
+    expect(prompt().textContent).toBe("TalkE");
+    await near({ kind: "spot", id: "ARCHIVE_DOOR" });
+    expect(prompt().textContent).toBe("KnockE");
+  });
+
+  it("opens every feature's panel when the visitor uses it (the analysis wall included)", async () => {
+    serve([request(1, "new")]);
+    await renderInbox();
+    const titles: Record<string, string> = {
+      BELL: "Reception bell: ring for Hao Dazhuang",
+      BOARD: "Project board",
+      PRINTING_PRESS: "Printing press: the morning report",
+      ARCHIVE_SHELF: "Archive shelf",
+      CORKBOARD: "Analysis wall: the old analyst's themes",
+      INSPECTION: "Inspection log",
+    };
+    for (const feature of FEATURES.filter((f) => f.panel !== "mailslot")) {
+      await act(async () => engineCalls.events?.onInteract({ kind: "spot", id: feature.spot }));
+      const panel = screen.getByRole("dialog", { name: titles[feature.spot] });
+      fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("dialog", { name: titles[feature.spot] })).toBeNull();
+    }
+    // the mail slot keeps its conversation with the form
+    await act(async () => engineCalls.events?.onInteract({ kind: "spot", id: "INBOX" }));
+    expect(screen.getByRole("dialog", { name: "Brass mail slot" })).toBeTruthy();
+  });
+
+  it("shows a card over an NPC with portrait, name, job and what they are doing now", async () => {
+    await renderInbox();
+    await act(async () => engineCalls.events?.onHover?.({ kind: "crew", role: "fixer" }, { x: 10, y: 10 }));
+    const card = screen.getByRole("tooltip");
+    expect(card.textContent).toContain("Fixer elf");
+    expect(card.textContent).toContain("Changes the code: fixes bugs and makes small changes on a branch, with a preview");
+    expect(card.textContent).toContain("Now: sharpening the tools, nothing to fix right now");
+    await act(async () => engineCalls.events?.onHover?.({ kind: "spot", id: "CREATOR_BED" }, { x: 10, y: 10 }));
+    // asleep or at work depends on the clock in New York
+    expect(screen.getByRole("tooltip").textContent).toMatch(/Hao Dazhuang.*Now: (asleep in the bedroom|working heads-down at her desk)/);
+  });
+});
+
 describe("InboxView: the receptionist asks which product a request is about", () => {
   it("guesses the product from the request, lets the visitor confirm it and sends it with the request", async () => {
     const created = { ...request(42, "new"), text: "Parents never see the announcement", projectId: "notice" };
@@ -196,7 +290,8 @@ describe("InboxView: the receptionist asks which product a request is about", ()
 
     fireEvent.click(screen.getByRole("button", { name: "Drop a request" }));
     const dialog = () => within(screen.getByRole("dialog", { name: "Reception elf" }));
-    fireEvent.click(dialog().getByRole("button", { name: "Next line" }));
+    // her job line, then the welcome: two lines before the choices
+    for (let i = 0; i < 3; i++) fireEvent.click(dialog().getByRole("button", { name: "Next line" }));
     fireEvent.click(dialog().getByRole("button", { name: /Drop a request/ }));
 
     const card = within(document.querySelector(".talk-card") as HTMLElement);

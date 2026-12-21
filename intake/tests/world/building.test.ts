@@ -47,7 +47,9 @@ describe("the workshop building", () => {
     for (const r of BUILDING_ROOMS) {
       for (const spot of r.hotspots) {
         expect(inBox(r.footprint, spot.at), `${r.id} ${spot.id}`).toBe(true);
-        expect(inBox(r.footprint, spot.stand), `${r.id} ${spot.id}`).toBe(true);
+        // the mail slot is used from the porch outside the front door
+        const standsOn = spot.id === "INBOX" ? ROOM.porch : r.footprint;
+        expect(inBox(standsOn, spot.stand), `${r.id} ${spot.id}`).toBe(true);
       }
       for (const placed of r.props) {
         expect(inBox(r.footprint, placed), `${r.id} prop at ${placed.x},${placed.z}`).toBe(true);
@@ -107,6 +109,20 @@ describe("the workshop building", () => {
       }
     }
     expect(beamStubs(BUILDING_ROOMS[0]).length).toBeGreaterThan(0);
+  });
+
+  it("puts the entrance at the bottom of the screen: the front door and porch in the front wall, nearest the camera", () => {
+    const hall = BUILDING_ROOMS[0];
+    expect(hall.door.wall).toBe("front");
+    expect(ROOM.door.z).toBe(hall.footprint.z1);
+    expect(ROOM.porch.z0).toBe(hall.footprint.z1);
+    expect(ROOM.porch.z1).toBeGreaterThan(hall.footprint.z1);
+    expect(ROOM.porch.x0).toBeLessThan(ROOM.door.x);
+    expect(ROOM.porch.x1).toBeGreaterThan(ROOM.door.x);
+    // visitors arrive on the porch, outside the hall, and walk up into it
+    expect(ROOM.spawn.z).toBeGreaterThan(hall.footprint.z1);
+    // the old door in the left wall is gone
+    expect(WALL_SEGMENTS.filter((s) => s.space === "hall" && s.wall === "left").map((s) => s.kind)).toEqual(["wall"]);
   });
 
   it("lets nobody stand in the wall: the walk areas stay inside the rooms", () => {

@@ -45,15 +45,21 @@ function numbers(requests: readonly IntakeRequest[]): string {
 }
 
 /**
- * The most useful live line for the banner over the world, most urgent first: requests waiting for the Product
- * Creator, new letters in the in-tray, work in progress, finished work, then an invitation to send the first one.
+ * The most useful live line for the banner over the world, for the person who brings requests, most urgent first:
+ * the visitor's own requests waiting for Hao Dazhuang's decision (never everyone's queue), new letters in the
+ * in-tray, work in progress, finished work, then an invitation to send the first one.
  */
-export function bannerLine(requests: readonly IntakeRequest[], t: Translate): BannerLine {
+export function bannerLine(
+  requests: readonly IntakeRequest[],
+  t: Translate,
+  mine: readonly IntakeRequest[] = [],
+): BannerLine {
   const stacks = cardsByStation(requests);
   const send = (text: string): BannerLine => ({ text, action: "send", cta: t("bannerSend") });
   const list = (text: string): BannerLine => ({ text, action: "requests", cta: t("bannerList") });
-  if (stacks.creator.length > 0) {
-    return list(fill(t("bannerNeedsYou"), { count: stacks.creator.length, numbers: numbers(stacks.creator) }));
+  const waiting = [...mine].filter((request) => request.status === "needs_you").sort((a, b) => a.requestNumber - b.requestNumber);
+  if (waiting.length > 0) {
+    return list(fill(t("bannerNeedsYou"), { count: waiting.length, numbers: numbers(waiting) }));
   }
   if (stacks.inbox.length > 0) {
     return send(fill(t("bannerInbox"), { count: stacks.inbox.length }));

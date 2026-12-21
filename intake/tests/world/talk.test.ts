@@ -77,16 +77,20 @@ describe("NPC conversations", () => {
     }
   });
 
-  it("checks in a first-time visitor and greets a returning one by name", () => {
+  it("checks in a first-time visitor and greets a returning one by name, after saying what she does", () => {
     const first = buildTalk({ npc: "reception", node: "root" }, ctx("zh", { name: null }));
-    expect(first.lines[0]).toContain("第一次来");
+    expect(first.lines[0]).toBe("我是前台精灵：接待你、登记需求、看懂是哪类问题，再带你去找对的人。");
+    expect(first.lines[1]).toContain("第一次来");
     expect(first.choices[0].action).toEqual({ kind: "register" });
-    expect(first.lines[0]).not.toContain("登录名");
+    expect(first.lines[1]).not.toContain("登录名");
     const withLogin = buildTalk({ npc: "reception", node: "root" }, ctx("zh", { name: null, logins: true }));
-    expect(withLogin.lines[0]).toContain("登录名");
-    expect(withLogin.lines[0]).toContain("怎么称呼你");
+    expect(withLogin.lines[1]).toContain("登录名");
+    expect(withLogin.lines[1]).toContain("怎么称呼你");
     const back = buildTalk({ npc: "reception", node: "root" }, ctx("en"));
-    expect(back.lines[0]).toBe("Welcome back, Ada! What can we do for you?");
+    expect(back.lines[0]).toBe(
+      "Reception elf here. My job: welcomes you, logs your request, works out what kind it is and takes you to the right elf.",
+    );
+    expect(back.lines[1]).toBe("Welcome back, Ada! What can we do for you?");
     expect(back.choices[0].action).toEqual({ kind: "send" });
     expect(back.choices.map((c) => c.label)).toContain("Who are you?");
   });
@@ -111,12 +115,64 @@ describe("NPC conversations", () => {
     expect(analyst.choices[0].action).toEqual({ kind: "answer", requestId: "r2", question: analyst.lines[1] });
     const fixer = buildTalk({ npc: "fixer", node: "followup" }, ctx("zh", { last: { request: all[0], kind: "bug" } }));
     expect(fixer.lines[0]).toContain("HZ-0001");
-    const asleep = buildTalk({ npc: "creator", node: "followup" }, ctx("zh", { last: { request: all[2], kind: "taste" } }));
-    expect(asleep.name).toBe("产品主创的留言本");
+    // taste questions stay at the desk: the receptionist asks for an example herself
+    const taste = buildTalk({ npc: "reception", node: "received" }, ctx("zh", { last: { request: all[2], kind: "taste" } }));
+    expect(taste.lines[1]).toContain("好大壮");
+    expect(taste.choices[0].action).toEqual({ kind: "answer", requestId: "r3", question: "有参考的例子吗？为什么想这样改？" });
+  });
+
+  it("opens every elf's conversation with its one-line job", () => {
+    expect(buildTalk({ npc: "fixer", node: "root" }, ctx("zh")).lines[0]).toBe("我是修理精灵：改代码：修 bug、做小改动，开分支出预览。");
+    expect(buildTalk({ npc: "checker", node: "root" }, ctx("zh")).lines[0]).toContain("每个改动都过一遍测试、SonarQube 和 Tirion 审查");
+    expect(buildTalk({ npc: "analyst", node: "root" }, ctx("zh")).lines[0]).toContain("把所有人的反馈汇总成主题和建议");
+    expect(buildTalk({ npc: "reporter", node: "root" }, ctx("en")).lines[0]).toContain("writes the morning report every day");
+  });
+
+  it("explains the release rule: small fixes go live after the checks, bigger changes wait for 好大壮", () => {
+    const lines = [
+      ...buildTalk({ npc: "fixer", node: "how" }, ctx("zh")).lines,
+      ...buildTalk({ npc: "reception", node: "what" }, ctx("zh")).lines,
+    ].join("");
+    expect(lines).toContain("小修小补过了全部检查就直接上线");
+    expect(lines).toContain("等好大壮点头");
+    for (const locale of ["zh", "en"] as const) {
+      for (const [id, npc] of Object.entries(NPCS) as [NpcId, (typeof NPCS)[NpcId]][]) {
+        for (const node of Object.keys(npc.nodes)) {
+          const text = buildTalk({ npc: id, node }, ctx(locale)).lines.join(" ");
+          expect(text, `${id}.${node}`).not.toMatch(/什么都不(会)?上线|Nothing goes live/);
+        }
+      }
+    }
+  });
+
+  it("meets 好大壮 as a visitor: asleep she mumbles in bed, awake she works and does not chat; both offer a message", () => {
+    const bed = buildTalk({ npc: "creator", node: "bed" }, ctx("zh"));
+    expect(bed.lines[1]).toBe("好大壮在睡觉。有事可以摇前台的铃给她留言，她醒来会看到。");
+    expect(bed.choices.map((c) => c.label)).toEqual(["给她留言", "好的"]);
+    expect(bed.choices[0].action).toEqual({ kind: "panel", panel: "message" });
+    const desk = buildTalk({ npc: "creator", node: "root" }, ctx("zh", { creatorAwake: true }));
+    expect(desk.lines).toEqual(["好大壮正在埋头干活，有事请摇前台的铃留言。"]);
+    expect(desk.choices[0]).toEqual({ label: "留言", action: { kind: "panel", panel: "message" } });
+    // no queue of what waits for her, in any of her topics
+    for (const node of Object.keys(NPCS.creator.nodes)) {
+      expect(buildTalk({ npc: "creator", node }, ctx("zh")).lines.join(""), node).not.toContain("HZ-0003");
+    }
+  });
+
+  it("lets the creatures say one line each and the closed doors answer a knock", () => {
+    for (const id of ["dragon", "fox", "owl", "rabbit"] as const) {
+      expect(talkFor({ kind: "creature", id })).toEqual({ npc: id, node: "root" });
+      expect(buildTalk({ npc: id, node: "root" }, ctx("zh")).lines).toHaveLength(1);
+      expect(buildTalk({ npc: id, node: "root" }, ctx("en")).lines[0]).toMatch(/[a-z]/);
+    }
+    expect(talkFor({ kind: "spot", id: "PRESS_DOOR" })).toEqual({ npc: "door", node: "press" });
+    expect(buildTalk({ npc: "door", node: "archive" }, ctx("zh")).lines[0]).toContain("咚咚");
   });
 
   it("reads the visitor's own requests and their status", () => {
     expect(buildTalk({ npc: "fixer", node: "progress" }, ctx("zh")).lines[0]).toBe("Ada，你名下有 2 件：HZ-0004 已完成、HZ-0001 新。");
+    // her own request waiting for the Product Creator reads "等好大壮决定"
+    expect(buildTalk({ npc: "fixer", node: "progress" }, ctx("zh", { mine: [all[2]] })).lines[0]).toBe("Ada，你名下有 1 件：HZ-0003 等好大壮决定。");
     expect(buildTalk({ npc: "fixer", node: "progress" }, ctx("en", { name: null })).lines[0]).toContain("Check in");
   });
 
@@ -152,7 +208,7 @@ describe("NPC conversations", () => {
   it("names the product in crew lines (修理精灵：正在修 家校通知 · HZ-0009)", () => {
     const withProject = [{ ...request(9, "in_progress"), projectId: "notice" }];
     const talk = buildTalk({ npc: "fixer", node: "root" }, ctx("zh", { stacks: cardsByStation(withProject) }));
-    expect(talk.lines[0]).toContain("家校通知 · HZ-0009");
+    expect(talk.lines[1]).toContain("家校通知 · HZ-0009");
     const en = buildTalk({ npc: "fixer", node: "working" }, ctx("en", { stacks: cardsByStation(withProject) }));
     expect(en.lines[0]).toContain("Notices · HZ-0009");
   });

@@ -5,9 +5,10 @@ export const REQUEST_KINDS = ["bug", "taste", "data", "document", "question", "v
 export type RequestKind = (typeof REQUEST_KINDS)[number];
 
 /** Who asks the follow-up for each kind ("reception" keeps it at the desk). */
-export const KIND_GUIDE: Record<RequestKind, "fixer" | "creator" | "analyst" | "reporter" | "reception"> = {
+/** Taste questions stay at the desk: the Product Creator decides them, but she does not chat in the workshop. */
+export const KIND_GUIDE: Record<RequestKind, "fixer" | "analyst" | "reporter" | "reception"> = {
   bug: "fixer",
-  taste: "creator",
+  taste: "reception",
   data: "analyst",
   document: "reporter",
   question: "reporter",

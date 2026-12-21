@@ -11,6 +11,7 @@ import type { ProjectGuess } from "../projectGuess";
 import type { ProjectId, ProjectSource } from "../projects";
 import type { IntakeRequest } from "../types";
 import type { PortraitRole } from "./manifest";
+import type { CreatureId } from "./creatures";
 import type { RequestKind } from "./triage";
 
 export interface Text {
@@ -18,7 +19,19 @@ export interface Text {
   en: string;
 }
 
-export type NpcId = "reception" | "fixer" | "checker" | "analyst" | "reporter" | "creator" | "mailslot";
+export type NpcId =
+  | "reception"
+  | "fixer"
+  | "checker"
+  | "analyst"
+  | "reporter"
+  | "creator"
+  | "mailslot"
+  | "door"
+  | CreatureId;
+
+/** The panels a conversation can open (the bell's message card, the analysis wall, the report, the check log). */
+export type TalkPanel = "message" | "board" | "report" | "archive" | "themes" | "checks";
 
 /** What a choice does: go to another topic, or act (open a system card, the list, walk somewhere, leave). */
 export type TalkAction =
@@ -30,7 +43,8 @@ export type TalkAction =
   | { kind: "receipt"; requestId: string }
   | { kind: "guide"; to: NpcId; node: string }
   | { kind: "answer"; requestId: string; question: string }
-  | { kind: "project"; project: ProjectId; source: ProjectSource };
+  | { kind: "project"; project: ProjectId; source: ProjectSource }
+  | { kind: "panel"; panel: TalkPanel };
 
 export interface TalkChoice {
   label: string;
@@ -110,6 +124,7 @@ const T = {
   none: { zh: "{name}，你名下还没有需求。", en: "{name}, there is nothing under your name yet." },
   some: { zh: "{name}，你名下有 {count} 件：{list}。", en: "{name}, you have {count}: {list}." },
   more: { zh: "还有 {count} 件在清单里。", en: "{count} more in the list." },
+  waitingForHer: { zh: "等好大壮决定", en: "waiting for Hao Dazhuang's decision" },
   thanks: {
     zh: "记下了，夜里大家都会看到。谢谢你！",
     en: "Noted. The whole night crew will see it. Thank you!",
@@ -132,9 +147,10 @@ export function progressNode(ctx: TalkContext, say: Say): NodeBody {
   if (ctx.mine.length === 0) return { lines: [say(T.none, { name: ctx.name })], choices: leave };
   const shown = ctx.mine.slice(0, 4);
   const separator = ctx.locale === "zh" ? "、" : ", ";
-  const list = shown
-    .map((request) => `${formatRequestNumber(request.requestNumber)} ${ctx.t(STATUS_MESSAGES[request.status])}`)
-    .join(separator);
+  // a request waiting for the Product Creator reads "等好大壮决定" here: the visitor only waits for her decision
+  const status = (request: IntakeRequest) =>
+    request.status === "needs_you" ? say(T.waitingForHer) : ctx.t(STATUS_MESSAGES[request.status]);
+  const list = shown.map((request) => `${formatRequestNumber(request.requestNumber)} ${status(request)}`).join(separator);
   const lines = [say(T.some, { name: ctx.name, count: ctx.mine.length, list })];
   if (ctx.mine.length > shown.length) lines.push(say(T.more, { count: ctx.mine.length - shown.length }));
   return { lines, choices: [choice(ctx.t("choiceList"), { kind: "list" }), ...leave] };

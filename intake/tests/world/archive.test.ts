@@ -47,6 +47,23 @@ describe("the cork board's themes", () => {
     expect(table.byKind.bug).toBe(2);
     expect(table.count.bug).toEqual({ "edu-dashboard": 1, notice: 1 });
     expect(table.count.data).toEqual({ "edu-dashboard": 1 });
+    // example quotes per kind, newest first, messages left out
+    expect(table.quotes.bug).toEqual(["家长说通知点开就报错了", "导出按钮点了没反应，控制台报错"]);
+    expect(table.quotes.data).toEqual(["想看三年级数学平均分的趋势"]);
+    expect(table.quotes.question).toEqual([]);
     expect(themeTable([]).total).toBe(0);
+  });
+
+  it("keeps at most two short quotes per kind, without the demo page line", () => {
+    const long = "报错".repeat(40);
+    const table = themeTable([
+      request(5, "new", { text: `页面: https://demo.aiyeban.com/\n\n${long}` }),
+      request(6, "new", { text: "保存的时候报错了" }),
+      request(7, "new", { text: "登录失败，一直报错" }),
+    ]);
+    expect(table.quotes.bug).toEqual(["登录失败，一直报错", "保存的时候报错了"]);
+    const one = themeTable([request(5, "new", { text: `页面: https://demo.aiyeban.com/\n\n${long}` })]);
+    expect(one.quotes.bug[0]).not.toContain("https");
+    expect(Array.from(one.quotes.bug[0]).length).toBe(61);
   });
 });

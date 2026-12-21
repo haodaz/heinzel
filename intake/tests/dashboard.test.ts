@@ -44,9 +44,12 @@ describe("view in the address", () => {
 });
 
 describe("banner line over the world", () => {
-  it("puts requests waiting for the Product Creator first, with the list as the action", () => {
-    const line = bannerLine([request(1, "new"), request(4, "needs_you"), request(3, "needs_you")], zh);
-    expect(line).toEqual({ text: "2 件在等产品主创拍板：HZ-0003, HZ-0004", action: "requests", cta: "看清单" });
+  it("puts the visitor's own requests waiting for Hao Dazhuang first, never everyone's queue", () => {
+    const all = [request(1, "new"), request(4, "needs_you"), request(3, "needs_you"), request(5, "needs_you")];
+    const line = bannerLine(all, zh, [all[1], all[2]]);
+    expect(line).toEqual({ text: "你的 2 件在等好大壮决定：HZ-0003, HZ-0004", action: "requests", cta: "看清单" });
+    // someone else's waiting requests are not shown to this visitor as a queue
+    expect(bannerLine(all, zh).text).toBe("收件盘有 1 封新信 · 去信箱投递");
   });
 
   it("points at the mail slot when new letters wait in the in-tray", () => {

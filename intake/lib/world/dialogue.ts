@@ -8,28 +8,16 @@ import type { Locale } from "../i18n/locale";
 import { formatRequestNumber } from "../receipt";
 import { cardLabel } from "../requestProject";
 import type { IntakeRequest } from "../types";
+import type { CreatureId } from "./creatures";
 import type { HotspotId } from "./layout";
-import type { PortraitRole } from "./manifest";
 
 type Translate = (key: MessageKey) => string;
 
-/** What the visitor can talk to: a spot in the room or one of the crew. */
-export type TalkTarget = { kind: "spot"; id: HotspotId } | { kind: "crew"; role: ElfRole };
-
-export type ChoiceId = "send" | "list" | "leave";
-
-export interface DialogueChoice {
-  id: ChoiceId;
-  label: string;
-}
-
-export interface Dialogue {
-  /** Whose portrait to show; null for things (the mail slot). */
-  portrait: PortraitRole | null;
-  name: string;
-  line: string;
-  choices: DialogueChoice[];
-}
+/** What the visitor can talk to: a spot in the room, one of the crew, or one of the little creatures. */
+export type TalkTarget =
+  | { kind: "spot"; id: HotspotId }
+  | { kind: "crew"; role: ElfRole }
+  | { kind: "creature"; id: CreatureId };
 
 export interface DialogueContext {
   /** Cards at each station, top of the stack first (cardsByStation). */
@@ -43,20 +31,12 @@ function label(request: IntakeRequest, context: DialogueContext): string {
   return context.locale ? cardLabel(request, context.locale) : formatRequestNumber(request.requestNumber);
 }
 
-const CREW_LINES: Record<ElfRole, { name: MessageKey; work: MessageKey; idle: MessageKey }> = {
-  triage: { name: "elfTriageName", work: "dlgTriageWork", idle: "dlgTriageIdle" },
-  fixer: { name: "elfFixerName", work: "dlgFixerWork", idle: "dlgFixerIdle" },
-  checker: { name: "elfCheckerName", work: "dlgCheckerWork", idle: "dlgCheckerIdle" },
-  analyst: { name: "elfAnalystName", work: "dlgAnalystWork", idle: "dlgAnalystIdle" },
-  reporter: { name: "elfReporterName", work: "dlgReporterWork", idle: "dlgReporterIdle" },
-};
-
-const SPOT_CREW: Partial<Record<HotspotId, ElfRole>> = {
-  TRIAGE: "triage",
-  FIXER: "fixer",
-  CHECKER: "checker",
-  ANALYST: "analyst",
-  REPORTER: "reporter",
+const CREW_LINES: Record<ElfRole, { work: MessageKey; idle: MessageKey }> = {
+  triage: { work: "dlgTriageWork", idle: "dlgTriageIdle" },
+  fixer: { work: "dlgFixerWork", idle: "dlgFixerIdle" },
+  checker: { work: "dlgCheckerWork", idle: "dlgCheckerIdle" },
+  analyst: { work: "dlgAnalystWork", idle: "dlgAnalystIdle" },
+  reporter: { work: "dlgReporterWork", idle: "dlgReporterIdle" },
 };
 
 /** How many request numbers are read out before "…". */
@@ -67,11 +47,6 @@ export function sayNumbers(requests: readonly IntakeRequest[], t: Translate): st
   const said = requests.slice(0, MAX_NUMBERS_SAID).map((request) => formatRequestNumber(request.requestNumber));
   const list = said.join(t("dlgListSeparator"));
   return requests.length > MAX_NUMBERS_SAID ? `${list}…` : list;
-}
-
-function choices(ids: readonly ChoiceId[], t: Translate): DialogueChoice[] {
-  const labels: Record<ChoiceId, MessageKey> = { send: "choiceSend", list: "choiceList", leave: "choiceLeave" };
-  return ids.map((id) => ({ id, label: t(labels[id]) }));
 }
 
 /** What an elf says about the work at its desk right now (the triage elf also counts the in-tray). */
@@ -94,15 +69,6 @@ export function crewLine(role: ElfRole, context: DialogueContext, t: Translate):
   });
 }
 
-function crewDialogue(role: ElfRole, context: DialogueContext, t: Translate): Dialogue {
-  return {
-    portrait: role,
-    name: t(CREW_LINES[role].name),
-    line: crewLine(role, context, t),
-    choices: choices(["list", "leave"], t),
-  };
-}
-
 /** What the brass mail slot "says": the in-tray's count and its top letter. */
 export function inboxLine(context: DialogueContext, t: Translate): string {
   const cards = context.stacks.inbox;
@@ -111,50 +77,30 @@ export function inboxLine(context: DialogueContext, t: Translate): string {
     : fill(t("dlgInbox"), { count: cards.length, number: formatRequestNumber(cards[0].requestNumber) });
 }
 
-function inboxDialogue(context: DialogueContext, t: Translate): Dialogue {
-  const line = inboxLine(context, t);
-  return { portrait: null, name: t("worldInboxName"), line, choices: choices(["send", "list", "leave"], t) };
-}
+const DOING: Record<ElfRole, { work: MessageKey; idle: MessageKey }> = {
+  triage: { work: "elfTriageWork", idle: "elfTriageIdle" },
+  fixer: { work: "elfFixerWork", idle: "elfFixerIdle" },
+  checker: { work: "elfCheckerWork", idle: "elfCheckerIdle" },
+  analyst: { work: "elfAnalystWork", idle: "elfAnalystIdle" },
+  reporter: { work: "elfReporterWork", idle: "elfReporterIdle" },
+};
 
-function creatorLineKey(place: "desk" | "bed", awake: boolean, waiting: number): MessageKey {
-  if (place === "bed" && awake) {
-    return "dlgCreatorBedAwake";
-  }
-  const state = awake ? "Awake" : "Asleep";
-  const where = place === "bed" ? "Bed" : "Desk";
-  return `dlgCreator${where}${state}${waiting === 0 ? "Empty" : ""}` as MessageKey;
-}
-
-/** What is said at the Product Creator's desk or bed: awake or asleep, and what waits for her. */
-export function creatorLine(place: "desk" | "bed", context: DialogueContext, t: Translate): string {
-  const waiting = context.stacks.creator;
-  return fill(t(creatorLineKey(place, context.creatorAwake, waiting.length)), {
-    count: waiting.length,
-    numbers: sayNumbers(waiting, t),
-  });
-}
-
-function creatorDialogue(place: "desk" | "bed", context: DialogueContext, t: Translate): Dialogue {
-  const line = creatorLine(place, context, t);
-  return { portrait: "creator", name: t("creatorName"), line, choices: choices(["list", "leave"], t) };
-}
-
-/** The dialogue for a target, from the current request stacks and whether the Product Creator is awake. */
-export function buildDialogue(target: TalkTarget, context: DialogueContext, t: Translate): Dialogue {
-  if (target.kind === "crew") {
-    return crewDialogue(target.role, context, t);
-  }
-  const crew = SPOT_CREW[target.id];
-  if (crew) {
-    return crewDialogue(crew, context, t);
-  }
-  if (target.id === "INBOX") {
-    return inboxDialogue(context, t);
-  }
-  return creatorDialogue(target.id === "CREATOR_BED" ? "bed" : "desk", context, t);
+/** What an elf is doing right now, for its hover card ("给 HZ-0005 分类" / "sorting HZ-0005"). */
+export function doingLine(role: ElfRole, context: DialogueContext, t: Translate): string {
+  const cards = role === "triage" && context.stacks.triage.length === 0 ? context.stacks.inbox : context.stacks[role];
+  const line = cards.length === 0 ? t(DOING[role].idle) : fill(t(DOING[role].work), { number: label(cards[0], context) });
+  // the Chinese lines start with 正在, already said by the card's "正在做："
+  return line.replace(/^正在/, "");
 }
 
 /** A stable key for a target (React keys, "is this the same target" checks). */
 export function targetKey(target: TalkTarget): string {
-  return target.kind === "crew" ? `crew:${target.role}` : `spot:${target.id}`;
+  if (target.kind === "crew") return `crew:${target.role}`;
+  return `${target.kind}:${target.id}`;
+}
+
+/** Whether two targets are the same thing in the room. */
+export function sameTarget(a: TalkTarget | null, b: TalkTarget | null): boolean {
+  if (a === null || b === null) return a === b;
+  return targetKey(a) === targetKey(b);
 }

@@ -1,10 +1,13 @@
-// The crew at their stations (one data block per elf), the Product Creator, and the brass mail slot. Each has a few
-// job topics built from live data, the follow-up question it asks when the receptionist sends a visitor over, and
-// the always-available topics.
+// The crew at their stations (one data block per elf), the Product Creator, the brass mail slot, the closed doors
+// and the little creatures. Each elf opens with its one-line job, then talks about live work; it has the follow-up
+// question it asks when the receptionist sends a visitor over, and the always-available topics. Everyone here serves
+// the people who bring requests: the Product Creator is just an NPC who sleeps or works and does not chat.
 
-import { crewLine, creatorLine, inboxLine, sayNumbers } from "../dialogue";
+import { crewLine, inboxLine, sayNumbers } from "../dialogue";
 import { cardLabel, textWithoutNotes } from "../../requestProject";
-import { choice, commonChoices, followUpNode, go, LEAVE, progressNode, thanksNode, type NpcDef, type Say, type TalkContext } from "../talkTypes";
+import { CREATURES, type CreatureId } from "../creatures";
+import { jobLine } from "../roles";
+import { choice, commonChoices, followUpNode, go, LEAVE, progressNode, thanksNode, type NpcDef, type Say, type TalkContext, type Text } from "../talkTypes";
 import { countKinds, type RequestKind } from "../triage";
 
 function excerpt(text: string, max = 24): string {
@@ -15,6 +18,12 @@ function excerpt(text: string, max = 24): string {
 
 const live = (ctx: TalkContext) => ({ stacks: ctx.stacks, creatorAwake: ctx.creatorAwake, locale: ctx.locale });
 
+/** The release rule, in one friendly sentence (said by the fixer and the receptionist). */
+export const RELEASE_RULE: Text = {
+  zh: "小修小补过了全部检查就直接上线；新功能、界面和审美上的改动、大改动，会等好大壮点头再上。",
+  en: "Small fixes that pass every check go live right away; new features, look-and-feel changes and big changes wait for Hao Dazhuang's yes.",
+};
+
 export const FIXER: NpcDef = {
   id: "fixer",
   name: { zh: "修理精灵", en: "Fixer elf" },
@@ -23,7 +32,7 @@ export const FIXER: NpcDef = {
   portrait: "fixer",
   nodes: {
     root: (ctx, say) => ({
-      lines: [crewLine("fixer", live(ctx), ctx.t)],
+      lines: [jobLine(FIXER.name, "fixer", ctx.locale), crewLine("fixer", live(ctx), ctx.t)],
       choices: [
         choice(say({ zh: "你在修什么？", en: "What are you fixing?" }), go("working")),
         choice(say({ zh: "你怎么修东西？", en: "How do you fix things?" }), go("how")),
@@ -48,13 +57,10 @@ export const FIXER: NpcDef = {
     how: (_ctx, say) => ({
       lines: [
         say({
-          zh: "每件活我都在单独的分支上动手，改好了开一个合并请求（pull request），检查精灵过一遍。",
-          en: "I work on each job on its own branch, and when it's done I open a pull request for the checker to go over.",
+          zh: "每件活我都在单独的分支上动手，出一个预览给你看，检查精灵再过一遍。",
+          en: "I work on each job on its own branch with a preview you can look at, and the checker goes over it.",
         }),
-        say({
-          zh: "好大壮点头之前，什么都不会上线。所以放心，夜里不会把东西弄坏。",
-          en: "Nothing goes live before Hao Dazhuang says yes, so nothing breaks overnight.",
-        }),
+        say(RELEASE_RULE),
       ],
       choices: commonChoices(say, true),
     }),
@@ -78,9 +84,10 @@ export const CHECKER: NpcDef = {
   portrait: "checker",
   nodes: {
     root: (ctx, say) => ({
-      lines: [crewLine("checker", live(ctx), ctx.t)],
+      lines: [jobLine(CHECKER.name, "checker", ctx.locale), crewLine("checker", live(ctx), ctx.t)],
       choices: [
         choice(say({ zh: "今晚查了什么？", en: "What did you check tonight?" }), go("checked")),
+        choice(say({ zh: "看检查记录", en: "See the check log" }), { kind: "panel", panel: "checks" }),
         choice(say({ zh: "SonarQube 是什么？", en: "What is SonarQube?" }), go("sonar")),
         ...commonChoices(say),
       ],
@@ -129,14 +136,15 @@ const KIND_NAMES: Record<RequestKind, { zh: string; en: string }> = {
 
 export const ANALYST: NpcDef = {
   id: "analyst",
-  name: { zh: "分析精灵（老法师）", en: "The old analyst" },
+  name: { zh: "分析老法师", en: "Old analyst" },
   heading: { zh: "分析墙", en: "Analysis wall" },
   color: "#b9a3f0",
   portrait: "analyst",
   nodes: {
     root: (ctx, say) => ({
-      lines: [crewLine("analyst", live(ctx), ctx.t)],
+      lines: [jobLine(ANALYST.name, "analyst", ctx.locale), crewLine("analyst", live(ctx), ctx.t)],
       choices: [
+        choice(say({ zh: "看分析墙", en: "Show me the analysis wall" }), { kind: "panel", panel: "themes" }),
         choice(say({ zh: "现在有哪些主题？", en: "What themes are there so far?" }), go("themes")),
         choice(say({ zh: "你怎么读反馈？", en: "How do you read feedback?" }), go("how")),
         ...commonChoices(say),
@@ -158,7 +166,7 @@ export const ANALYST: NpcDef = {
                   { list: parts.join(ctx.locale === "zh" ? "，" : ", ") },
                 ),
               ],
-        choices: commonChoices(say, true),
+        choices: [choice(say({ zh: "看分析墙", en: "Show me the analysis wall" }), { kind: "panel", panel: "themes" }), ...commonChoices(say, true)],
       };
     },
     how: (_ctx, say) => ({
@@ -193,9 +201,9 @@ export const REPORTER: NpcDef = {
   portrait: "reporter",
   nodes: {
     root: (ctx, say) => ({
-      lines: [crewLine("reporter", live(ctx), ctx.t)],
+      lines: [jobLine(REPORTER.name, "reporter", ctx.locale), crewLine("reporter", live(ctx), ctx.t)],
       choices: [
-        choice(say({ zh: "最新晨报", en: "The latest morning report" }), go("report")),
+        choice(say({ zh: "看晨报", en: "Read the morning report" }), { kind: "panel", panel: "report" }),
         choice(say({ zh: "晨报什么时候好？", en: "When is the report ready?" }), go("when")),
         choice(ctx.t("choiceList"), { kind: "list" }),
         ...commonChoices(say),
@@ -205,7 +213,7 @@ export const REPORTER: NpcDef = {
       lines: [
         say({ zh: "今晚开工后这里出第一份晨报。", en: "The first morning report comes out here after tonight's shift." }),
         say(
-          { zh: "眼下的进展：完成 {done} 件，进行中 {working} 件，等好大壮拍板 {waiting} 件。", en: "So far: {done} done, {working} in progress, {waiting} waiting for Hao Dazhuang." },
+          { zh: "眼下的进展：完成 {done} 件，进行中 {working} 件，等好大壮决定 {waiting} 件。", en: "So far: {done} done, {working} in progress, {waiting} waiting for Hao Dazhuang's decision." },
           {
             done: ctx.stacks.reporter.length,
             working: ctx.stacks.triage.length + ctx.stacks.fixer.length + ctx.stacks.checker.length + ctx.stacks.analyst.length,
@@ -218,8 +226,8 @@ export const REPORTER: NpcDef = {
     when: (_ctx, say) => ({
       lines: [
         say({
-          zh: "每天早上，在好大壮醒来之前。她泡好茶坐下，晨报就在桌上了。",
-          en: "Every morning, before Hao Dazhuang wakes up. By the time her tea is ready, the report is on her desk.",
+          zh: "每天早上，在好大壮醒来之前。晨报里写着夜里做了什么、哪些要她来定。",
+          en: "Every morning, before Hao Dazhuang wakes up: what got done overnight and what she needs to decide.",
         }),
       ],
       choices: commonChoices(say, true),
@@ -238,41 +246,45 @@ export const REPORTER: NpcDef = {
   },
 };
 
+const LEAVE_HER_A_NOTE = { zh: "给她留言", en: "Leave her a message" };
+const OK = { zh: "好的", en: "OK" };
+const ASLEEP_LINE = {
+  zh: "好大壮在睡觉。有事可以摇前台的铃给她留言，她醒来会看到。",
+  en: "Hao Dazhuang is asleep. Ring the reception bell to leave her a message; she'll see it when she wakes.",
+};
+const BUSY_LINE = {
+  zh: "好大壮正在埋头干活，有事请摇前台的铃留言。",
+  en: "Hao Dazhuang is working heads-down. Please ring the reception bell to leave a message.",
+};
+
+/**
+ * The Product Creator as a visitor meets her. Asleep (the default) she lies in bed and mumbles; awake she works
+ * heads-down at her desk and does not chat. Either way the way to reach her is the reception bell's message card.
+ */
 export const CREATOR: NpcDef = {
   id: "creator",
-  name: { zh: "产品主创", en: "Product Creator" },
+  name: { zh: "好大壮", en: "Hao Dazhuang" },
   heading: { zh: "产品主创办公室", en: "Product Creator's office" },
   color: "#9fb8ff",
   portrait: "creator",
   nodes: {
+    // her desk: awake she is busy there; asleep the desk is empty
     root: (ctx, say) => ({
-      lines: [creatorLine("desk", live(ctx), ctx.t)],
-      choices: commonChoices(say),
+      lines: ctx.creatorAwake
+        ? [say(BUSY_LINE)]
+        : [say({ zh: "书桌空着，台灯还温着。", en: "The desk is empty; the lamp is still warm." }), say(ASLEEP_LINE)],
+      choices: [
+        choice(say(ctx.creatorAwake ? { zh: "留言", en: "Leave a message" } : LEAVE_HER_A_NOTE), { kind: "panel", panel: "message" }),
+        choice(say(OK), LEAVE),
+      ],
     }),
     bed: (ctx, say) => ({
       heading: say({ zh: "产品主创的卧室", en: "The Product Creator's bedroom" }),
       lines: ctx.creatorAwake
-        ? [creatorLine("bed", live(ctx), ctx.t)]
-        : [say({ zh: "（嘟囔）唔……再睡五分钟……", en: "(mumbling) Mmh… five more minutes…" }), creatorLine("bed", live(ctx), ctx.t)],
-      choices: commonChoices(say),
+        ? [say({ zh: "床铺整整齐齐。", en: "The bed is made." }), say(BUSY_LINE)]
+        : [say({ zh: "（嘟囔）唔……再睡五分钟…… z z", en: "(mumbling) Mmh… five more minutes… z z" }), say(ASLEEP_LINE)],
+      choices: [choice(say(LEAVE_HER_A_NOTE), { kind: "panel", panel: "message" }), choice(say(OK), LEAVE)],
     }),
-    followup: (ctx, say) =>
-      ctx.creatorAwake
-        ? followUpNode(
-            ctx,
-            say,
-            { zh: "{number}？这是我拍板的事，说说看。", en: "{number}? That one is mine to decide. Tell me." },
-            { zh: "有参考的例子吗？为什么想这样改？", en: "Is there an example you like, and why would you change it?" },
-          )
-        : {
-            ...followUpNode(
-              ctx,
-              say,
-              { zh: "（她睡着了。桌上的留言本翻开着，写着 {number}。）", en: "(She is asleep. Her guest book lies open at {number}.)" },
-              { zh: "有参考的例子吗？为什么想这样改？", en: "Is there an example you like, and why would you change it?" },
-            ),
-            name: say({ zh: "产品主创的留言本", en: "The Product Creator's guest book" }),
-          },
     progress: progressNode,
     thanks: thanksNode,
   },
@@ -280,8 +292,8 @@ export const CREATOR: NpcDef = {
 
 export const MAILSLOT: NpcDef = {
   id: "mailslot",
-  name: { zh: "收件箱 · 铜信槽", en: "Inbox · brass mail slot" },
-  heading: { zh: "前台 · 登记与分诊", en: "Reception & triage" },
+  name: { zh: "铜信槽", en: "Brass mail slot" },
+  heading: { zh: "前门", en: "Front door" },
   color: "#d9a43a",
   portrait: null,
   nodes: {
@@ -296,4 +308,68 @@ export const MAILSLOT: NpcDef = {
     progress: progressNode,
     thanks: thanksNode,
   },
+};
+
+/** The two closed "即将开放" doors on the hallway: knocking gets a friendly answer from behind. */
+export const DOOR: NpcDef = {
+  id: "door",
+  name: { zh: "关着的门", en: "Closed door" },
+  heading: { zh: "走廊", en: "Hallway" },
+  color: "#c9a27a",
+  portrait: null,
+  nodes: {
+    root: (_ctx, say) => ({
+      lines: [say({ zh: "（咚咚。）门锁着，里面还在装修。", en: "(Knock knock.) It's locked; they're still fitting it out." })],
+      choices: [choice(say(OK), LEAVE)],
+    }),
+    press: (_ctx, say) => ({
+      heading: say({ zh: "晨报印刷所", en: "Morning-report press" }),
+      lines: [
+        say({
+          zh: "（咚咚。）门里传来刨木头的声音：“晨报印刷所即将开放！现在的晨报在大厅的印刷机上。”",
+          en: "(Knock knock.) Planing sounds from inside: “The morning-report press opens soon! Today's report is on the printing press in the hall.”",
+        }),
+      ],
+      choices: [choice(say(OK), LEAVE)],
+    }),
+    archive: (_ctx, say) => ({
+      heading: say({ zh: "档案馆", en: "Archive" }),
+      lines: [
+        say({
+          zh: "（咚咚。）没人应门，门缝里飘出旧纸的味道。档案馆即将开放；往期的东西先在大厅的档案架上找。",
+          en: "(Knock knock.) No answer, only a smell of old paper. The archive opens soon; for now, past things are on the archive shelf in the hall.",
+        }),
+      ],
+      choices: [choice(say(OK), LEAVE)],
+    }),
+  },
+};
+
+const CREATURE_COLOURS: Record<CreatureId, string> = {
+  dragon: "#e8a050",
+  fox: "#f4f1ea",
+  owl: "#c89a6a",
+  rabbit: "#7fd1a8",
+};
+
+function creatureNpc(id: CreatureId): NpcDef {
+  const c = CREATURES.find((candidate) => candidate.id === id) ?? CREATURES[0];
+  return {
+    id,
+    name: c.name,
+    heading: c.name,
+    color: CREATURE_COLOURS[id],
+    portrait: null,
+    nodes: {
+      root: (_ctx: TalkContext, say: Say) => ({ lines: [say(c.line)], choices: [choice(say({ zh: "再见", en: "Goodbye" }), LEAVE)] }),
+    },
+  };
+}
+
+/** Each little creature says its one line. */
+export const CREATURE_NPCS: Record<CreatureId, NpcDef> = {
+  dragon: creatureNpc("dragon"),
+  fox: creatureNpc("fox"),
+  owl: creatureNpc("owl"),
+  rabbit: creatureNpc("rabbit"),
 };

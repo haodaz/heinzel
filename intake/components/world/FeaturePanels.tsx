@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState, type CSSProperties, type FormEvent } from "react";
-import { PRODUCTS, projectById, type ProjectId } from "@/lib/projects";
+import { loadInsightBrief, type InsightBrief } from "@/lib/insight";
+import { PRODUCTS, isProjectId, projectById, type ProjectId } from "@/lib/projects";
 import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
 import { textWithoutNotes } from "@/lib/requestProject";
 import { submitRequest } from "@/lib/submitRequest";
@@ -287,12 +288,91 @@ function ArchiveView({ requests, onViewReceipt }: Readonly<Pick<FeaturePanelsPro
   );
 }
 
-/** The analyst's cork board: the themes so far, counted by kind and by product. */
-function ThemesView({ requests }: Readonly<Pick<FeaturePanelsProps, "requests">>) {
-  const { t, locale } = useLanguage();
+/**
+ * The analysis wall: the themes so far counted by kind and by product, a few example quotes per kind, and the latest
+ * insight brief once the crew's analyst has written one (a clear empty state before either exists).
+ */
+export function ThemesView({ requests }: Readonly<Pick<FeaturePanelsProps, "requests">>) {
+  const { t } = useLanguage();
+  const [brief, setBrief] = useState<InsightBrief | null | undefined>(undefined);
+  useEffect(() => {
+    let active = true;
+    void loadInsightBrief().then((loaded) => {
+      if (active) setBrief(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const table = themeTable(requests);
-  if (table.total === 0) return <p className="hint">{t("themesEmpty")}</p>;
   return (
+    <div className="stack themes-view">
+      {table.total === 0 ? <p className="hint">{t("themesEmpty")}</p> : <ThemeCounts table={table} />}
+      <section className="stack" aria-label={t("themesBrief")}>
+        <h3 className="caps">{t("themesBrief")}</h3>
+        {brief === undefined && <p className="hint">{t("listLoading")}</p>}
+        {brief === null && <p className="hint">{t("themesBriefEmpty")}</p>}
+        {brief && <BriefView brief={brief} />}
+      </section>
+    </div>
+  );
+}
+
+function BriefView({ brief }: Readonly<{ brief: InsightBrief }>) {
+  const { t, locale } = useLanguage();
+  return (
+    <>
+      {brief.createdAt && <p className="hint">{formatReceiptTime(brief.createdAt, locale)}</p>}
+      {brief.themes.length > 0 && (
+        <>
+          <h4 className="caps">{t("themesBriefThemes")}</h4>
+          <ul className="themes-brief">
+            {brief.themes.map((theme) => (
+              <li key={`${theme.projectId}:${theme.theme}`}>
+                <strong>{theme.theme}</strong>
+                {isProjectId(theme.projectId) && ` · ${projectById(theme.projectId).short[locale]}`} · {theme.count}
+                {theme.quotes.map((said) => (
+                  <q key={said} className="themes-quote">
+                    {said}
+                  </q>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {brief.insights.length > 0 && (
+        <>
+          <h4 className="caps">{t("themesInsights")}</h4>
+          <ul>
+            {brief.insights.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {brief.recommendations.length > 0 && (
+        <>
+          <h4 className="caps">{t("themesRecommendations")}</h4>
+          <ol>
+            {brief.recommendations.map((rec) => (
+              <li key={rec.rank}>
+                <strong>{rec.title}</strong>
+                {rec.why && ` · ${rec.why}`}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </>
+  );
+}
+
+function ThemeCounts({ table }: Readonly<{ table: ReturnType<typeof themeTable> }>) {
+  const { t, locale } = useLanguage();
+  const kinds = table.kinds.filter((kind) => table.byKind[kind] > 0);
+  return (
+    <>
     <table className="themes-table">
       <thead>
         <tr>
@@ -306,18 +386,32 @@ function ThemesView({ requests }: Readonly<Pick<FeaturePanelsProps, "requests">>
         </tr>
       </thead>
       <tbody>
-        {table.kinds
-          .filter((kind) => table.byKind[kind] > 0)
-          .map((kind) => (
-            <tr key={kind}>
-              <th scope="row">{t(KIND_LABELS[kind])}</th>
-              {table.projects.map((id) => (
-                <td key={id}>{table.count[kind][id] ?? 0}</td>
-              ))}
-              <td>{table.byKind[kind]}</td>
-            </tr>
-          ))}
+        {kinds.map((kind) => (
+          <tr key={kind}>
+            <th scope="row">{t(KIND_LABELS[kind])}</th>
+            {table.projects.map((id) => (
+              <td key={id}>{table.count[kind][id] ?? 0}</td>
+            ))}
+            <td>{table.byKind[kind]}</td>
+          </tr>
+        ))}
       </tbody>
     </table>
+    <section className="stack" aria-label={t("themesQuotes")}>
+      <h3 className="caps">{t("themesQuotes")}</h3>
+      <ul className="themes-quotes">
+        {kinds.map((kind) => (
+          <li key={kind}>
+            <strong>{t(KIND_LABELS[kind])}</strong>
+            {table.quotes[kind].map((said) => (
+              <q key={said} className="themes-quote">
+                {said}
+              </q>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
+    </>
   );
 }

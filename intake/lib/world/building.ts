@@ -41,15 +41,14 @@ export interface RoomModule<Id extends string = string> {
   /** false: reserved for later; only its closed door and a "Coming soon" sign show on the hallway wall. */
   open: boolean;
   /** Where the door is: on which wall of which space, and its centre along that wall. */
-  door: { space: string; wall: "back" | "left"; at: number; width: number };
+  door: { space: string; wall: "back" | "left" | "front"; at: number; width: number };
   hotspots: readonly RoomHotspot<Id>[];
   /** Furniture footprints nobody walks through. */
   blockers: readonly Box[];
   props: readonly Placement[];
-  /** Things in its walls: the front door and mail slot (left wall, at z), the moon window (back wall, at x). */
+  /** Things in its walls: the front door (low front wall, at x; the porch and mail slot come with it), the moon windows. */
   wallFeatures?: {
-    door?: number;
-    mailSlot?: number;
+    frontDoor?: number;
     /** Round moon windows in the back wall (their x). */
     windows?: readonly number[];
     /** Round moon windows in the left wall (their z). */
@@ -73,6 +72,10 @@ export interface RoomModule<Id extends string = string> {
 export interface ZoneSign {
   id: string;
   label: { zh: string; en: string };
+  /** One plain line under the sign: what happens here. */
+  subtitle?: { zh: string; en: string };
+  /** The hotspot clicking the sign opens (the zone's NPC or feature). */
+  opens?: string;
   x: number;
   y: number;
   z: number;

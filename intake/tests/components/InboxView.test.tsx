@@ -80,7 +80,7 @@ describe("InboxView request list", () => {
 
     const items = list().getAllByRole("listitem").filter((item) => item.classList.contains("request-item"));
     expect(items).toHaveLength(2);
-    expect(within(items[0]).getByText("Needs you")).toBeTruthy();
+    expect(within(items[0]).getByText("Waiting for Hao Dazhuang")).toBeTruthy();
     expect(within(items[0]).getByText("Which browser?")).toBeTruthy();
     expect(within(items[0]).getByRole("link", { name: "shot.png" }).getAttribute("href")).toBe("/api/attachments/a1");
     expect(within(items[0]).getByText("(2 KB)")).toBeTruthy();
@@ -98,7 +98,7 @@ describe("InboxView request list", () => {
     fireEvent.click(screen.getByRole("button", { name: "中文" }));
 
     const zhList = within(screen.getByRole("region", { name: "请求列表" }));
-    expect(zhList.getByText("需要你处理")).toBeTruthy();
+    expect(zhList.getByText("等好大壮决定")).toBeTruthy();
     expect(zhList.getByText("夜班留言：")).toBeTruthy();
     expect(zhList.getByRole("button", { name: "刷新" })).toBeTruthy();
   });

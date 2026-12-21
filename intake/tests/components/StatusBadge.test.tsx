@@ -15,7 +15,7 @@ describe("StatusBadge", () => {
     ["triaged", "Triaged", "已分类"],
     ["in_progress", "In progress", "处理中"],
     ["done", "Done", "已完成"],
-    ["needs_you", "Needs you", "需要你处理"],
+    ["needs_you", "Waiting for Hao Dazhuang", "等好大壮决定"],
   ] as const)("labels %s in both languages", (status: RequestStatus, english, chinese) => {
     const { unmount } = render(
       <LanguageProvider>

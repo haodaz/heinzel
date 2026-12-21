@@ -28,7 +28,8 @@ describe("the receptionist's first read", () => {
     for (const kind of REQUEST_KINDS) expect(KIND_GUIDE[kind]).toBeTruthy();
     expect(KIND_GUIDE.data).toBe("analyst");
     expect(KIND_GUIDE.bug).toBe("fixer");
-    expect(KIND_GUIDE.taste).toBe("creator");
+    // the Product Creator decides taste, but she does not chat in the workshop: the receptionist asks for an example
+    expect(KIND_GUIDE.taste).toBe("reception");
   });
 
   it("counts the kinds for the analyst's themes", () => {

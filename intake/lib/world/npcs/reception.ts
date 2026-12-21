@@ -5,7 +5,9 @@
 import { PRODUCTS, projectById, type ProjectId } from "../../projects";
 import { formatRequestNumber } from "../../receipt";
 import { followUpNode, go, choice, commonChoices, LEAVE, progressNode, thanksNode, type NpcDef, type Text } from "../talkTypes";
+import { jobLine } from "../roles";
 import { KIND_GUIDE, type RequestKind } from "../triage";
+import { RELEASE_RULE } from "./crew";
 
 const S = {
   firstVisit: {
@@ -34,9 +36,10 @@ const S = {
   ],
   crewLines: [
     {
-      zh: "我在前台登记、分诊，看看每件事该找谁。修理精灵修 bug、做小改动，都在单独的分支上，好大壮点头之前什么都不上线。",
-      en: "I check people in and sort each request to the right elf. The fixer fixes bugs and makes small changes, each on its own branch; nothing goes live before Hao Dazhuang says yes.",
+      zh: "我在前台登记、分诊，看看每件事该找谁。修理精灵修 bug、做小改动，每件都在单独的分支上，出预览给你看。",
+      en: "I check people in and sort each request to the right elf. The fixer fixes bugs and makes small changes, each on its own branch with a preview.",
     },
+    RELEASE_RULE,
     {
       zh: "检查精灵用 SonarQube 和 Tirion 把每一处改动都过一遍。分析墙的老法师把大家的反馈整理成洞察。",
       en: "The checker goes over every change with SonarQube and Tirion. The old analyst at the analysis wall turns everyone's feedback into insights.",
@@ -46,8 +49,8 @@ const S = {
       en: "And the reporter writes the night's progress into the morning report, the first thing Hao Dazhuang reads when she wakes.",
     },
     {
-      zh: "工坊里的家具也各有用处：我桌边的前台铃可以给好大壮留言，门边的信槽投递需求，后墙的看板墙看每件需求走到哪一步。",
-      en: "The furniture works too: the bell on my desk leaves Hao Dazhuang a message, the mail slot by the door takes requests, and the board on the back wall shows how far every request has got.",
+      zh: "工坊里的家具也各有用处：我桌边的前台铃可以给好大壮留言，前门外的信槽投递需求，后墙的看板墙看每件需求走到哪一步。",
+      en: "The furniture works too: the bell on my desk leaves Hao Dazhuang a message, the mail slot outside the front door takes requests, and the board on the back wall shows how far every request has got.",
     },
     {
       zh: "印刷机印着最新的晨报，档案架上有往期晨报和做完的需求，老法师的软木板上是大家反馈的主题，检查站的记录板写着最近的检查。",
@@ -61,8 +64,8 @@ const S = {
       en: "That sounds like a bug. Go to the workbench and tell the fixer how to make it happen.",
     },
     taste: {
-      zh: "这像是界面和品味的事，得产品主创拍板。去她的办公室留个话吧。",
-      en: "That is a question of look and taste; the Product Creator decides those. Leave her a note in her office.",
+      zh: "这像是界面和品味的事，要等好大壮拍板。我把它放到她桌上，她醒来会看到。有参考的例子可以补充一下。",
+      en: "That is a question of look and taste; Hao Dazhuang decides those. I'll put it on her desk for when she wakes. Add an example you like if you have one.",
     },
     data: {
       zh: "这像是个数据问题，去分析墙找老法师聊聊细节吧。",
@@ -96,6 +99,10 @@ const S = {
     zh: "能具体说说是哪个页面、想要什么结果吗？",
     en: "Which page is it about, and what result would you like?",
   },
+  tasteQuestion: {
+    zh: "有参考的例子吗？为什么想这样改？",
+    en: "Is there an example you like, and why would you change it?",
+  },
 };
 
 export const RECEPTION: NpcDef = {
@@ -108,11 +115,11 @@ export const RECEPTION: NpcDef = {
     root: (ctx, say) =>
       ctx.name === null
         ? {
-            lines: [say(ctx.logins ? S.firstVisitLogin : S.firstVisit)],
+            lines: [jobLine(RECEPTION.name, "reception", ctx.locale), say(ctx.logins ? S.firstVisitLogin : S.firstVisit)],
             choices: [choice(say(S.register), { kind: "register" }), choice(say(S.who), go("who")), choice(ctx.t("choiceLeave"), LEAVE)],
           }
         : {
-            lines: [say(S.welcomeBack, { name: ctx.name })],
+            lines: [jobLine(RECEPTION.name, "reception", ctx.locale), say(S.welcomeBack, { name: ctx.name })],
             choices: [
               choice(say(S.send), { kind: "send" }),
               choice(say(S.who), go("who")),
@@ -145,9 +152,10 @@ export const RECEPTION: NpcDef = {
       const number = formatRequestNumber(last.request.requestNumber);
       const to = KIND_GUIDE[last.kind];
       const receipt = choice(say(S.receipt), { kind: "receipt", requestId: last.request.id });
+      const question = last.kind === "taste" ? S.tasteQuestion : S.vagueQuestion;
       const onward =
         to === "reception"
-          ? choice(say(S.addMore), { kind: "answer", requestId: last.request.id, question: say(S.vagueQuestion) })
+          ? choice(say(S.addMore), { kind: "answer", requestId: last.request.id, question: say(question) })
           : choice(say(S.takeMe), { kind: "guide", to, node: "followup" });
       return {
         lines: [say(S.received, { number }), say(S.read[last.kind])],

@@ -143,7 +143,18 @@ describe("zone signs and their labels", () => {
       expect(sign.x).toBeLessThan(HALL_FOOTPRINT.x1);
       expect(sign.y).toBeGreaterThan(1.8);
     }
-    expect(labelText({ zh: "分诊台", en: "Triage" })).toBe("分诊台 · Triage");
+    // one language: the current UI language, not both
+    expect(labelText({ zh: "前台 · 登记与分诊", en: "Reception & triage" }, "zh")).toBe("前台 · 登记与分诊");
+    expect(labelText({ zh: "前台 · 登记与分诊", en: "Reception & triage" }, "en")).toBe("Reception & triage");
+  });
+
+  it("gives every station's sign a plain one-line job in both languages", () => {
+    for (const sign of HALL_SIGNS) {
+      expect(sign.subtitle?.zh, sign.id).toBeTruthy();
+      expect(sign.subtitle?.en, sign.id).toBeTruthy();
+    }
+    expect(HALL_SIGNS.find((s) => s.id === "workbench")?.subtitle?.zh).toBe("改代码：修 bug、做小改动，开分支出预览");
+    expect(HALL_SIGNS.find((s) => s.id === "analysis")?.opens).toBe("CORKBOARD");
   });
 
   it("places a label at its projected point and hides it off screen or behind the camera", () => {

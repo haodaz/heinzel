@@ -2,7 +2,7 @@
 // visitor's language from live data. The trees themselves live in lib/world/npcs/.
 
 import type { TalkTarget } from "./dialogue";
-import { ANALYST, CHECKER, CREATOR, FIXER, MAILSLOT, REPORTER } from "./npcs/crew";
+import { ANALYST, CHECKER, CREATOR, CREATURE_NPCS, DOOR, FIXER, MAILSLOT, REPORTER } from "./npcs/crew";
 import { RECEPTION } from "./npcs/reception";
 import { sayer, type NpcDef, type NpcId, type TalkContext, type TalkNode } from "./talkTypes";
 
@@ -16,6 +16,8 @@ export const NPCS: Record<NpcId, NpcDef> = {
   reporter: REPORTER,
   creator: CREATOR,
   mailslot: MAILSLOT,
+  door: DOOR,
+  ...CREATURE_NPCS,
 };
 
 /** A conversation in progress: who, and which topic. */
@@ -27,7 +29,12 @@ export interface TalkState {
 /** Who you talk to when you talk to something in the room, and the topic it opens on. */
 export function talkFor(target: TalkTarget): TalkState {
   if (target.kind === "crew") return { npc: target.role === "triage" ? "reception" : target.role, node: "root" };
+  if (target.kind === "creature") return { npc: target.id, node: "root" };
   switch (target.id) {
+    case "PRESS_DOOR":
+      return { npc: "door", node: "press" };
+    case "ARCHIVE_DOOR":
+      return { npc: "door", node: "archive" };
     case "INBOX":
       return { npc: "mailslot", node: "root" };
     case "TRIAGE":
@@ -53,6 +60,13 @@ export function targetFor(npc: NpcId): TalkTarget {
       return { kind: "spot", id: "INBOX" };
     case "creator":
       return { kind: "spot", id: "CREATOR_DESK" };
+    case "door":
+      return { kind: "spot", id: "PRESS_DOOR" };
+    case "dragon":
+    case "fox":
+    case "owl":
+    case "rabbit":
+      return { kind: "creature", id: npc };
     default:
       return { kind: "crew", role: npc };
   }

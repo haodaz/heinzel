@@ -5,6 +5,7 @@
 import type { RoomModule } from "../building";
 import { layoutBlockers, layoutPlacements, parseLayout } from "../furniture";
 import type { Box } from "../layout-types";
+import { ZONE_JOBS } from "../roles";
 import bedroomFile from "./bedroom.layout.json";
 import hallwayFile from "./hallway.layout.json";
 
@@ -20,7 +21,11 @@ export const HALLWAY: RoomModule = {
   footprint: HALLWAY_FOOTPRINT,
   open: true,
   door: { space: "hall", wall: "left", at: -6, width: 4 },
-  hotspots: [],
+  // the closed "即将开放" doors on its back wall: visitors can knock
+  hotspots: [
+    { id: "PRESS_DOOR", at: { x: 12, z: -7.9 }, stand: { x: 12, z: -6.9 }, hit: { w: 1.2, h: 2.2, d: 0.4, y: 1.1 } },
+    { id: "ARCHIVE_DOOR", at: { x: 15, z: -7.9 }, stand: { x: 15, z: -6.9 }, hit: { w: 1.2, h: 2.2, d: 0.4, y: 1.1 } },
+  ],
   layout: HALLWAY_LAYOUT.items,
   blockers: layoutBlockers(HALLWAY_LAYOUT.items),
   props: layoutPlacements(HALLWAY_LAYOUT.items),
@@ -41,7 +46,17 @@ export const BEDROOM: RoomModule<BedroomHotspot> = {
   layout: BEDROOM_LAYOUT.items,
   blockers: layoutBlockers(BEDROOM_LAYOUT.items),
   props: layoutPlacements(BEDROOM_LAYOUT.items),
-  signs: [{ id: "bedroom", label: { zh: "产品主创的卧室", en: "The Product Creator's bedroom" }, x: 19.5, y: 2.6, z: -7.6 }],
+  signs: [
+    {
+      id: "bedroom",
+      label: { zh: "产品主创的卧室", en: "The Product Creator's bedroom" },
+      subtitle: ZONE_JOBS.bedroom,
+      opens: "CREATOR_BED",
+      x: 19.5,
+      y: 2.6,
+      z: -7.6,
+    },
+  ],
   wallFeatures: { starry: true },
   lights: [{ x: 22, y: 1.6, z: -6.5, color: 0xffc98a, intensity: 3.5, distance: 6 }],
 };

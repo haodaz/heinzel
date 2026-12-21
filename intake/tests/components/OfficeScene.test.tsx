@@ -149,7 +149,7 @@ describe("OfficeScene", () => {
     const onOpenCard = vi.fn();
     const card = request(7, "needs_you");
     render(<Scene requests={[card]} onOpenCard={onOpenCard} />);
-    fireEvent.click(scene().getByRole("button", { name: "HZ-0007 · Needs you, open receipt" }));
+    fireEvent.click(scene().getByRole("button", { name: "HZ-0007 · Waiting for Hao Dazhuang, open receipt" }));
     expect(onOpenCard).toHaveBeenCalledWith(card);
   });
 

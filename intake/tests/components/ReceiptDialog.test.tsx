@@ -95,7 +95,7 @@ describe("ReceiptDialog", () => {
     expect(within(dialog).getByText("HZ-0007")).toBeTruthy();
     expect(field("提交人")).toBe("Ada");
     expect(field("提交时间（北京时间）")).toMatch(/2026年12月20日.*18:00/);
-    expect(field("当前状态")).toBe("需要你处理");
+    expect(field("当前状态")).toBe("等好大壮决定");
     expect(field("请求内容")).toContain("Fix the login button");
     expect(field("附件")).toBe("shot.pngdata.csv");
     expect(within(dialog).getByText("接下来")).toBeTruthy();

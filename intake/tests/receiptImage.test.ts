@@ -171,7 +171,7 @@ describe("layoutReceipt", () => {
   it("draws the status as a badge in its colours", () => {
     const layout = layoutReceipt(contentIn("en", { ...request, status: "needs_you" }), measure);
     expect(layout.ops).toContainEqual(expect.objectContaining({ kind: "rect", fill: "#8f4a17", height: 30 }));
-    expect(layout.ops).toContainEqual(expect.objectContaining({ kind: "text", text: "Needs you", color: "#ffffff" }));
+    expect(layout.ops).toContainEqual(expect.objectContaining({ kind: "text", text: "Waiting for Hao Dazhuang", color: "#ffffff" }));
   });
 });
 

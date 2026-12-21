@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { readDeviceValue, subscribeToDeviceValues, writeDeviceValue } from "@/lib/deviceStorage";
 import { guessProject, type ProjectGuess } from "@/lib/projectGuess";
 import { myRequests, type BannerLine, type SideTab } from "@/lib/dashboard";
 import { cardsByStation } from "@/lib/office/stations";
 import type { IntakeRequest } from "@/lib/types";
 import { targetKey, type TalkTarget } from "@/lib/world/dialogue";
 import { featureForSpot, type FeaturePanel } from "@/lib/world/features";
-import type { HotspotId } from "@/lib/world/layout";
+import { HINT_SEEN_KEY, helpLine, hintSeen } from "@/lib/world/help";
 import type { VisitorLook } from "@/lib/world/manifest";
 import { buildTalk, talkFor, targetFor, type NpcId, type TalkChoice, type TalkContext } from "@/lib/world/talk";
+import { verbFor } from "@/lib/world/verbs";
 import type { TalkState } from "@/lib/world/talk";
 import { classifyRequest, type RequestKind } from "@/lib/world/triage";
 import { isTouchDevice, prefersReducedMotion } from "@/lib/world3d/support";
@@ -19,6 +21,7 @@ import { RequestForm, type ProjectPick } from "../RequestForm";
 import { useCreatorAwake } from "../useCreatorAwake";
 import { Joystick } from "./Joystick";
 import { FeaturePanels } from "./FeaturePanels";
+import { HoverCard } from "./HoverCard";
 import { PlacePanel } from "./PlacePanel";
 import { AnswerCard, CheckInCard } from "./SystemCards";
 import { TalkView } from "./TalkView";
@@ -112,14 +115,21 @@ export function WorkshopWorld({
   }, []);
   /** Where the receptionist is walking the visitor, and the topic that opens on arrival. */
   const guide = useRef<{ target: TalkTarget; talk: TalkState } | null>(null);
-  const latest = useRef({ requests, awake, onFailure, preview, look, name });
+  const latest = useRef({ requests, awake, onFailure, preview, look, name, locale });
   useEffect(() => {
-    latest.current = { requests, awake, onFailure, preview, look, name };
-  }, [requests, awake, onFailure, preview, look, name]);
+    latest.current = { requests, awake, onFailure, preview, look, name, locale };
+  }, [requests, awake, onFailure, preview, look, name, locale]);
 
   /** The panel a feature opened (bell, board, press, archive, cork board, check log), and the hover hint. */
   const [panel, setPanel] = useState<Exclude<FeaturePanel, "mailslot"> | null>(null);
-  const [hover, setHover] = useState<{ spot: HotspotId; x: number; y: number } | null>(null);
+  const [hover, setHover] = useState<{ target: TalkTarget; x: number; y: number } | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  // the controls hint shows once, on the first visit; afterwards the ⓘ button opens the help card
+  const seenHint = useSyncExternalStore(
+    subscribeToDeviceValues,
+    () => hintSeen(readDeviceValue(HINT_SEEN_KEY)),
+    () => true,
+  );
 
   const arrive = useCallback((target: TalkTarget) => {
     const waiting = guide.current;
@@ -159,9 +169,14 @@ export function WorkshopWorld({
             onNear: setNear,
             onInteract: arrive,
             onFailure: () => latest.current.onFailure(),
-            onHover: (spot, at) => setHover(spot && at ? { spot, ...at } : null),
+            onHover: (target, at) => setHover(target && at ? { target, ...at } : null),
           },
-          { mobile: isTouchDevice(), reducedMotion: prefersReducedMotion(), look: latest.current.look },
+          {
+            mobile: isTouchDevice(),
+            reducedMotion: prefersReducedMotion(),
+            look: latest.current.look,
+            locale: latest.current.locale,
+          },
         );
         engine.current = created;
         created.setCreatorAwake(latest.current.awake);
@@ -200,6 +215,10 @@ export function WorkshopWorld({
   useEffect(() => {
     engine.current?.setCreatorAwake(awake);
   }, [awake, ready]);
+
+  useEffect(() => {
+    engine.current?.setLocale(locale);
+  }, [locale, ready]);
 
   useEffect(() => {
     // the conversation is hidden in the preview (no HUD) and comes back on entering the workshop
@@ -296,6 +315,11 @@ export function WorkshopWorld({
         // back to the form, which sends with the chosen product; the receipt follows
         settleProject({ project: action.project, source: action.source });
         break;
+      case "panel":
+        // "给她留言", "看分析墙", …: the conversation hands over to the panel
+        close();
+        setPanel(action.panel);
+        break;
       default:
         close();
     }
@@ -389,7 +413,7 @@ export function WorkshopWorld({
         hidden={near === null || talk !== null || paused || preview}
         onClick={() => engine.current?.talk()}
       >
-        {t("talkPrompt")}
+        {near && verbFor(near, { creatorAwake: awake, editMode })[locale]}
         {!touch && <kbd>E</kbd>}
       </button>
       {hud && talk === null && (
@@ -418,7 +442,29 @@ export function WorkshopWorld({
             <button type="button" className="cam-button" aria-label={t("camRecentre")} onClick={() => engine.current?.recentre()}>
               ⤢
             </button>
+            <button
+              type="button"
+              className="cam-button"
+              aria-label={t("helpButton")}
+              aria-expanded={helpOpen}
+              onClick={() => setHelpOpen((open) => !open)}
+            >
+              ⓘ
+            </button>
           </div>
+          {helpOpen && (
+            <section className="world-help" aria-label={t("helpTitle")}>
+              <h3 className="caps">{t("helpTitle")}</h3>
+              <ul>
+                {(["helpMove", "helpTalk", "helpUse", "helpZoom", "helpViews"] as const).map((key) => (
+                  <li key={key}>{helpLine(t(key), locale)}</li>
+                ))}
+              </ul>
+              <button type="button" className="button button-small" onClick={() => setHelpOpen(false)}>
+                {t("panelClose")}
+              </button>
+            </section>
+          )}
           <div className="world-tools">
             <button
               type="button"
@@ -435,20 +481,20 @@ export function WorkshopWorld({
               {t("lookChange")}
             </button>
           </div>
-          {!touch && <p className="world-hint">{t("worldHint")}</p>}
+          {!seenHint && (
+            <div className="world-hint" role="note">
+              <p>{t(touch ? "worldHintTouch" : "worldHint")}</p>
+              <button type="button" className="button button-small" onClick={() => writeDeviceValue(HINT_SEEN_KEY, "1")}>
+                {t("hintDismiss")}
+              </button>
+            </div>
+          )}
           {/* shown on touch screens and narrow windows (CSS hides it on wide screens with a mouse) */}
           {ready && <Joystick onMove={move} />}
         </>
       )}
       {hud && editMode && <PlacePanel engine={engine} ready={ready} />}
-      {hud && hover && talk === null && (
-        <p className="feature-hint" role="tooltip" style={{ left: hover.x, top: hover.y }}>
-          {(() => {
-            const feature = featureForSpot(hover.spot);
-            return feature ? feature.hint[locale] : null;
-          })()}
-        </p>
-      )}
+      {hud && hover && talk === null && panel === null && <HoverCard hover={hover} context={context} />}
       {hud && panel && (
         <FeaturePanels
           panel={panel}

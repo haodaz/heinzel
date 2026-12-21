@@ -50,10 +50,23 @@ import { arrivals, planTransfers, type Transfer } from "../world/transfers";
 import { Actor, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard, makeCardMaterial } from "./actors";
 import * as P from "./props";
 import * as Q from "./props2";
+import * as R from "./props3";
 import { createBoardTexture } from "./boardTexture";
-import { FEATURES, featureForSpot, featureLabel } from "../world/features";
-import type { HotspotId } from "../world/layout";
-import { BOARD_PLACE } from "../world/rooms/hall";
+import { FEATURES, featureLabel } from "../world/features";
+import { CREATURES, CRYSTAL_SPOTS, FOX_SPOTS, MUSHROOM_SPOTS, SPARKLES_AT, type CreatureId } from "../world/creatures";
+import { sameTarget } from "../world/dialogue";
+import type { Locale } from "../i18n/locale";
+import {
+  BOARD_PLACE,
+  ENTRANCE,
+  FRONT_DOOR_WIDTH,
+  FRONT_DOOR_X,
+  FRONT_WALL_HEIGHT,
+  HALL_FOOTPRINT,
+  MAIL_SLOT,
+  PORCH,
+  PORCH_STEP,
+} from "../world/rooms/hall";
 import { beamStubs, type Placement } from "../world/building";
 import { layoutPlacements, type LayoutItem } from "../world/furniture";
 import { labelOpacity, labelScreen, labelText } from "../world/labels";
@@ -79,7 +92,7 @@ export interface WorkshopEvents {
   /** WebGL stopped working (context lost): show the flat scene instead. */
   onFailure: () => void;
   /** The pointer rests on (or left) something that opens a feature: its hotspot, and where on the canvas (px). */
-  onHover?: (spot: HotspotId | null, at: { x: number; y: number } | null) => void;
+  onHover?: (target: TalkTarget | null, at: { x: number; y: number } | null) => void;
 }
 
 /** A pointer on the floor, for the place mode (world units). */
@@ -93,7 +106,11 @@ export interface WorkshopOptions {
   mobile: boolean;
   reducedMotion: boolean;
   look: VisitorLook;
+  /** The UI language: labels in the room show only this one. */
+  locale?: Locale;
 }
+
+type Text = { zh: string; en: string };
 
 const YAW = 0.66;
 const PITCH = 0.62;
@@ -123,6 +140,10 @@ const CAMERA_OUTLINE: readonly [number, number, number][] = (() => {
   points.push([b.x0, ROOM.wallHeight + 0.6, b.z0], [b.x1, ROOM.wallHeight + 0.6, b.z0], [b.x0, ROOM.wallHeight, b.z1]);
   return points;
 })();
+/** The closed "即将开放" rooms and the door hotspot knocking on each. */
+const CLOSED_DOORS: Record<string, string> = { press: "PRESS_DOOR", archive: "ARCHIVE_DOOR" };
+/** Where the reception elf stands to take letters out of the in-tray just inside the front door. */
+const INTRAY_STAND: Point = { x: CARD_SPOTS.inbox.x, z: CARD_SPOTS.inbox.z - 0.7 };
 /** Where the Product Creator lies asleep: a little left of the bed's middle, so her head lands on the pillow. */
 const SLEEP_SPOT = { x: CREATOR_POSTS.bed.x - 0.06, z: CREATOR_POSTS.bed.z };
 /** Height of the lying figure's middle: just above the quilt, so most of her shows. */
@@ -166,15 +187,7 @@ const KEY_DIRECTIONS: Record<string, [number, number]> = {
   arrowright: [1, 0],
 };
 
-function targetsEqual(a: TalkTarget | null, b: TalkTarget | null): boolean {
-  if (a === null || b === null) {
-    return a === b;
-  }
-  if (a.kind === "crew" && b.kind === "crew") {
-    return a.role === b.role;
-  }
-  return a.kind === "spot" && b.kind === "spot" && a.id === b.id;
-}
+const targetsEqual = sameTarget;
 
 /** Turns a move in world space into the facing it shows on screen. */
 function facingOfMove(dx: number, dz: number) {
@@ -218,14 +231,25 @@ export class Workshop {
   private readonly zees: THREE.Sprite[] = [];
   private readonly signs: THREE.Sprite[] = [];
   private look: VisitorLook = "visitor_1";
-  private readonly labels: { element: HTMLElement; at: THREE.Vector3 }[] = [];
+  private readonly labels: { element: HTMLElement; at: THREE.Vector3; text: Text; sub?: Text }[] = [];
+  private locale: Locale = "zh";
+  /** The entrance's tall parts (doorway, porch roof): they fade while the visitor is inside so they hide nothing. */
+  private readonly frontParts: THREE.Group[] = [];
+  private frontOpacity = 1;
+  private readonly creatures: {
+    id: CreatureId;
+    group: THREE.Group;
+    pos: Point;
+    step: (dt: number, t: number) => void;
+  }[] = [];
+  private creatorBusy: { dots: THREE.Sprite; papers: THREE.Group; steam: THREE.Points } | null = null;
   private labelLayer: HTMLElement | null = null;
   private board: {
     mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
     texture: THREE.CanvasTexture;
     update: (requests: readonly IntakeRequest[]) => void;
   } | null = null;
-  private hovered: HotspotId | null = null;
+  private hovered: TalkTarget | null = null;
   private editHandler: ((pointer: FloorPointer) => void) | null = null;
   private editDown = false;
   private selectionOutline: THREE.Line | null = null;
@@ -289,6 +313,7 @@ export class Workshop {
     canvas.style.cssText = "width:100%;height:100%;display:block;touch-action:none";
     canvas.setAttribute("aria-hidden", "true");
     el.appendChild(canvas);
+    this.locale = options.locale ?? "zh";
     this.scene.background = new THREE.Color(0x0e0c16);
     this.scene.add(this.root);
     if (!options.mobile) {
@@ -424,9 +449,8 @@ export class Workshop {
         this.place(grid, mid, 0, f.z0 + 1 / 16);
       } else {
         // a left wall runs along −z once turned: its start is at the front (z = to)
-        const local = (at: number | undefined) => (within(at) === undefined ? undefined : segment.to - (at as number));
         const windows = (features.sideWindows ?? []).filter((at) => within(at) !== undefined).map((at) => segment.to - at);
-        const grid = P.wall(length, H, { door: local(features.door), mailSlot: local(features.mailSlot), windows });
+        const grid = P.wall(length, H, { windows });
         this.place(grid, f.x0 + 1 / 16, 0, mid, quarter);
       }
     }
@@ -438,17 +462,92 @@ export class Workshop {
       }
       for (const sign of room.signs ?? []) {
         this.place(Q.signBoard(), sign.x, sign.y, sign.z);
-        this.addLabel(labelText(sign.label), sign.x, sign.y + 0.2, sign.z + 0.1);
+        this.addLabel(sign.label, sign.x, sign.y + 0.2, sign.z + 0.1, "zone-label", sign.subtitle, sign.opens);
       }
     }
     for (const room of closed) {
       const host = BUILDING_ROOMS.find((candidate) => candidate.id === room.door.space)?.footprint;
       if (!host) continue;
-      const sign = makeSign([`${room.label.zh} · 即将开放`, `${room.label.en} · Coming soon`]);
-      if (room.door.wall === "back") sign.position.set(room.door.at, 2.45, host.z0 + 0.35);
-      else sign.position.set(host.x0 + 0.35, 2.45, room.door.at);
-      this.root.add(sign);
-      this.signs.push(sign);
+      const at = room.door.wall === "back" ? { x: room.door.at, z: host.z0 + 0.3 } : { x: host.x0 + 0.3, z: room.door.at };
+      this.place(Q.signBoard(), at.x, 2.3, at.z);
+      this.addLabel(
+        { zh: `${room.label.zh} · 即将开放`, en: `${room.label.en} · Coming soon` },
+        at.x,
+        2.5,
+        at.z + 0.1,
+        "zone-label",
+        undefined,
+        CLOSED_DOORS[room.id],
+      );
+    }
+    this.buildEntrance();
+  }
+
+  /**
+   * The front of the hall, at the bottom of the screen: a low cut-away wall either side of the doorway, the doorway
+   * with the brass mail slot, and the roofed porch (玄关) on the street: deck, step, posts with lanterns, a doormat and
+   * the hanging shop sign. The tall parts fade while the visitor is inside so they never hide the hall.
+   */
+  private buildEntrance(): void {
+    const f = HALL_FOOTPRINT;
+    const wallZ = f.z1 - 0.08;
+    const width = ENTRANCE.post * 2 + ENTRANCE.door + ENTRANCE.panel;
+    const left = FRONT_DOOR_X - FRONT_DOOR_WIDTH / 2 - ENTRANCE.post;
+    const right = left + width;
+    for (const [a, b] of [
+      [f.x0, left],
+      [right, f.x1],
+    ]) {
+      if (b - a > 0.05) this.place(R.lowWall(b - a, FRONT_WALL_HEIGHT), (a + b) / 2, 0, wallZ);
+    }
+    const fade = (group: THREE.Group) => {
+      group.traverse((object) => {
+        if (object instanceof THREE.Mesh) (object.material as THREE.Material).transparent = true;
+      });
+      this.frontParts.push(group);
+    };
+    fade(this.place(R.frontEntrance(ENTRANCE, MAIL_SLOT.y), left + width / 2, 0, wallZ));
+    // the door stands open into the hall, along the inside of its left post
+    this.place(R.doorLeaf(FRONT_DOOR_WIDTH - 0.1, ENTRANCE.height - 0.2), left + ENTRANCE.post + 0.05, FLOOR, f.z1 - 0.7, Math.PI / 2);
+    // the porch deck and the step down to the street
+    const porchW = PORCH.x1 - PORCH.x0;
+    const porchD = PORCH.z1 - PORCH.z0;
+    const porchX = (PORCH.x0 + PORCH.x1) / 2;
+    this.place(P.plinth(porchW + 0.1, porchD, PLINTH), porchX, -PLINTH, (PORCH.z0 + PORCH.z1) / 2, 0, 1, 4);
+    this.place(P.floorSlab(porchW, porchD), porchX, 0, (PORCH.z0 + PORCH.z1) / 2, 0, 1, 2);
+    this.place(
+      P.plinth(PORCH_STEP.x1 - PORCH_STEP.x0, PORCH_STEP.z1 - PORCH_STEP.z0, PLINTH / 2),
+      (PORCH_STEP.x0 + PORCH_STEP.x1) / 2,
+      -PLINTH,
+      (PORCH_STEP.z0 + PORCH_STEP.z1) / 2,
+      0,
+      1,
+      4,
+    );
+    this.place(R.doormat(), FRONT_DOOR_X, FLOOR, f.z1 + 0.55);
+    fade(this.place(R.porchRoof(porchW, porchD), porchX, 0, (PORCH.z0 + PORCH.z1) / 2, 0, 2));
+    // the hanging shop sign under the porch's front beam
+    this.place(R.signBracket(1.2), porchX, 2.02, PORCH.z1 - 0.12);
+    const shop = makeSign(["Heinzel", "夜班工坊"]);
+    shop.scale.set(1.15, 0.43, 1);
+    shop.position.set(porchX, 1.78, PORCH.z1 - 0.08);
+    this.root.add(shop);
+    this.signs.push(shop);
+    const light = new THREE.PointLight(0xffc070, this.options.mobile ? 1.5 : 2.5, 5, 1.6);
+    light.position.set(porchX, 1.7, PORCH.z1 - 0.3);
+    this.root.add(light);
+  }
+
+  /** The entrance fades to let the hall show while the visitor is inside, and is solid on the porch. */
+  private stepFront(dt: number): void {
+    const want = this.visitorPos.z > HALL_FOOTPRINT.z1 - 0.4 || this.preview ? 1 : 0.35;
+    const next = this.options.reducedMotion ? want : this.frontOpacity + (want - this.frontOpacity) * lerpFactor(dt, 6);
+    if (Math.abs(next - this.frontOpacity) < 1e-3 && next === want && this.frontOpacity === want) return;
+    this.frontOpacity = next;
+    for (const group of this.frontParts) {
+      group.traverse((object) => {
+        if (object instanceof THREE.Mesh) (object.material as THREE.Material).opacity = next;
+      });
     }
   }
 
@@ -481,8 +580,11 @@ export class Workshop {
     this.placeFurniture(roomId, layoutPlacements(items));
   }
 
-  /** A crisp HTML label over a signboard, moved every frame to follow its point in the room. */
-  private addLabel(text: string, x: number, y: number, z: number, className = "zone-label"): void {
+  /**
+   * A crisp HTML label over a signboard in the current language, with an optional one-line subtitle (the zone's
+   * job), moved every frame to follow its point in the room. A label that `opens` something walks the visitor there.
+   */
+  private addLabel(text: Text, x: number, y: number, z: number, className = "zone-label", sub?: Text, opens?: string): void {
     if (!this.labelLayer) {
       this.labelLayer = document.createElement("div");
       this.labelLayer.className = "zone-labels";
@@ -491,9 +593,34 @@ export class Workshop {
     }
     const element = document.createElement("span");
     element.className = className;
-    element.textContent = text;
+    const spot = opens ? HOTSPOTS.find((candidate) => candidate.id === opens) : undefined;
+    if (spot) {
+      element.classList.add("is-link");
+      element.addEventListener("click", () => {
+        if (!this.paused && !this.preview && !this.editHandler) this.guideTo({ kind: "spot", id: spot.id });
+      });
+    }
     this.labelLayer.appendChild(element);
-    this.labels.push({ element, at: new THREE.Vector3(x, y, z) });
+    const label = { element, at: new THREE.Vector3(x, y, z), text, sub };
+    this.labels.push(label);
+    this.writeLabel(label);
+  }
+
+  private writeLabel(label: { element: HTMLElement; text: Text; sub?: Text }): void {
+    label.element.textContent = labelText(label.text, this.locale);
+    if (label.sub) {
+      const sub = document.createElement("span");
+      sub.className = "zone-label-sub";
+      sub.textContent = labelText(label.sub, this.locale);
+      label.element.appendChild(sub);
+    }
+  }
+
+  /** Switches the room's labels to the UI language. */
+  setLocale(locale: Locale): void {
+    if (locale === this.locale) return;
+    this.locale = locale;
+    for (const label of this.labels) this.writeLabel(label);
   }
 
   private placeLabels(): void {
@@ -524,7 +651,15 @@ export class Workshop {
     this.board = { mesh, texture, update };
     if (this.requests) update(this.requests);
     for (const feature of FEATURES) {
-      this.addLabel(featureLabel(feature), feature.labelAt.x, feature.labelAt.y, feature.labelAt.z, "zone-label feature-label");
+      this.addLabel(
+        { zh: featureLabel(feature, "zh"), en: featureLabel(feature, "en") },
+        feature.labelAt.x,
+        feature.labelAt.y,
+        feature.labelAt.z,
+        "zone-label feature-label",
+        undefined,
+        feature.spot,
+      );
     }
   }
 
@@ -544,9 +679,156 @@ export class Workshop {
       const group = this.place(P.floatingCandle(), x, y, z, 0, 1.8, 2);
       this.candles.push({ group, base: y, phase: i * 1.7 });
     });
+    // glowing crystals in two corners, blue mushrooms either side of the porch, sparkles by the analysis wall
+    for (const spot of CRYSTAL_SPOTS) this.place(P.crystalCluster(), spot.x, spot.y + FLOOR, spot.z, 0, 1.9);
+    for (const spot of MUSHROOM_SPOTS) this.place(P.mushrooms(), spot.x, -PLINTH, spot.z, 0, 2);
     if (!this.options.reducedMotion) {
       this.motes();
+      this.analysisSparkles();
     }
+    this.buildCreatures();
+  }
+
+  /** Little twinkles drifting in front of the analysis wall. */
+  private analysisSparkles(): void {
+    const count = 14;
+    const points = this.particleCloud(count, 0xd8c8ff, 3, 0.9);
+    const at = SPARKLES_AT;
+    this.particles.push({
+      points,
+      step: (positions, _dt, t) => {
+        for (let i = 0; i < count; i++) {
+          const life = (t * 0.25 + i / count) % 1;
+          positions[i * 3] = at.x + Math.sin(i * 2.1 + t * 0.6) * 1.2;
+          positions[i * 3 + 1] = at.y + Math.sin(i * 1.3 + t) * 0.5 + life * 0.3;
+          positions[i * 3 + 2] = at.z + 0.3 + Math.cos(i * 0.9 + t * 0.5) * 0.25;
+        }
+      },
+    });
+  }
+
+  /**
+   * The creatures of the original painting, each with an idle loop: the baby dragon asleep on the stove (breathing,
+   * tiny smoke puffs), the two-tailed fox spirit trotting between the lounge and the bedroom door and curling up, the
+   * spectacled owl on its shelf (turning its head, blinking) and the jade moon rabbit on the round window's sill.
+   */
+  private buildCreatures(): void {
+    const still = this.options.reducedMotion;
+    for (const c of CREATURES) {
+      const pos = { ...c.at };
+      if (c.id === "dragon") {
+        const group = this.place(P.dragon(), pos.x, c.y + FLOOR, pos.z, 0, 1.3, 0.75);
+        const base = group.scale.y;
+        const puffs = still ? null : this.particleCloud(4, 0xcfcadb, 4, 0.55);
+        const head = { x: pos.x + 0.22, y: c.y + 0.3, z: pos.z + 0.08 };
+        if (puffs) {
+          this.particles.push({
+            points: puffs,
+            step: (positions, _dt, t) => {
+              for (let i = 0; i < 4; i++) {
+                const life = (t * 0.35 + i / 4) % 1;
+                positions[i * 3] = head.x + life * 0.18 + Math.sin(t + i) * 0.03;
+                positions[i * 3 + 1] = head.y + life * 0.6;
+                positions[i * 3 + 2] = head.z;
+              }
+            },
+          });
+        }
+        this.creatures.push({
+          id: c.id,
+          group,
+          pos,
+          step: (_dt, t) => {
+            if (!still) group.scale.y = base * (1 + Math.sin(t * 1.6) * 0.06);
+          },
+        });
+      } else if (c.id === "owl") {
+        const group = new THREE.Group();
+        group.position.set(pos.x, c.y + FLOOR, pos.z);
+        this.root.add(group);
+        const body = this.place(R.owlBody(), 0, 0, 0);
+        const open = this.place(R.owlHead(false), 0, 0.36, 0.02);
+        const shut = this.place(R.owlHead(true), 0, 0.36, 0.02);
+        for (const part of [body, open, shut]) group.add(part);
+        shut.visible = false;
+        this.creatures.push({
+          id: c.id,
+          group,
+          pos,
+          step: (_dt, t) => {
+            if (still) return;
+            const turn = Math.sin(t * 0.45) > 0.6 ? Math.sin(t * 0.9) * 0.9 : 0;
+            open.rotation.y = turn;
+            shut.rotation.y = turn;
+            const blink = t % 4.3 < 0.16;
+            open.visible = !blink;
+            shut.visible = blink;
+          },
+        });
+      } else if (c.id === "rabbit") {
+        const group = this.place(P.jadeRabbit(), pos.x, c.y, pos.z, 0, 1.1, 2);
+        const base = group.position.y;
+        this.creatures.push({
+          id: c.id,
+          group,
+          pos,
+          step: (_dt, t) => {
+            if (still) return;
+            group.position.y = base + Math.max(0, Math.sin(t * 2.2)) * (Math.sin(t * 0.3) > 0.7 ? 0.05 : 0);
+            group.rotation.y = Math.sin(t * 0.25) * 0.3;
+          },
+        });
+      } else {
+        this.buildFox(pos);
+      }
+    }
+  }
+
+  /** The fox spirit: curls up at one spot, then trots to the other, and curls up again. */
+  private buildFox(pos: Point): void {
+    const group = new THREE.Group();
+    group.position.set(pos.x, FLOOR, pos.z);
+    this.root.add(group);
+    const curled = this.place(P.fox(), 0, 0, 0);
+    const standing = this.place(R.foxStanding(), 0, 0, 0);
+    group.add(curled, standing);
+    standing.visible = false;
+    const fox = { at: 0, path: [] as Point[], rest: 6 };
+    this.creatures.push({
+      id: "fox",
+      group,
+      pos,
+      step: (dt, t) => {
+        if (this.options.reducedMotion) return;
+        if (fox.path.length === 0) {
+          fox.rest -= dt;
+          curled.scale.y = 1 + Math.sin(t * 1.4) * 0.04;
+          if (fox.rest > 0) return;
+          fox.at = (fox.at + 1) % FOX_SPOTS.length;
+          fox.path = findPath(this.grid, pos, FOX_SPOTS[fox.at]) ?? [];
+          fox.rest = 14 + (t % 7);
+          if (fox.path.length === 0) return;
+        }
+        const next = fox.path[0];
+        const dx = next.x - pos.x;
+        const dz = next.z - pos.z;
+        const dist = Math.hypot(dx, dz);
+        const step = 1.3 * dt;
+        if (dist <= step) {
+          pos.x = next.x;
+          pos.z = next.z;
+          fox.path.shift();
+        } else {
+          pos.x += (dx / dist) * step;
+          pos.z += (dz / dist) * step;
+          standing.rotation.y = Math.atan2(-dz, dx);
+        }
+        const walking = fox.path.length > 0;
+        curled.visible = !walking;
+        standing.visible = walking;
+        group.position.set(pos.x, FLOOR + (walking ? Math.abs(Math.sin(t * 9)) * 0.03 : 0), pos.z);
+      },
+    });
   }
 
   /** The sleeping town around the building: sky, cobbles, houses, cats, lanterns, the fountain and the snow. */
@@ -568,8 +850,6 @@ export class Workshop {
     this.canal = canalMesh();
     this.root.add(this.canal);
     this.place(P.stoneBridge(), BRIDGE_AT.x, -PLINTH, BRIDGE_AT.z, 0, 1, 2);
-    // a stone step up to the front door
-    this.place(P.plinth(0.8, 1.4, PLINTH / 2), ROOM.main.x0 - 0.45, -PLINTH, ROOM.door.z, 0, 1, 4);
     if (!this.options.mobile) {
       for (const at of LANTERNS.slice(0, 2)) {
         const light = new THREE.PointLight(0xffc070, 3, 7, 1.6);
@@ -586,7 +866,7 @@ export class Workshop {
     const points = this.particleCloud(count, 0xffffff, 2.2, 0.75);
     const rand = P.seeded(31);
     // only outside the building, and never drawn over it (the fall is checked along the view direction)
-    const footprints = BUILDING_ROOMS.filter((room) => room.open).map((room) => room.footprint);
+    const footprints = [...BUILDING_ROOMS.filter((room) => room.open).map((room) => room.footprint), ROOM.porch];
     const slant = { toward: { x: Math.sin(YAW), z: Math.cos(YAW) }, slope: Math.tan(PITCH) };
     const area = { x0: TOWN.x0 + 10, z0: TOWN.z0 + 8, x1: TOWN.x1 - 10, z1: TOWN.z1 - 4 };
     const flakes = scatterSnow(count, area, footprints, 0.6, slant, rand);
@@ -646,6 +926,57 @@ export class Workshop {
       this.root.add(zee);
       this.zees.push(zee);
     }
+    this.buildCreatorBusy();
+  }
+
+  /** Her busy loop while awake: a "…" bubble, papers piling up on the desk, a little steam from her mug. */
+  private buildCreatorBusy(): void {
+    const dots = makeBadge("…", { fill: "#fffaf1", ink: "#3a2a1c", outline: "#3a2a1c" }, 0.28);
+    dots.visible = false;
+    this.root.add(dots);
+    const papers = new THREE.Group();
+    const desk = CARD_SPOTS.creator;
+    papers.position.set(desk.x - 0.75, desk.y + FLOOR, desk.z + 0.05);
+    papers.visible = false;
+    const paper = new THREE.MeshStandardMaterial({ color: 0xfaf2df, roughness: 0.9 });
+    for (let i = 0; i < 8; i++) {
+      const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.012, 0.16), paper);
+      sheet.position.set((i % 2) * 0.012, i * 0.016, 0);
+      sheet.rotation.y = (i % 3) * 0.08 - 0.08;
+      papers.add(sheet);
+    }
+    this.root.add(papers);
+    const steam = this.particleCloud(5, 0xffffff, 3, 0.45);
+    steam.visible = false;
+    const mug = { x: desk.x + 0.25, y: desk.y + 0.12, z: desk.z - 0.1 };
+    this.particles.push({
+      points: steam,
+      step: (positions, _dt, t) => {
+        for (let i = 0; i < 5; i++) {
+          const life = (t * 0.5 + i / 5) % 1;
+          positions[i * 3] = mug.x + Math.sin(t * 2 + i) * 0.03;
+          positions[i * 3 + 1] = mug.y + life * 0.35;
+          positions[i * 3 + 2] = mug.z;
+        }
+      },
+    });
+    this.creatorBusy = { dots, papers, steam };
+  }
+
+  private stepCreator(t: number): void {
+    const busy = this.creatorBusy;
+    if (busy && this.creatorAwake) {
+      // heads-down: a quick typing/scribbling bob, papers piling up, "…" over her head
+      this.creator.hop = this.options.reducedMotion ? 0 : Math.abs(Math.sin(t * 12)) * 0.018;
+      const shown = this.options.reducedMotion ? 5 : 2 + (Math.floor(t / 3) % 7);
+      busy.papers.children.forEach((sheet, i) => {
+        sheet.visible = i < shown;
+      });
+      const head = CREATOR_POSTS.desk;
+      busy.dots.position.set(head.x + 0.25, 1.15 + (this.options.reducedMotion ? 0 : Math.sin(t * 3) * 0.03), head.z);
+      busy.dots.material.opacity = this.options.reducedMotion ? 1 : 0.6 + Math.abs(Math.sin(t * 1.5)) * 0.4;
+    }
+    this.creator.update(t, YAW);
   }
 
   private addActor(id: CharacterId, seed: number, scale: number): Actor {
@@ -674,6 +1005,19 @@ export class Workshop {
         mesh,
         target: { kind: "crew", role: member.role },
         stand: () => (member.legs.length === 0 ? station.stand : { x: member.pos.x, z: member.pos.z + 0.6 }),
+      });
+    }
+    for (const entry of this.creatures) {
+      const spec = CREATURES.find((c) => c.id === entry.id);
+      if (!spec) continue;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 0.6), material);
+      mesh.userData.creature = { pos: entry.pos, y: spec.y };
+      mesh.position.set(entry.pos.x, spec.y + 0.3, entry.pos.z);
+      this.root.add(mesh);
+      this.hits.push({
+        mesh,
+        target: { kind: "creature", id: entry.id },
+        stand: () => (entry.id === "fox" ? { x: entry.pos.x, z: entry.pos.z + 0.7 } : spec.stand),
       });
     }
   }
@@ -804,13 +1148,19 @@ export class Workshop {
     this.creator.facing = "F";
     this.creator.flip = false;
     if (this.creatorAwake) {
-      // standing behind her desk, facing the room
+      // at her desk, heads-down over her work
       this.creator.group.position.set(CREATOR_POSTS.desk.x, FLOOR, CREATOR_POSTS.desk.z);
     } else {
       // lying along the bed's diagonal, head on the pillow; her back sinks into the quilt like under a blanket
+      this.creator.hop = 0;
       this.creator.group.position.set(SLEEP_SPOT.x, SLEEP_HEIGHT, SLEEP_SPOT.z);
     }
     for (const zee of this.zees) zee.visible = !this.creatorAwake;
+    if (this.creatorBusy) {
+      this.creatorBusy.dots.visible = this.creatorAwake;
+      this.creatorBusy.papers.visible = this.creatorAwake;
+      this.creatorBusy.steam.visible = this.creatorAwake && !this.options.reducedMotion;
+    }
   }
 
   private stackStation(request: IntakeRequest): StationId | null {
@@ -892,8 +1242,12 @@ export class Workshop {
       }
       this.rebuildStacks();
     };
-    const standAt = (station: StationId): Point =>
-      station === member.role ? member.post : hotspot(STATION_HOTSPOTS[station]).stand;
+    const standAt = (station: StationId): Point => {
+      if (station === member.role) return member.post;
+      // letters through the slot land in the in-tray just inside the door: fetch them there, not out on the porch
+      if (station === "inbox") return INTRAY_STAND;
+      return hotspot(STATION_HOTSPOTS[station]).stand;
+    };
     const legs: Leg[] = [];
     if (job.from === member.role) pickUp();
     else legs.push({ to: standAt(job.from), arrive: pickUp });
@@ -1039,6 +1393,7 @@ export class Workshop {
     const candidates: { at: Point; target: TalkTarget }[] = [];
     for (const member of this.crew.values()) candidates.push({ at: member.pos, target: { kind: "crew", role: member.role } });
     for (const spot of HOTSPOTS) candidates.push({ at: spot.at, target: { kind: "spot", id: spot.id } });
+    for (const entry of this.creatures) candidates.push({ at: entry.pos, target: { kind: "creature", id: entry.id } });
     const found = this.paused ? null : nearestTarget(this.visitorPos, candidates);
     const target = found?.target ?? null;
     if (!targetsEqual(target, this.near)) {
@@ -1125,9 +1480,9 @@ export class Workshop {
     this.root.add(this.selectionOutline);
   }
 
-  /** Shows what a feature is for while the pointer rests on it (the page draws the hint). */
+  /** Tells the page what the pointer rests on (a feature, a person, a creature), so it can show a hint or a card. */
   private hover(event: PointerEvent): void {
-    let spot: HotspotId | null = null;
+    let found: TalkTarget | null = null;
     if (!this.paused && !this.preview) {
       const rect = this.renderer.domElement.getBoundingClientRect();
       const pointer = new THREE.Vector2(
@@ -1136,17 +1491,16 @@ export class Workshop {
       );
       this.ray.setFromCamera(pointer, this.camera);
       const hit = this.ray.intersectObjects(this.hits.map((entry) => entry.mesh), false)[0];
-      const target = hit ? this.hits.find((candidate) => candidate.mesh === hit.object)?.target : undefined;
-      spot = target?.kind === "spot" && featureForSpot(target.id) ? target.id : null;
-      if (spot !== null || this.hovered !== null) {
+      found = (hit ? this.hits.find((candidate) => candidate.mesh === hit.object)?.target : undefined) ?? null;
+      if (found !== null || this.hovered !== null) {
         const rectEl = this.el.getBoundingClientRect();
-        this.events.onHover?.(spot, spot === null ? null : { x: event.clientX - rectEl.left, y: event.clientY - rectEl.top });
+        this.events.onHover?.(found, found === null ? null : { x: event.clientX - rectEl.left, y: event.clientY - rectEl.top });
       }
     } else if (this.hovered !== null) {
       this.events.onHover?.(null, null);
     }
-    this.hovered = spot;
-    this.renderer.domElement.style.cursor = spot === null ? "" : "pointer";
+    this.hovered = found;
+    this.renderer.domElement.style.cursor = found === null ? "" : "pointer";
   }
 
   /** Where a pointer meets the floor, or null. */
@@ -1369,7 +1723,11 @@ export class Workshop {
     for (const entry of this.hits) {
       const member = entry.mesh.userData.follow as CrewMember | undefined;
       if (member) entry.mesh.position.set(member.pos.x, 0.5, member.pos.z);
+      const creature = entry.mesh.userData.creature as { pos: Point; y: number } | undefined;
+      if (creature) entry.mesh.position.set(creature.pos.x, creature.y + 0.3, creature.pos.z);
     }
+    for (const creature of this.creatures) creature.step(dt, t);
+    this.stepFront(dt);
   }
 
   private readonly loop = () => {
@@ -1380,7 +1738,7 @@ export class Workshop {
     const t = this.clock.elapsedTime;
     this.stepVisitor(dt, t);
     for (const member of this.crew.values()) this.stepCrew(member, dt, t);
-    this.creator.update(t, YAW);
+    this.stepCreator(t);
     this.stepDrops(dt);
     this.stepAmbient(dt, t);
     this.aim(false, dt);
@@ -1426,6 +1784,14 @@ export class Workshop {
     this.cardMaterial.dispose();
     clearSheetCache();
     for (const sign of this.signs) disposeSprite(sign);
+    if (this.creatorBusy) {
+      disposeSprite(this.creatorBusy.dots);
+      this.creatorBusy.papers.traverse((object) => {
+        if (object instanceof THREE.Mesh) object.geometry.dispose();
+      });
+      const sheet = this.creatorBusy.papers.children[0];
+      if (sheet instanceof THREE.Mesh) (sheet.material as THREE.Material).dispose();
+    }
     this.labelLayer?.remove();
     this.setEditSelection(null);
     if (this.board) {

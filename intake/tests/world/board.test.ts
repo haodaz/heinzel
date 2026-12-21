@@ -31,8 +31,8 @@ function request(requestNumber: number, status: RequestStatus, extra: Partial<In
 
 describe("the project board's columns", () => {
   it("has the request flow plus the messages lane, in both languages", () => {
-    expect(BOARD_COLUMNS.map((c) => c.label.zh)).toEqual(["新信", "分诊中", "修理中", "检查中", "等主创", "完成", "留言"]);
-    expect(BOARD_COLUMNS.map((c) => c.label.en)).toEqual(["New", "Triage", "Fixing", "Checking", "Needs you", "Done", "Messages"]);
+    expect(BOARD_COLUMNS.map((c) => c.label.zh)).toEqual(["新信", "分诊中", "修理中", "检查中", "等好大壮", "完成", "留言"]);
+    expect(BOARD_COLUMNS.map((c) => c.label.en)).toEqual(["New", "Triage", "Fixing", "Checking", "Her decision", "Done", "Messages"]);
     expect(BOARD_PROJECTS).toEqual(["edu-dashboard", "notice", "afterschool", "heinzel"]);
   });
 
@@ -114,7 +114,13 @@ describe("the workshop's features", () => {
     expect(new Set(FEATURES.map((f) => f.spot)).size).toBe(FEATURES.length);
     expect(featureForSpot("BOARD")?.panel).toBe("board");
     expect(featureForSpot("FIXER")).toBeNull();
-    expect(featureLabel(FEATURES[0])).toBe("🔔 前台铃 · 找好大壮 · Reception bell");
+    // one language only: the current UI language
+    expect(featureLabel(FEATURES[0], "zh")).toBe("🔔 前台铃");
+    expect(featureLabel(FEATURES[0], "en")).toBe("🔔 Reception bell");
+    for (const feature of FEATURES) {
+      expect(featureLabel(feature, "zh")).not.toContain(feature.label.en);
+      expect(featureLabel(feature, "en")).not.toContain(feature.label.zh);
+    }
   });
 
   it("hides the notes the server adds before the migrations run", () => {

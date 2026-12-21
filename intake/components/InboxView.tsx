@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
-import { bannerLine, viewHref, type SideTab, type View } from "@/lib/dashboard";
+import { bannerLine, myRequests, viewHref, type SideTab, type View } from "@/lib/dashboard";
 import { fill } from "@/lib/office/bubbles";
 import type { IntakeRequest } from "@/lib/types";
 import type { VisitorLook } from "@/lib/world/manifest";
@@ -181,7 +181,7 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
         logins={account.logins}
         paused={receipt !== null || editingName}
         preview={preview}
-        banner={bannerLine(sceneRequests, t)}
+        banner={bannerLine(sceneRequests, t, myRequests(sceneRequests, name, userId))}
         source={source}
         receptionCall={receptionCall}
         onCheckIn={checkIn}

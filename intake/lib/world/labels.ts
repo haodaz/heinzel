@@ -38,7 +38,7 @@ export function labelOpacity(zoom: number, maxZoom: number): number {
   return 1 - t * 0.5;
 }
 
-/** A label's text: the Chinese name, a dot, the English name. */
-export function labelText(label: { zh: string; en: string }): string {
-  return `${label.zh} · ${label.en}`;
+/** A label's text in the current UI language only (both languages made the labels far too wide). */
+export function labelText(label: { zh: string; en: string }, locale: "zh" | "en"): string {
+  return label[locale];
 }

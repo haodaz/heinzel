@@ -20,7 +20,7 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = [
   { id: "triage", label: { zh: "分诊中", en: "Triage" } },
   { id: "fixing", label: { zh: "修理中", en: "Fixing" } },
   { id: "checking", label: { zh: "检查中", en: "Checking" } },
-  { id: "needs_you", label: { zh: "等主创", en: "Needs you" } },
+  { id: "needs_you", label: { zh: "等好大壮", en: "Her decision" } },
   { id: "done", label: { zh: "完成", en: "Done" } },
   { id: "messages", label: { zh: "留言", en: "Messages" } },
 ];

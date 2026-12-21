@@ -2,21 +2,27 @@
 // gathered from the building's room modules (lib/world/rooms/, listed in BUILDING_ROOMS). Pure data shared by the
 // engine (where things stand) and the tests (every spot is reachable on foot).
 //
-// The main hall runs x -12..10, z -8..8 (back wall at z = -8, left wall with the front door at x = -12). A hallway
+// The main hall runs x -12..10, z -8..8 (back wall at z = -8, left wall at x = -12, the low front wall with the front
+// door and the porch at z = 8, at the bottom of the screen). A hallway
 // continues along the back wall to the right (x 10..17, z -8..-4) with two closed doors for later rooms, and ends
 // in the Product Creator's bedroom (x 17..23, z -8..-1). A standing character is about 0.9 units tall, roughly one
 // desk high and 1/25 of the hall's long side.
 
 import type { StationId } from "../office/stations";
 import { buildingBounds, walkAreas, wallSegments, type RoomModule } from "./building";
+import { FANTASY_BLOCKERS } from "./creatures";
 import type { Box, Point } from "./layout-types";
 import {
   CREATOR_DESK_POST,
-  FRONT_DOOR_Z,
+  FRONT_DOOR_WIDTH,
+  FRONT_DOOR_X,
   HALL,
   HALL_CARD_SPOTS,
   HALL_CREW_POSTS,
   HALL_FOOTPRINT,
+  PORCH,
+  PORCH_STEP,
+  PORCH_WALK,
 } from "./rooms/hall";
 import { ARCHIVE, BEDROOM, BEDROOM_BED_POST, HALLWAY, PRESS } from "./rooms/others";
 
@@ -41,6 +47,9 @@ export const HOTSPOT_IDS = [
   "ARCHIVE_SHELF",
   "CORKBOARD",
   "INSPECTION",
+  // the closed "即将开放" doors on the hallway (knock)
+  "PRESS_DOOR",
+  "ARCHIVE_DOOR",
 ] as const;
 export type HotspotId = (typeof HOTSPOT_IDS)[number];
 
@@ -61,21 +70,28 @@ export const WALK_MARGIN = 0.22;
 /** The walking grid's cell size. */
 export const CELL = 0.25;
 
+const ROOMS_BOX = buildingBounds(BUILDING_ROOMS);
+
 export const ROOM = {
-  /** The rectangle around every open room: the walk grid's extent. */
-  bounds: buildingBounds(BUILDING_ROOMS) satisfies Box,
+  /** The rectangle around every open room and the porch: the walk grid's extent. */
+  bounds: { ...ROOMS_BOX, z1: Math.max(ROOMS_BOX.z1, PORCH_STEP.z1) } satisfies Box,
+  /** The rectangle around the open rooms only (the building's walls). */
+  rooms: ROOMS_BOX satisfies Box,
   main: HALL_FOOTPRINT,
   wallHeight: 3.6,
-  /** Just inside the front door on the left wall. */
-  spawn: { x: HALL_FOOTPRINT.x0 + 1, z: FRONT_DOOR_Z } satisfies Point,
-  door: { z: FRONT_DOOR_Z, width: 1.2 },
+  /** On the porch, just up the step from the street: visitors walk up through the front door into the hall. */
+  spawn: { x: FRONT_DOOR_X, z: PORCH.z1 - 0.45 } satisfies Point,
+  /** The front door in the front wall (at the bottom of the screen). */
+  door: { x: FRONT_DOOR_X, z: HALL_FOOTPRINT.z1, width: FRONT_DOOR_WIDTH },
+  porch: PORCH,
+  porchStep: PORCH_STEP,
 };
 
 /** The back and left walls of every open room, solid or open to the next room. */
 export const WALL_SEGMENTS = wallSegments(BUILDING_ROOMS);
 
 /** Where a character can stand: inside the open rooms and through the doorways between them. */
-export const WALK_AREAS: readonly Box[] = walkAreas(BUILDING_ROOMS, WALK_MARGIN);
+export const WALK_AREAS: readonly Box[] = [...walkAreas(BUILDING_ROOMS, WALK_MARGIN), PORCH_WALK];
 
 /** The posts at both ends of every opening between two rooms (the archways). */
 const ARCHWAY_POSTS: Box[] = WALL_SEGMENTS.filter((segment) => segment.kind === "opening").flatMap((segment) => {
@@ -97,6 +113,7 @@ const ARCHWAY_POSTS: Box[] = WALL_SEGMENTS.filter((segment) => segment.kind === 
 export const BLOCKERS: readonly Box[] = [
   ...BUILDING_ROOMS.filter((room) => room.open).flatMap((room) => room.blockers),
   ...ARCHWAY_POSTS,
+  ...FANTASY_BLOCKERS,
 ];
 
 export const HOTSPOTS: readonly Hotspot[] = BUILDING_ROOMS.filter((room) => room.open).flatMap(
