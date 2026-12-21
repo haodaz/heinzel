@@ -1,6 +1,5 @@
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
-import { AppHeader } from "@/components/AppHeader";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import "./globals.css";
 
@@ -12,17 +11,14 @@ export const metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f1dcb6",
+  themeColor: "#15120c",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
       <body>
-        <LanguageProvider>
-          <AppHeader />
-          {children}
-        </LanguageProvider>
+        <LanguageProvider>{children}</LanguageProvider>
       </body>
     </html>
   );

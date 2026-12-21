@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { FRAME_PADDING, NARROW_SHARE, frameRoom, type ViewBounds } from "@/lib/world/camera";
+import {
+  FRAME_PADDING,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  NARROW_SHARE,
+  clampZoom,
+  frameRoom,
+  type ViewBounds,
+} from "@/lib/world/camera";
 
 // A room 12 wide and 6 tall in the view plane, not centred on the origin.
 const room: ViewBounds = { minX: -4, maxX: 8, minY: -1, maxY: 5 };
@@ -53,6 +61,25 @@ describe("workshop camera framing", () => {
     // the frame is taller than the room here, so it stays centred up and down
     expect(left.cy).toBeCloseTo(2);
     expect(left.hw / left.hh).toBeCloseTo(aspect);
+  });
+
+  it("zooms in around the visitor, never past the room's edges, and out to a wider frame", () => {
+    const close = frameRoom(room, 2, { x: 7.5, y: 2 }, 0.5);
+    expect(close.hw).toBeCloseTo(6 * FRAME_PADDING * 0.5);
+    expect(close.cx + close.hw).toBeCloseTo(room.maxX);
+    const middle = frameRoom(room, 2, { x: 2.5, y: 2.2 }, 0.5);
+    expect(middle.cx).toBeCloseTo(2.5);
+    expect(middle.cy).toBeCloseTo(2.2);
+    const wide = frameRoom(room, 2, { x: 7.5, y: 2 }, 1.5);
+    expect(wide.cx).toBeCloseTo(2);
+    expect(wide.hw).toBeCloseTo(6 * FRAME_PADDING * 1.5);
+  });
+
+  it("keeps the zoom within its limits", () => {
+    expect(clampZoom(0.01)).toBe(MIN_ZOOM);
+    expect(clampZoom(9)).toBe(MAX_ZOOM);
+    expect(clampZoom(0.8)).toBe(0.8);
+    expect(clampZoom(Number.NaN)).toBe(1);
   });
 
   it("treats a broken aspect as square", () => {

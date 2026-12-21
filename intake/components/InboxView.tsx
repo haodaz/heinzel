@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
+import { bannerLine, type SideTab, type View } from "@/lib/dashboard";
+import { fill } from "@/lib/office/bubbles";
 import type { IntakeRequest } from "@/lib/types";
 import type { VisitorLook } from "@/lib/world/manifest";
 import { webglAvailable } from "@/lib/world3d/support";
+import { AppHeader } from "./AppHeader";
 import { NamePrompt } from "./NamePrompt";
 import { OfficeScene } from "./OfficeScene";
 import { ReceiptDialog } from "./ReceiptDialog";
@@ -13,6 +16,9 @@ import { SignOutButton } from "./SignOutButton";
 import { useLanguage } from "./LanguageProvider";
 import { useRequests } from "./useRequests";
 import { useSenderName } from "./useSenderName";
+import { Dashboard } from "./shell/Dashboard";
+import { SidePanel } from "./shell/SidePanel";
+import { ViewTabs } from "./shell/ViewTabs";
 import { LookPicker } from "./world/LookPicker";
 import { WorkshopWorld } from "./world/WorkshopWorld";
 import { WorldPanel } from "./world/WorldPanel";
@@ -20,7 +26,6 @@ import { useVisitorLook } from "./world/useVisitorLook";
 
 const NO_REQUESTS: readonly IntakeRequest[] = [];
 
-type Panel = "send" | "list" | "both";
 type Support = "unknown" | "webgl" | "flat";
 
 let support: Support | null = null;
@@ -52,19 +57,33 @@ export function InboxView({ source = null }: Readonly<InboxViewProps>) {
   const detected = useSyncExternalStore(subscribeNever, getClientSupport, getServerSupport);
   const [failed, setFailed] = useState(false);
   const [pickingLook, setPickingLook] = useState(false);
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [view, setView] = useState<View>("world");
+  const [sideTab, setSideTab] = useState<SideTab>("requests");
+  const [collapsed, setCollapsed] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [editingName, setEditingName] = useState(false);
   const [receipt, setReceipt] = useState<IntakeRequest | null>(null);
 
   const handleSubmitted = useCallback(
     (created: IntakeRequest | null) => {
-      setPanel(null);
+      setSideTab("requests");
       reload();
       setReceipt(created);
     },
     [reload],
   );
   const closeReceipt = useCallback(() => setReceipt(null), []);
-  const closePanel = useCallback(() => setPanel(null), []);
+  const closeName = useCallback(() => setEditingName(false), []);
+  /** Opens the docked panel (the bottom sheet on phones) on a tab, in the world view. */
+  const openSide = useCallback((tab: SideTab) => {
+    setView("world");
+    setSideTab(tab);
+    setCollapsed(false);
+    setSheetOpen(true);
+  }, []);
+  const openForm = useCallback(() => openSide("send"), [openSide]);
+  const showWorld = useCallback(() => setView("world"), []);
+  const showDashboard = useCallback(() => setView("dashboard"), []);
   const fail = useCallback(() => setFailed(true), []);
   const changeLook = useCallback(() => setPickingLook(true), []);
   const pickLook = useCallback(
@@ -74,79 +93,111 @@ export function InboxView({ source = null }: Readonly<InboxViewProps>) {
     },
     [saveLook],
   );
-  const viewReceiptFromPanel = useCallback((request: IntakeRequest) => {
-    setPanel(null);
-    setReceipt(request);
-  }, []);
-
-  const openForm = useCallback(() => setPanel("send"), []);
 
   const sceneRequests = state.status === "ready" ? state.requests : NO_REQUESTS;
   const mode: Support = failed ? "flat" : detected;
-  // With the walkable workshop the room is the page: the form and list open in the panel (from the mail slot, an
-  // elf, the List button or the skip link). Without WebGL, or before the name is given, they stay in the page.
-  const formsInPage = mode === "flat" || name === null;
+  const preview = view === "dashboard";
 
-  // The walkable workshop comes after the team code and the name: first the look, then the room.
+  // What fills the world area: the walkable workshop after the name and the look; without WebGL the flat scene
+  // with the form and list under it (a plain page, as before).
   let stage: ReactNode = null;
   if (mode === "flat") {
-    stage = <OfficeScene requests={sceneRequests} onOpenCard={setReceipt} />;
-  } else if (mode === "webgl" && name !== null && (look === null || pickingLook)) {
+    stage = preview ? (
+      <OfficeScene requests={sceneRequests} onOpenCard={setReceipt} />
+    ) : (
+      <div className="flat-page stack">
+        <OfficeScene requests={sceneRequests} onOpenCard={setReceipt} />
+        <NamePrompt />
+        <RequestForm source={source} onSubmitted={handleSubmitted} />
+        <RequestList state={state} refreshing={refreshing} onRefresh={reload} onViewReceipt={setReceipt} />
+        <div className="sign-out">
+          <SignOutButton />
+        </div>
+      </div>
+    );
+  } else if (mode === "webgl" && name === null) {
     stage = (
-      <section className="world world-looks" aria-label={t("lookTitle")}>
-        <LookPicker current={look} onPick={pickLook} />
-        <p className="world-under">
-          <button type="button" className="button button-link" onClick={openForm}>
-            {t("worldSkip")}
-          </button>
-        </p>
+      <div className="world world-intro">
+        <NamePrompt />
+      </div>
+    );
+  } else if (mode === "webgl" && (look === null || pickingLook)) {
+    stage = (
+      <section className="world world-intro" aria-label={t("lookTitle")}>
+        <div className="panel world-looks">
+          <LookPicker current={look} onPick={pickLook} />
+        </div>
       </section>
     );
-  } else if (mode === "webgl" && name !== null && look !== null) {
+  } else if (mode === "webgl" && look !== null) {
     stage = (
       <WorkshopWorld
         requests={sceneRequests}
         look={look}
-        paused={panel !== null || receipt !== null}
-        onOpenPanel={setPanel}
+        paused={receipt !== null || editingName}
+        preview={preview}
+        banner={bannerLine(sceneRequests, t)}
+        onOpenSide={openSide}
+        onDashboard={showDashboard}
+        onEnter={showWorld}
         onChangeLook={changeLook}
         onFailure={fail}
       />
     );
   }
 
+  const nameChip =
+    name === null ? null : (
+      <button
+        type="button"
+        className="chip chip-button name-chip"
+        aria-label={fill(t("nameChipLabel"), { name })}
+        onClick={() => setEditingName(true)}
+      >
+        <span aria-hidden="true">✎ </span>
+        {name}
+      </button>
+    );
+
+  const shellClasses = ["shell", `shell-${view}`, mode === "flat" ? "is-flat" : "", collapsed ? "side-collapsed" : ""];
   return (
-    <>
-      {stage}
-      <section className="stack inbox-body" aria-labelledby="inbox-title">
-        <h2 id="inbox-title" className="visually-hidden">
-          {t("inboxTitle")}
-        </h2>
-        <NamePrompt />
-        {formsInPage && (
-          <>
-            <RequestForm source={source} onSubmitted={handleSubmitted} />
-            <RequestList state={state} refreshing={refreshing} onRefresh={reload} onViewReceipt={setReceipt} />
-          </>
+    <div className="app">
+      <AppHeader nav={<ViewTabs view={view} onView={setView} />} chips={nameChip} />
+      <main className={shellClasses.filter(Boolean).join(" ")}>
+        <h2 className="visually-hidden">{t("inboxTitle")}</h2>
+        {preview && (
+          <Dashboard requests={sceneRequests} name={name} onSend={openForm} onViewReceipt={setReceipt} />
         )}
-        <div className="sign-out">
-          <SignOutButton />
-        </div>
-        {panel !== null && (
-          <WorldPanel title={t(panel === "send" ? "panelSendTitle" : "panelListTitle")} onClose={closePanel}>
-            {panel !== "list" && <RequestForm source={source} onSubmitted={handleSubmitted} />}
-            {panel !== "send" && (
-              <RequestList
-                state={state}
-                refreshing={refreshing}
-                onRefresh={reload}
-                onViewReceipt={viewReceiptFromPanel}
-              />
-            )}
-          </WorldPanel>
+        <div className="shell-stage">{stage}</div>
+        {mode === "webgl" && (
+          <SidePanel
+            hidden={preview}
+            tab={sideTab}
+            onTab={setSideTab}
+            collapsed={collapsed}
+            onCollapsedChange={setCollapsed}
+            sheetOpen={sheetOpen}
+            onSheetOpenChange={setSheetOpen}
+            panels={{
+              requests: (
+                <>
+                  <RequestList state={state} refreshing={refreshing} onRefresh={reload} onViewReceipt={setReceipt} />
+                  <div className="sign-out">
+                    <SignOutButton />
+                  </div>
+                </>
+              ),
+              send: <RequestForm source={source} onSubmitted={handleSubmitted} />,
+            }}
+          />
         )}
-        {receipt && <ReceiptDialog key={receipt.id} request={receipt} onClose={closeReceipt} />}
-      </section>
-    </>
+      </main>
+      {editingName && (
+        <WorldPanel title={t("nameTitle")} onClose={closeName}>
+          <NamePrompt startEditing onDone={closeName} />
+        </WorldPanel>
+      )}
+      {receipt && <ReceiptDialog key={receipt.id} request={receipt} onClose={closeReceipt} />}
+    </div>
   );
 }

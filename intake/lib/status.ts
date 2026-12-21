@@ -10,7 +10,7 @@ export const STATUS_MESSAGES: Record<RequestStatus, MessageKey> = {
   needs_you: "statusNeedsYou",
 };
 
-/** Badge colours, the same as the .status-* classes in globals.css (used when drawing the receipt image). */
+/** Light badge colours for the receipt (the same as `.receipt .status-*` in globals.css), used when drawing its image. */
 export const STATUS_COLORS: Record<RequestStatus, { background: string; color: string }> = {
   new: { background: "#f6ead2", color: "#7a5418" },
   triaged: { background: "#f3e2cf", color: "#7d4a24" },

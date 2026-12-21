@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InboxView } from "@/components/InboxView";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { formatReceiptTime } from "@/lib/receipt";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
 import type { IntakeRequest } from "@/lib/types";
@@ -46,10 +45,10 @@ function listResponse(requests: IntakeRequest[]) {
   return Response.json({ requests });
 }
 
+// The inbox brings its own top bar with the language switch.
 function renderInbox() {
   render(
     <LanguageProvider>
-      <LanguageSwitch />
       <InboxView />
     </LanguageProvider>,
   );

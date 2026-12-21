@@ -11,7 +11,7 @@ import type { IntakeRequest } from "../types";
 import { meshVoxelGrid } from "../voxel/VoxelMesher";
 import { createVoxelHandle, type VoxelHandle } from "../voxel/VoxelMaterial";
 import type { VoxelBuilder } from "../voxel/VoxelBuilder";
-import { frameRoom, type Frame, type ViewBounds } from "../world/camera";
+import { clampZoom, frameRoom, type Frame, type ViewBounds } from "../world/camera";
 import type { TalkTarget } from "../world/dialogue";
 import { buildGrid, findPath, slide, type WalkGrid } from "../world/grid";
 import {
@@ -187,6 +187,12 @@ export class Workshop {
   /** Cards not drawn in any stack: carried by an elf or falling into the tray. */
   private readonly hidden = new Set<string>();
   private paused = false;
+  /** The dashboard's live preview: the whole room, no input. */
+  private preview = false;
+  private zoom = 1;
+  /** Fingers on the canvas, for pinch zoom. */
+  private readonly touches = new Map<number, { x: number; y: number }>();
+  private pinch: number | null = null;
   private visible = true;
   private raf = 0;
   private disposed = false;
@@ -218,6 +224,10 @@ export class Workshop {
       this.composer.addPass(new OutputPass());
     }
     canvas.addEventListener("pointerdown", this.onPointerDown);
+    canvas.addEventListener("pointermove", this.onPointerMove);
+    canvas.addEventListener("pointerup", this.onPointerUp);
+    canvas.addEventListener("pointercancel", this.onPointerUp);
+    canvas.addEventListener("wheel", this.onWheel, { passive: false });
     canvas.addEventListener("webglcontextlost", this.onContextLost);
     el.addEventListener("keydown", this.onKeyDown);
     el.addEventListener("keyup", this.onKeyUp);
@@ -809,8 +819,57 @@ export class Workshop {
 
   // ---------- input ----------
 
+  /** Zooms the camera by a factor (below 1 closer, above 1 wider). */
+  zoomBy(factor: number): void {
+    this.zoom = clampZoom(this.zoom * factor);
+  }
+
+  /** Back to the default zoom, centred on the visitor. */
+  recentre(): void {
+    this.zoom = 1;
+    this.aim(true);
+  }
+
+  /** The dashboard's live preview: shows the whole room at the default zoom and ignores input. */
+  setPreview(preview: boolean): void {
+    this.preview = preview;
+    if (preview) this.setPaused(true);
+    this.resize();
+  }
+
+  private readonly onWheel = (event: WheelEvent) => {
+    if (this.preview) return;
+    event.preventDefault();
+    this.zoomBy(Math.exp(Math.max(-1, Math.min(1, event.deltaY / 300))));
+  };
+
+  private readonly onPointerMove = (event: PointerEvent) => {
+    if (!this.touches.has(event.pointerId)) return;
+    this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.touches.size === 2) {
+      const [a, b] = [...this.touches.values()];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      if (this.pinch !== null && distance > 0) this.zoomBy(this.pinch / distance);
+      this.pinch = distance;
+    }
+  };
+
+  private readonly onPointerUp = (event: PointerEvent) => {
+    this.touches.delete(event.pointerId);
+    if (this.touches.size < 2) this.pinch = null;
+  };
+
   private readonly onPointerDown = (event: PointerEvent) => {
-    if (this.paused) return;
+    if (event.pointerType === "touch") {
+      this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (this.touches.size >= 2) {
+        // a second finger: pinch, not a walk
+        this.visitorPath = [];
+        this.pending = null;
+        return;
+      }
+    }
+    if (this.paused || this.preview) return;
     this.el.focus({ preventScroll: true });
     const rect = this.renderer.domElement.getBoundingClientRect();
     const pointer = new THREE.Vector2(
@@ -905,15 +964,15 @@ export class Workshop {
     const focus = new THREE.Vector3(this.visitorPos.x, 0.9, this.visitorPos.z).applyMatrix4(
       this.camera.matrixWorldInverse,
     );
-    const want = frameRoom(this.roomView, this.size.w / this.size.h, focus);
+    const want = frameRoom(this.roomView, this.size.w / this.size.h, focus, this.preview ? 1 : this.zoom);
     if (snap || this.options.reducedMotion) {
       this.frame = want;
     } else {
       this.frame = {
         cx: this.frame.cx + (want.cx - this.frame.cx) * 0.06,
         cy: this.frame.cy + (want.cy - this.frame.cy) * 0.06,
-        hw: want.hw,
-        hh: want.hh,
+        hw: this.frame.hw + (want.hw - this.frame.hw) * 0.2,
+        hh: this.frame.hh + (want.hh - this.frame.hh) * 0.2,
       };
     }
     const { cx, cy, hw, hh } = this.frame;
@@ -970,6 +1029,10 @@ export class Workshop {
     cancelAnimationFrame(this.raf);
     const canvas = this.renderer.domElement;
     canvas.removeEventListener("pointerdown", this.onPointerDown);
+    canvas.removeEventListener("pointermove", this.onPointerMove);
+    canvas.removeEventListener("pointerup", this.onPointerUp);
+    canvas.removeEventListener("pointercancel", this.onPointerUp);
+    canvas.removeEventListener("wheel", this.onWheel);
     canvas.removeEventListener("webglcontextlost", this.onContextLost);
     this.el.removeEventListener("keydown", this.onKeyDown);
     this.el.removeEventListener("keyup", this.onKeyUp);

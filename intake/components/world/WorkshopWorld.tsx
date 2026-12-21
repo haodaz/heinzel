@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { BannerLine, SideTab } from "@/lib/dashboard";
 import { cardsByStation } from "@/lib/office/stations";
 import type { IntakeRequest } from "@/lib/types";
 import { buildDialogue, targetKey, type ChoiceId, type TalkTarget } from "@/lib/world/dialogue";
@@ -15,24 +16,36 @@ import { Joystick } from "./Joystick";
 interface WorkshopWorldProps {
   requests: readonly IntakeRequest[];
   look: VisitorLook;
-  /** A panel (form or list) is open over the page: the visitor stands still. */
+  /** A dialog is open over the page (receipt, name): the visitor stands still. */
   paused: boolean;
-  /** "send": the request form; "list": every request and its receipt; "both": the List button. */
-  onOpenPanel: (panel: "send" | "list" | "both") => void;
+  /** The small live preview on the dashboard: no controls, no walking. */
+  preview?: boolean;
+  /** The live line for the banner over the world. */
+  banner: BannerLine;
+  /** Opens the docked panel on a tab: every request, or the form. */
+  onOpenSide: (tab: SideTab) => void;
+  onDashboard: () => void;
+  /** From the dashboard preview: go into the workshop. */
+  onEnter: () => void;
   onChangeLook: () => void;
   /** The engine could not start or WebGL stopped: the page falls back to the flat scene. */
   onFailure: () => void;
 }
 
 /**
- * The walkable 3D workshop. three.js and the engine are downloaded only when this mounts, so the page itself
- * stays light; the request form and list stay in the page below for keyboards and screen readers.
+ * The walkable 3D workshop, filling the space it is given. three.js and the engine are downloaded only when this
+ * mounts. The HUD floats over the canvas: the way back to the dashboard, the live banner, camera controls and
+ * tool chips; the request list and form live in the docked panel beside it, reachable without walking.
  */
 export function WorkshopWorld({
   requests,
   look,
   paused,
-  onOpenPanel,
+  preview = false,
+  banner,
+  onOpenSide,
+  onDashboard,
+  onEnter,
   onChangeLook,
   onFailure,
 }: Readonly<WorkshopWorldProps>) {
@@ -45,10 +58,10 @@ export function WorkshopWorld({
   const [touch] = useState(isTouchDevice);
   const [near, setNear] = useState<TalkTarget | null>(null);
   const [talking, setTalking] = useState<TalkTarget | null>(null);
-  const latest = useRef({ requests, awake, onFailure });
+  const latest = useRef({ requests, awake, onFailure, preview });
   useEffect(() => {
-    latest.current = { requests, awake, onFailure };
-  }, [requests, awake, onFailure]);
+    latest.current = { requests, awake, onFailure, preview };
+  }, [requests, awake, onFailure, preview]);
 
   useEffect(() => {
     const element = stage.current;
@@ -75,6 +88,7 @@ export function WorkshopWorld({
         );
         engine.current = created;
         created.setCreatorAwake(latest.current.awake);
+        created.setPreview(latest.current.preview);
         await created.start();
         created.setRequests(latest.current.requests);
         if (active) {
@@ -107,8 +121,13 @@ export function WorkshopWorld({
   }, [awake, ready]);
 
   useEffect(() => {
-    engine.current?.setPaused(paused || talking !== null);
-  }, [paused, talking, ready]);
+    // the dialogue box is hidden in the preview (no HUD) and comes back on entering the workshop
+    engine.current?.setPreview(preview);
+  }, [preview, ready]);
+
+  useEffect(() => {
+    engine.current?.setPaused(paused || preview || talking !== null);
+  }, [paused, preview, talking, ready]);
 
   const stacks = useMemo(() => cardsByStation(requests), [requests]);
   const dialogue = talking === null ? null : buildDialogue(talking, { stacks, creatorAwake: awake }, t);
@@ -119,65 +138,95 @@ export function WorkshopWorld({
       if (choice === "leave") {
         stage.current?.focus({ preventScroll: true });
       } else {
-        onOpenPanel(choice);
+        onOpenSide(choice === "send" ? "send" : "requests");
       }
     },
-    [onOpenPanel],
+    [onOpenSide],
   );
 
   const move = useCallback((x: number, y: number) => engine.current?.setStick(x, y), []);
+  const hud = !preview;
 
   return (
-    <section className="world" aria-labelledby="world-title">
+    <section className={`world${preview ? " is-preview" : ""}`} aria-labelledby="world-title">
       <h2 id="world-title" className="visually-hidden">
         {t("worldTitle")}
       </h2>
-      <div className="world-frame">
-        {/* role="application" is ARIA's role for a focusable, keyboard-driven canvas: it takes the arrow keys */}
-        <div
-          ref={stage}
-          className="world-stage"
-          role="application"
-          tabIndex={0} // NOSONAR typescript:S6845 - the application role is interactive (keys walk the visitor)
-          aria-label={t("worldCanvasLabel")}
-        />
-        {!ready && (
-          <p className="world-loading" role="status">
-            {t("worldLoading")}
-          </p>
-        )}
-        <button
-          ref={prompt}
-          type="button"
-          className="world-talk"
-          hidden={near === null || talking !== null || paused}
-          onClick={() => engine.current?.talk()}
-        >
-          {t("talkPrompt")}
-          {!touch && <kbd>E</kbd>}
-        </button>
-        <div className="world-toolbar">
-          <button
-            type="button"
-            className="button button-small world-list-button"
-            aria-label={t("worldListButtonLabel")}
-            onClick={() => onOpenPanel("both")}
-          >
-            {t("worldListButton")}
+      {/* role="application" is ARIA's role for a focusable, keyboard-driven canvas: it takes the arrow keys */}
+      <div
+        ref={stage}
+        className="world-stage"
+        role="application"
+        tabIndex={preview ? -1 : 0} // NOSONAR typescript:S6845 - the application role is interactive (keys walk the visitor)
+        aria-label={t("worldCanvasLabel")}
+      />
+      {!ready && (
+        <p className="world-loading" role="status">
+          {t("worldLoading")}
+        </p>
+      )}
+      <button
+        ref={prompt}
+        type="button"
+        className="world-talk"
+        hidden={near === null || talking !== null || paused || preview}
+        onClick={() => engine.current?.talk()}
+      >
+        {t("talkPrompt")}
+        {!touch && <kbd>E</kbd>}
+      </button>
+      {hud && (
+        <>
+          <button type="button" className="chip chip-button world-back" onClick={onDashboard}>
+            <span aria-hidden="true">← </span>
+            {t("worldBackDashboard")}
           </button>
-          <button type="button" className="button button-small" onClick={onChangeLook}>
-            {t("lookChange")}
+          <div className="world-banner" role="status">
+            <span className="world-banner-text">{banner.text}</span>
+            <button type="button" className="button button-cta button-small" onClick={() => onOpenSide(banner.action)}>
+              {banner.cta}
+            </button>
+          </div>
+          <div className="world-cam" role="group" aria-label={t("camLabel")}>
+            <button type="button" className="cam-button" aria-label={t("camZoomOut")} onClick={() => engine.current?.zoomBy(1.25)}>
+              −
+            </button>
+            <button type="button" className="cam-button" aria-label={t("camZoomIn")} onClick={() => engine.current?.zoomBy(0.8)}>
+              +
+            </button>
+            <button type="button" className="cam-button" aria-label={t("camRecentre")} onClick={() => engine.current?.recentre()}>
+              ⤢
+            </button>
+          </div>
+          <div className="world-tools">
+            <button
+              type="button"
+              className="chip chip-button"
+              aria-label={t("worldListButtonLabel")}
+              onClick={() => onOpenSide("requests")}
+            >
+              {t("worldListButton")}
+            </button>
+            <button type="button" className="chip chip-button" onClick={() => onOpenSide("send")}>
+              {t("sideTabSend")}
+            </button>
+            <button type="button" className="chip chip-button" onClick={onChangeLook}>
+              {t("lookChange")}
+            </button>
+          </div>
+          {!touch && <p className="world-hint">{t("worldHint")}</p>}
+          {touch && ready && talking === null && <Joystick onMove={move} />}
+        </>
+      )}
+      {preview && (
+        <div className="world-preview-bar">
+          <p className="caps">{t("dashPreviewTitle")}</p>
+          <button type="button" className="button button-cta button-small" onClick={onEnter}>
+            {t("worldEnter")}
           </button>
         </div>
-        {touch && ready && talking === null && <Joystick onMove={move} />}
-        {talking && dialogue && <DialogueBox key={targetKey(talking)} dialogue={dialogue} onChoose={choose} />}
-      </div>
-      <p className="world-under">
-        <span>{t(touch ? "worldHintTouch" : "worldHint")}</span>{" "}
-        <button type="button" className="button button-link" onClick={() => onOpenPanel("send")}>
-          {t("worldSkip")}
-        </button>
-      </p>
+      )}
+      {hud && talking && dialogue && <DialogueBox key={targetKey(talking)} dialogue={dialogue} onChoose={choose} />}
     </section>
   );
 }

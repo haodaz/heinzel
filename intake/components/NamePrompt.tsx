@@ -5,11 +5,18 @@ import { MAX_SENDER_NAME_LENGTH } from "@/lib/senderName";
 import { useLanguage } from "./LanguageProvider";
 import { useSenderName } from "./useSenderName";
 
-export function NamePrompt() {
+interface NamePromptProps {
+  /** Open straight in edit mode with the saved name (the name chip in the top bar). */
+  startEditing?: boolean;
+  /** Called after saving or cancelling an edit. */
+  onDone?: () => void;
+}
+
+export function NamePrompt({ startEditing = false, onDone }: Readonly<NamePromptProps> = {}) {
   const { t } = useLanguage();
   const { name, saveName } = useSenderName();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState(startEditing);
+  const [draft, setDraft] = useState(() => (startEditing ? (name ?? "") : ""));
   const [invalid, setInvalid] = useState(false);
 
   if (name !== null && !editing) {
@@ -39,6 +46,7 @@ export function NamePrompt() {
     }
     setInvalid(false);
     setEditing(false);
+    onDone?.();
   }
 
   return (
@@ -64,7 +72,14 @@ export function NamePrompt() {
           {t("nameSave")}
         </button>
         {editing && (
-          <button className="button" type="button" onClick={() => setEditing(false)}>
+          <button
+            className="button"
+            type="button"
+            onClick={() => {
+              setEditing(false);
+              onDone?.();
+            }}
+          >
             {t("nameCancel")}
           </button>
         )}

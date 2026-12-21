@@ -1,0 +1,161 @@
+"use client";
+
+import { crewSummary, feedItems, myRequests } from "@/lib/dashboard";
+import type { MessageKey } from "@/lib/i18n/dictionary";
+import { fill } from "@/lib/office/bubbles";
+import { cardsByStation, type ElfRole } from "@/lib/office/stations";
+import { formatReceiptTime, formatRequestNumber } from "@/lib/receipt";
+import { STATUS_MESSAGES } from "@/lib/status";
+import type { IntakeRequest } from "@/lib/types";
+import { CREATOR_AWAKE_HOURS } from "@/lib/world/awake";
+import { useLanguage } from "../LanguageProvider";
+import { StatusBadge } from "../StatusBadge";
+import { useCreatorAwake } from "../useCreatorAwake";
+import { SpriteThumb } from "../world/SpriteThumb";
+
+const ELF_NAMES: Record<ElfRole, MessageKey> = {
+  triage: "elfTriageName",
+  fixer: "elfFixerName",
+  checker: "elfCheckerName",
+  analyst: "elfAnalystName",
+  reporter: "elfReporterName",
+};
+
+function clock(minutes: number): string {
+  const h = Math.floor(minutes / 60) % 24;
+  return `${String(h).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+interface DashboardProps {
+  requests: readonly IntakeRequest[];
+  name: string | null;
+  onSend: () => void;
+  onViewReceipt: (request: IntakeRequest) => void;
+}
+
+/**
+ * The dashboard view: three columns of panels around the live world preview (the preview itself is the world,
+ * placed by the page grid). Left: the next step, the Product Creator and the morning report. Centre: the feed.
+ * Right: the night crew and the visitor's own requests.
+ */
+export function Dashboard({ requests, name, onSend, onViewReceipt }: Readonly<DashboardProps>) {
+  const { t, locale } = useLanguage();
+  const awake = useCreatorAwake();
+  const waiting = cardsByStation(requests).creator;
+  const mine = myRequests(requests, name);
+  const feed = feedItems(requests);
+  const crew = crewSummary(requests);
+  const hours = CREATOR_AWAKE_HOURS;
+
+  return (
+    <>
+      <div className="dash-col dash-left">
+        <section className="panel dash-hero" aria-labelledby="dash-hero-title">
+          <p className="caps">{t("dashHeroLabel")}</p>
+          <h2 id="dash-hero-title" className="dash-hero-title">
+            {t("dashHeroTitle")}
+          </h2>
+          <p className="dash-hero-text">{t("dashHeroText")}</p>
+          <button type="button" className="button button-cta button-wide" onClick={onSend}>
+            {t("dashHeroCta")}
+          </button>
+        </section>
+        <section className="panel dash-creator" aria-labelledby="dash-creator-title">
+          <h2 id="dash-creator-title" className="caps">
+            {t("creatorName")}
+          </h2>
+          <p className={`dash-creator-status${awake ? " is-awake" : ""}`}>
+            {t(awake ? "creatorStatusAwake" : "creatorStatusAsleep")}
+          </p>
+          <p className="hint">
+            {fill(t("dashCreatorHours"), { start: clock(hours.start), end: clock(hours.end), zone: hours.timeZone })}
+          </p>
+          <p>
+            {waiting.length === 0
+              ? t("dashCreatorNone")
+              : fill(t("dashCreatorWaiting"), {
+                  count: waiting.length,
+                  numbers: waiting.map((request) => formatRequestNumber(request.requestNumber)).join(", "),
+                })}
+          </p>
+        </section>
+        <section className="panel dash-report" aria-labelledby="dash-report-title">
+          <h2 id="dash-report-title" className="caps">
+            {t("dashReportTitle")}
+          </h2>
+          <p className="hint">{t("dashReportEmpty")}</p>
+        </section>
+      </div>
+
+      <section className="panel dash-feed" aria-labelledby="dash-feed-title">
+        <h2 id="dash-feed-title" className="caps">
+          {t("dashFeedTitle")}
+        </h2>
+        {feed.length === 0 ? (
+          <p className="hint">{t("dashFeedEmpty")}</p>
+        ) : (
+          <ul className="feed">
+            {feed.map((item) => {
+              const number = formatRequestNumber(item.request.requestNumber);
+              const text =
+                item.kind === "sent"
+                  ? fill(t("dashFeedSent"), { sender: item.request.sender, number })
+                  : fill(t("dashFeedStatus"), { number, status: t(STATUS_MESSAGES[item.request.status]) });
+              return (
+                <li key={`${item.request.id}:${item.kind}`} className="feed-item">
+                  <time dateTime={item.at}>{formatReceiptTime(item.at, locale)}</time>
+                  <span>{text}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <div className="dash-col dash-right">
+        <section className="panel dash-crew" aria-labelledby="dash-crew-title">
+          <h2 id="dash-crew-title" className="caps">
+            {t("dashCrewTitle")}
+          </h2>
+          <ul className="crew-list">
+            {crew.map((elf) => (
+              <li key={elf.role} className="crew-item">
+                <SpriteThumb id={elf.role} width={48} className="crew-sprite" />
+                <span className="crew-text">
+                  <strong>{t(ELF_NAMES[elf.role])}</strong>
+                  <span className="hint">
+                    {elf.holding === null
+                      ? t("dashCrewIdle")
+                      : fill(t("dashCrewHolding"), { number: formatRequestNumber(elf.holding.requestNumber) })}
+                  </span>
+                </span>
+                <span className={`count${elf.count > 0 ? " is-busy" : ""}`}>{elf.count}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="panel dash-mine" aria-labelledby="dash-mine-title">
+          <h2 id="dash-mine-title" className="caps">
+            {t("dashMineTitle")}
+          </h2>
+          {name === null && <p className="hint">{t("dashMineNoName")}</p>}
+          {name !== null && mine.length === 0 && <p className="hint">{fill(t("dashMineEmpty"), { name })}</p>}
+          {mine.length > 0 && (
+            <ul className="mine-list">
+              {mine.map((request) => (
+                <li key={request.id} className="mine-item">
+                  <span className="request-number">{formatRequestNumber(request.requestNumber)}</span>
+                  <StatusBadge status={request.status} />
+                  <span className="mine-text">{request.text}</span>
+                  <button type="button" className="button button-small" onClick={() => onViewReceipt(request)}>
+                    {t("receiptView")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

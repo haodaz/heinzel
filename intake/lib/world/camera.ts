@@ -25,6 +25,17 @@ export const FRAME_PADDING = 1.04;
  */
 export const NARROW_ASPECT = 1;
 export const NARROW_SHARE = 0.8;
+/** How far the visitor can zoom: 0.35 (close up) to 1.6 (wide). */
+export const MIN_ZOOM = 0.35;
+export const MAX_ZOOM = 1.6;
+
+/** A zoom level kept within MIN_ZOOM..MAX_ZOOM (a broken value is 1). */
+export function clampZoom(zoom: number): number {
+  if (!Number.isFinite(zoom)) {
+    return 1;
+  }
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+}
 
 function clampCentre(focus: number, min: number, max: number, half: number): number {
   // when the frame is at least as big as the room on this axis, keep the room centred
@@ -37,9 +48,10 @@ function clampCentre(focus: number, min: number, max: number, half: number): num
 /**
  * The frame for a canvas of the given aspect (width / height), following `focus` (the visitor in the view plane).
  * Wide canvases fit the whole room, centred, and never pan; narrow ones show most of the width and pan with the
- * visitor, never past the room's edges.
+ * visitor, never past the room's edges. `zoom` below 1 shows less (and then always follows the visitor), above 1
+ * more.
  */
-export function frameRoom(room: ViewBounds, aspect: number, focus: { x: number; y: number }): Frame {
+export function frameRoom(room: ViewBounds, aspect: number, focus: { x: number; y: number }, zoom = 1): Frame {
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   const halfW = (room.maxX - room.minX) / 2;
   const halfH = (room.maxY - room.minY) / 2;
@@ -47,6 +59,7 @@ export function frameRoom(room: ViewBounds, aspect: number, focus: { x: number; 
   if (safeAspect < NARROW_ASPECT) {
     hw = Math.min(hw, halfW * NARROW_SHARE);
   }
+  hw *= clampZoom(zoom);
   const hh = hw / safeAspect;
   return {
     cx: clampCentre(focus.x, room.minX, room.maxX, hw),

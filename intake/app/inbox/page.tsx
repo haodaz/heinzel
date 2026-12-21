@@ -3,9 +3,5 @@ import { FEEDBACK_SOURCE_PARAM, parseFeedbackSource, type SearchParamsProps } fr
 
 export default async function InboxPage({ searchParams }: Readonly<SearchParamsProps>) {
   const source = parseFeedbackSource((await searchParams)[FEEDBACK_SOURCE_PARAM]);
-  return (
-    <main className="app-main">
-      <InboxView source={source} />
-    </main>
-  );
+  return <InboxView source={source} />;
 }
