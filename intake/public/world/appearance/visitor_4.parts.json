@@ -1,0 +1,41 @@
+{
+ "skin": {
+  "swatches": "scale",
+  "default": "Emerald",
+  "base": [
+   "#6f6a7a",
+   "#8f8a9a",
+   "#ada8b8",
+   "#c9c5d2",
+   "#e0dde7",
+   "#f4f2f8"
+  ],
+  "pixels": 63550
+ },
+ "hair": {
+  "swatches": "hair",
+  "default": "Chestnut",
+  "base": [
+   "#3f2414",
+   "#5e361d",
+   "#804b28",
+   "#a2653a",
+   "#c08453",
+   "#d9a676"
+  ],
+  "pixels": 12750
+ },
+ "outfit": {
+  "swatches": "outfit",
+  "default": "Crimson",
+  "base": [
+   "#5a1714",
+   "#7d231c",
+   "#a03427",
+   "#bf4d38",
+   "#d86f53",
+   "#eb9778"
+  ],
+  "pixels": 30723
+ }
+}

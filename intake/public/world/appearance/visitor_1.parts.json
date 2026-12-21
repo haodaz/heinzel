@@ -1,0 +1,41 @@
+{
+ "skin": {
+  "swatches": "skin",
+  "default": "Peach",
+  "base": [
+   "#9c6248",
+   "#bd7d5e",
+   "#d99c7a",
+   "#eebb98",
+   "#f8d6bb",
+   "#fdeadb"
+  ],
+  "pixels": 17266
+ },
+ "hair": {
+  "swatches": "hair",
+  "default": "Raven",
+  "base": [
+   "#141218",
+   "#211d27",
+   "#302a38",
+   "#433b4d",
+   "#5a5066",
+   "#776b84"
+  ],
+  "pixels": 46690
+ },
+ "outfit": {
+  "swatches": "outfit",
+  "default": "Teal",
+  "base": [
+   "#0f3d40",
+   "#165457",
+   "#206d70",
+   "#33898b",
+   "#55a6a6",
+   "#86c4c2"
+  ],
+  "pixels": 26252
+ }
+}

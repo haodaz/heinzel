@@ -1,0 +1,41 @@
+{
+ "skin": {
+  "swatches": "skin",
+  "default": "Honey",
+  "base": [
+   "#7d4a2c",
+   "#9a6039",
+   "#b77a4b",
+   "#cf9762",
+   "#e2b482",
+   "#f0d0a6"
+  ],
+  "pixels": 30124
+ },
+ "hair": {
+  "swatches": "hair",
+  "default": "Wheat",
+  "base": [
+   "#7a5316",
+   "#9c7024",
+   "#bf9238",
+   "#d9b252",
+   "#ebcd78",
+   "#f7e4a8"
+  ],
+  "pixels": 22369
+ },
+ "outfit": {
+  "swatches": "outfit",
+  "default": "Forest",
+  "base": [
+   "#5a1714",
+   "#7d231c",
+   "#a03427",
+   "#bf4d38",
+   "#d86f53",
+   "#eb9778"
+  ],
+  "pixels": 28901
+ }
+}
