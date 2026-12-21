@@ -1,0 +1,985 @@
+// The walkable night workshop (client only, loaded on demand): voxel props built in code, pixel characters on
+// camera-facing planes, an orthographic camera looking down at a cut-away corner, bloom on the glowing bits.
+// Adapted from Life RPG's world engine (lib/world3d/engine.ts) and trimmed to one room.
+import * as THREE from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { ELF_ROLES, STATION_IDS, stationForStatus, type ElfRole, type StationId } from "../office/stations";
+import type { IntakeRequest } from "../types";
+import { meshVoxelGrid } from "../voxel/VoxelMesher";
+import { createVoxelHandle, type VoxelHandle } from "../voxel/VoxelMaterial";
+import type { VoxelBuilder } from "../voxel/VoxelBuilder";
+import type { TalkTarget } from "../world/dialogue";
+import { buildGrid, findPath, slide, type WalkGrid } from "../world/grid";
+import {
+  BLOCKERS,
+  CARD_SPOTS,
+  CELL,
+  CREATOR_POSTS,
+  CREW_POSTS,
+  HOTSPOTS,
+  ROOM,
+  STATION_HOTSPOTS,
+  WALK_MARGIN,
+  hotspot,
+  nearestTarget,
+  type Point,
+} from "../world/layout";
+import { sheetBase, type CharacterId, type VisitorLook } from "../world/manifest";
+import { arrivals, planTransfers, type Transfer } from "../world/transfers";
+import { Actor, clearSheetCache, disposeSprite, facingFor, makeBadge, makeCard } from "./actors";
+import * as P from "./props";
+
+export interface WorkshopEvents {
+  /** The thing the visitor could talk to now changed (null: nothing close enough). */
+  onNear: (target: TalkTarget | null) => void;
+  /** The visitor pressed Talk, or arrived at something they clicked. */
+  onInteract: (target: TalkTarget) => void;
+  /** WebGL stopped working (context lost): show the flat scene instead. */
+  onFailure: () => void;
+}
+
+export interface WorkshopOptions {
+  mobile: boolean;
+  reducedMotion: boolean;
+  look: VisitorLook;
+}
+
+const YAW = 0.66;
+const PITCH = 0.62;
+const SPEED = 2.4;
+const CREW_SPEED = 1.6;
+const FLOOR = 1 / 16;
+const PROMPT_HEIGHT = 2.05;
+const VIEW = { x0: -6, z0: -4, x1: 7.2, z1: 4 };
+const VIEW_TOP = 3.6;
+const BACKGROUND = 0xf6efe2;
+
+type Leg = { to: Point; arrive: () => void };
+
+interface CrewMember {
+  role: ElfRole;
+  actor: Actor;
+  post: Point;
+  pos: Point;
+  path: Point[];
+  legs: Leg[];
+  jobs: Transfer[];
+  carrying: THREE.Group | null;
+  sparkles: THREE.Points | null;
+}
+
+interface Particles {
+  points: THREE.Points;
+  step: (positions: Float32Array, dt: number, t: number) => void;
+}
+
+interface Drop {
+  card: THREE.Group;
+  requestId: string;
+  from: number;
+  to: number;
+  t: number;
+}
+
+const KEY_DIRECTIONS: Record<string, [number, number]> = {
+  w: [0, 1],
+  arrowup: [0, 1],
+  s: [0, -1],
+  arrowdown: [0, -1],
+  a: [-1, 0],
+  arrowleft: [-1, 0],
+  d: [1, 0],
+  arrowright: [1, 0],
+};
+
+function targetsEqual(a: TalkTarget | null, b: TalkTarget | null): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  if (a.kind === "crew" && b.kind === "crew") {
+    return a.role === b.role;
+  }
+  return a.kind === "spot" && b.kind === "spot" && a.id === b.id;
+}
+
+/** Turns a move in world space into the facing it shows on screen. */
+function facingOfMove(dx: number, dz: number) {
+  const sr = dx * Math.cos(YAW) - dz * Math.sin(YAW);
+  const sf = dx * Math.sin(YAW) + dz * Math.cos(YAW);
+  return facingFor(sr, sf);
+}
+
+function shadowBlob(radius: number): THREE.Mesh {
+  const blob = new THREE.Mesh(
+    new THREE.CircleGeometry(radius, 20),
+    new THREE.MeshBasicMaterial({ color: 0x3b2a22, transparent: true, opacity: 0.22, depthWrite: false }),
+  );
+  blob.rotation.x = -Math.PI / 2;
+  return blob;
+}
+
+/** Waits a frame so building the room does not freeze the page. */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+export class Workshop {
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+  private readonly root = new THREE.Group();
+  private readonly composer: EffectComposer | null = null;
+  private readonly grid: WalkGrid = buildGrid(ROOM.bounds, BLOCKERS, CELL, WALK_MARGIN);
+  private readonly clock = new THREE.Clock();
+  private readonly ray = new THREE.Raycaster();
+  private readonly handles: VoxelHandle[] = [];
+  private readonly particles: Particles[] = [];
+  private readonly candles: { group: THREE.Group; base: number; phase: number }[] = [];
+  private readonly hits: { mesh: THREE.Mesh; target: TalkTarget; stand: () => Point }[] = [];
+  private readonly crew = new Map<ElfRole, CrewMember>();
+  private readonly cardMaterials = {
+    paper: new THREE.MeshStandardMaterial({ color: 0xfaf2df, roughness: 0.9 }),
+    seal: new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.6 }),
+  };
+  private readonly stackGroups = new Map<StationId, THREE.Group>();
+  private readonly stackBadges = new Map<StationId, THREE.Sprite>();
+  private readonly drops: Drop[] = [];
+  private readonly zees: THREE.Sprite[] = [];
+  private readonly keys = new Set<string>();
+  private readonly half = { hw: 1, hh: 1 };
+  private readonly camAt = new THREE.Vector3();
+  private readonly size = { w: 1, h: 1 };
+  private visitor!: Actor;
+  private visitorShadow!: THREE.Mesh;
+  private visitorPos: Point = { ...ROOM.spawn };
+  private visitorPath: Point[] = [];
+  private pending: TalkTarget | null = null;
+  private creator!: Actor;
+  private creatorAwake = false;
+  private near: TalkTarget | null = null;
+  private stick: [number, number] = [0, 0];
+  private requests: IntakeRequest[] | null = null;
+  /** Cards drawn somewhere other than their status says (still waiting to be picked up). */
+  private readonly shownAt = new Map<string, StationId>();
+  /** Cards not drawn in any stack: carried by an elf or falling into the tray. */
+  private readonly hidden = new Set<string>();
+  private paused = false;
+  private visible = true;
+  private raf = 0;
+  private disposed = false;
+  private resizeObserver: ResizeObserver | null = null;
+  private intersection: IntersectionObserver | null = null;
+
+  constructor(
+    private readonly el: HTMLElement,
+    private readonly prompt: HTMLElement,
+    private readonly events: WorkshopEvents,
+    private readonly options: WorkshopOptions,
+  ) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: !options.mobile, alpha: false, powerPreference: "default" });
+    this.renderer.setPixelRatio(Math.min(options.mobile ? 1.5 : 2, window.devicePixelRatio || 1));
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.shadowMap.enabled = !options.mobile;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const canvas = this.renderer.domElement;
+    canvas.style.cssText = "width:100%;height:100%;display:block;touch-action:none";
+    canvas.setAttribute("aria-hidden", "true");
+    el.appendChild(canvas);
+    this.scene.background = new THREE.Color(BACKGROUND);
+    this.scene.add(this.root);
+    if (!options.mobile) {
+      this.composer = new EffectComposer(this.renderer);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.4, 0.93));
+      this.composer.addPass(new OutputPass());
+    }
+    canvas.addEventListener("pointerdown", this.onPointerDown);
+    canvas.addEventListener("webglcontextlost", this.onContextLost);
+    el.addEventListener("keydown", this.onKeyDown);
+    el.addEventListener("keyup", this.onKeyUp);
+    el.addEventListener("blur", this.onBlur);
+    document.addEventListener("visibilitychange", this.onVisibility);
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", this.resize);
+    } else {
+      this.resizeObserver = new ResizeObserver(() => this.resize());
+      this.resizeObserver.observe(el);
+    }
+    if (typeof IntersectionObserver !== "undefined") {
+      this.intersection = new IntersectionObserver((entries) => {
+        this.visible = entries.some((entry) => entry.isIntersecting);
+      });
+      this.intersection.observe(el);
+    }
+  }
+
+  /** Builds the room a few props per frame, then starts the loop. Resolves once the room is on screen. */
+  async start(): Promise<void> {
+    this.lights();
+    this.buildRoom();
+    await nextFrame();
+    if (this.disposed) return;
+    this.buildFurniture();
+    await nextFrame();
+    if (this.disposed) return;
+    this.buildFantasy();
+    this.buildPeople();
+    this.buildHits();
+    for (const station of STATION_IDS) {
+      const group = new THREE.Group();
+      const spot = CARD_SPOTS[station];
+      group.position.set(spot.x, spot.y + FLOOR, spot.z);
+      this.root.add(group);
+      this.stackGroups.set(station, group);
+    }
+    this.rebuildStacks();
+    this.resize();
+    this.clock.start();
+    this.loop();
+  }
+
+  // ---------- building ----------
+
+  private place(grid: VoxelBuilder, x: number, y: number, z: number, rotY = 0, glow = 1.3): THREE.Group {
+    const { stdBuf, emiBuf } = meshVoxelGrid(grid);
+    const handle = createVoxelHandle(stdBuf, emiBuf, !this.options.mobile);
+    handle.group.scale.setScalar(P.MODEL_SCALE);
+    handle.group.position.set(x, y, z);
+    handle.group.rotation.y = rotY;
+    handle.setEmissiveStrength(glow);
+    this.root.add(handle.group);
+    this.handles.push(handle);
+    return handle.group;
+  }
+
+  private lights(): void {
+    this.root.add(new THREE.HemisphereLight(0xfff3e0, 0xb07a4a, 1.3));
+    this.root.add(new THREE.AmbientLight(0xfff0dc, 0.55));
+    const sun = new THREE.DirectionalLight(0xffe6c4, 1.5);
+    sun.position.set(5, 10, 7);
+    sun.target.position.set(0, 0, -1);
+    this.root.add(sun.target);
+    if (!this.options.mobile) {
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.5, far: 30 });
+      sun.shadow.bias = -0.0008;
+    }
+    this.root.add(sun);
+    const room = new THREE.PointLight(0xffb866, 7, 10, 1.4);
+    room.position.set(-1.2, 2.9, -0.6);
+    this.root.add(room);
+    const bedroom = new THREE.PointLight(0xffc98a, 3, 4.5, 1.5);
+    bedroom.position.set(6.6, 1.5, -3.2);
+    this.root.add(bedroom);
+    if (!this.options.mobile) {
+      const lamp = new THREE.PointLight(0xffe0a0, 2, 3, 1.6);
+      lamp.position.set(2.5, 1.4, 1.1);
+      this.root.add(lamp);
+    }
+  }
+
+  private buildRoom(): void {
+    const main = ROOM.main;
+    const width = main.x1 - main.x0;
+    const depth = main.z1 - main.z0;
+    const cx = (main.x0 + main.x1) / 2;
+    const cz = (main.z0 + main.z1) / 2;
+    this.place(P.plinth(width + 0.3, depth + 0.3, 0.6), cx, -0.6, cz);
+    this.place(P.workshopShell(width, depth, ROOM.wallHeight, ROOM.door.z - main.z0, 1.4 - main.x0), cx, 0, cz);
+    const bed = ROOM.bedroom;
+    const bw = bed.x1 - bed.x0;
+    const bd = bed.z1 - bed.z0;
+    const bx = (bed.x0 + bed.x1) / 2;
+    const bz = (bed.z0 + bed.z1) / 2;
+    this.place(P.plinth(bw + 0.15, bd + 0.15, 0.6), bx + 0.07, -0.6, bz);
+    this.place(P.bedroomShell(bw, bd, ROOM.wallHeight), bx, 0, bz);
+  }
+
+  private buildFurniture(): void {
+    const quarter = Math.PI / 2;
+    this.place(P.rug(3.2, 2.4), -1.6, FLOOR, -0.9);
+    this.place(P.inboxStand(), -5.7, FLOOR, 1, quarter);
+    this.place(P.pigeonholeDesk(), -5.5, FLOOR, -1.7, quarter);
+    this.place(P.corkBoard(), -2.6, 1.25, -3.78);
+    this.place(P.mapChest(), -2.6, FLOOR, -3.575);
+    this.place(P.workbench(), -1.5, FLOOR, 1.05);
+    this.place(P.inspectionStand(), 0.55, FLOOR, 2);
+    this.place(P.writingDesk(), 1.4, FLOOR, -3.52);
+    this.place(P.creatorDesk(), 2.8, FLOOR, 1.2, 0, 1.6);
+    this.place(P.plant(), 3.65, FLOOR, 2.65);
+    this.place(P.archway(3.6, 3.2), 4, FLOOR, -2.2, quarter);
+    this.place(P.bed(), 5.9, FLOOR, -2.88);
+    this.place(P.bedsideTable(), 6.85, FLOOR, -3.6);
+    for (const z of [-3, -0.1]) this.place(P.lantern(), -5.82, 1.7, z, quarter, 1.6);
+    for (const x of [-4.5, -0.6, 3.1]) this.place(P.lantern(), x, 1.7, -3.82, 0, 1.6);
+  }
+
+  private buildFantasy(): void {
+    const quarter = Math.PI / 2;
+    this.place(P.mushrooms(), -5.5, FLOOR, 3.6, 0, 1.8);
+    this.place(P.crystalCluster(), -5.55, FLOOR, -3.5, 0, 1.8);
+    this.place(P.dragon(), -5.72, FLOOR + 1.94, -1.75, quarter);
+    this.place(P.owl(), 2.9, 3.56, -3.78);
+    this.place(P.jadeRabbit(), 1.8, 1.44, -3.75, 0, 0.9);
+    this.place(P.fox(), 6.15, 0.69, -2.4, -0.3);
+    const stars: [number, number, number][] = [
+      [4.7, -3.4, 10],
+      [5.5, -1.4, 6],
+      [6.4, -2.2, 12],
+      [6.9, -1.1, 8],
+    ];
+    for (const [x, z, thread] of stars) this.place(P.hangingStar(thread), x, 3.5 - (thread + 5) / 16, z, 0.4, 1.8);
+    const spots: [number, number, number][] = [
+      [-3.8, 2.7, -1.8],
+      [-2.2, 3, 0.4],
+      [-0.4, 2.6, -2],
+      [1.2, 2.9, 0.1],
+      [-4.6, 2.8, 1.8],
+      [2.6, 2.7, -1.6],
+      [-1, 3.1, 2.4],
+    ];
+    spots.forEach(([x, y, z], i) => {
+      const group = this.place(P.floatingCandle(), x, y, z, 0, 1.8);
+      this.candles.push({ group, base: y, phase: i * 1.7 });
+    });
+    if (!this.options.reducedMotion) {
+      this.motes();
+    }
+  }
+
+  private buildPeople(): void {
+    ELF_ROLES.forEach((role, i) => {
+      const actor = this.addActor(role, i * 0.7, 0.92);
+      const post = CREW_POSTS[role];
+      actor.group.position.set(post.x, FLOOR, post.z);
+      const shadow = shadowBlob(0.3);
+      actor.group.add(shadow);
+      shadow.position.y = 0.01;
+      const member: CrewMember = {
+        role,
+        actor,
+        post,
+        pos: { ...post },
+        path: [],
+        legs: [],
+        jobs: [],
+        carrying: null,
+        sparkles: null,
+      };
+      if (!this.options.reducedMotion) {
+        member.sparkles = this.sparkles(CARD_SPOTS[role]);
+      }
+      this.crew.set(role, member);
+    });
+    this.creator = this.addActor("creator", 3.1, 0.95);
+    this.placeCreator();
+    this.visitor = this.addActor(this.options.look, 1.3, 0.95);
+    this.visitorShadow = shadowBlob(0.34);
+    this.root.add(this.visitorShadow);
+    for (let i = 0; i < 3; i++) {
+      const zee = makeBadge("z", { fill: "rgba(0,0,0,0)", ink: "#5d6bb0" }, 0.3 + i * 0.06);
+      zee.visible = false;
+      this.root.add(zee);
+      this.zees.push(zee);
+    }
+  }
+
+  private addActor(id: CharacterId, seed: number, scale: number): Actor {
+    const actor = new Actor(sheetBase(id), seed, scale);
+    this.root.add(actor.group);
+    return actor;
+  }
+
+  /** Invisible boxes for clicking things and people. */
+  private buildHits(): void {
+    const material = new THREE.MeshBasicMaterial({ visible: false });
+    for (const spot of HOTSPOTS) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1.4, 1), material);
+      mesh.position.set(spot.at.x, 0.7, spot.at.z);
+      this.root.add(mesh);
+      this.hits.push({ mesh, target: { kind: "spot", id: spot.id }, stand: () => spot.stand });
+    }
+    for (const member of this.crew.values()) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.6, 0.7), material);
+      mesh.userData.follow = member;
+      this.root.add(mesh);
+      const station = hotspot(STATION_HOTSPOTS[member.role]);
+      this.hits.unshift({
+        mesh,
+        target: { kind: "crew", role: member.role },
+        stand: () => (member.legs.length === 0 ? station.stand : { x: member.pos.x, z: member.pos.z + 0.6 }),
+      });
+    }
+  }
+
+  private particleCloud(count: number, colour: number, size: number, opacity: number): THREE.Points {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    const material = new THREE.PointsMaterial({
+      color: colour,
+      size: size * this.renderer.getPixelRatio(),
+      sizeAttenuation: false,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const points = new THREE.Points(geometry, material);
+    points.renderOrder = 3;
+    points.frustumCulled = false;
+    this.root.add(points);
+    return points;
+  }
+
+  /** Gold sparkle motes drifting slowly through the whole room. */
+  private motes(): void {
+    const count = this.options.mobile ? 30 : 60;
+    const points = this.particleCloud(count, 0xffe7a0, 2.5, 0.85);
+    const base = new Float32Array(count * 3);
+    const rand = P.seeded(17);
+    for (let i = 0; i < count; i++) {
+      base[i * 3] = -5.6 + rand() * 12.4;
+      base[i * 3 + 1] = 0.4 + rand() * 2.9;
+      base[i * 3 + 2] = -3.7 + rand() * 7.4;
+    }
+    this.particles.push({
+      points,
+      step: (positions, _dt, t) => {
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = base[i * 3] + Math.sin(t * 0.3 + i) * 0.25;
+          positions[i * 3 + 1] = base[i * 3 + 1] + Math.sin(t * 0.5 + i * 1.7) * 0.2;
+          positions[i * 3 + 2] = base[i * 3 + 2] + Math.cos(t * 0.27 + i * 0.7) * 0.25;
+        }
+      },
+    });
+  }
+
+  /** Sparkles rising over a desk while its elf has work. */
+  private sparkles(at: { x: number; y: number; z: number }): THREE.Points {
+    const count = 10;
+    const points = this.particleCloud(count, 0xfff1b0, 3, 0.95);
+    points.visible = false;
+    this.particles.push({
+      points,
+      step: (positions, _dt, t) => {
+        for (let i = 0; i < count; i++) {
+          const life = (t * 0.45 + i / count) % 1;
+          positions[i * 3] = at.x + Math.sin(i * 2.4 + t) * 0.35;
+          positions[i * 3 + 1] = at.y + 0.1 + life * 0.9;
+          positions[i * 3 + 2] = at.z + Math.cos(i * 1.3 + t * 0.8) * 0.25;
+        }
+      },
+    });
+    return points;
+  }
+
+  // ---------- data from the page ----------
+
+  /** The latest request list: cards move to their stations, carried by the crew when a status changed. */
+  setRequests(next: readonly IntakeRequest[]): void {
+    const previous = this.requests;
+    this.requests = [...next];
+    const present = new Set(next.map((request) => request.id));
+    for (const id of [...this.shownAt.keys()]) if (!present.has(id)) this.shownAt.delete(id);
+    if (previous !== null && this.stackGroups.size > 0) {
+      for (const transfer of planTransfers(previous, next)) this.queueTransfer(transfer);
+      for (const request of arrivals(previous, next)) {
+        if (stationForStatus(request.status) === "inbox") this.dropIntoTray(request.id);
+      }
+    }
+    this.rebuildStacks();
+  }
+
+  setCreatorAwake(awake: boolean): void {
+    if (awake === this.creatorAwake) return;
+    this.creatorAwake = awake;
+    if (this.creator) this.placeCreator();
+  }
+
+  /** The joystick: x to the right, y up the screen, each -1..1. */
+  setStick(x: number, y: number): void {
+    this.stick = [x, y];
+    if (x !== 0 || y !== 0) this.visitorPath = [];
+  }
+
+  /** A dialogue or panel is open: the visitor stands still and keys go to the page. */
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    this.keys.clear();
+    this.stick = [0, 0];
+    this.visitorPath = [];
+    this.pending = null;
+  }
+
+  /** Talk to whatever is close (E, Space or the Talk button). */
+  talk(): void {
+    if (this.near && !this.paused) this.events.onInteract(this.near);
+  }
+
+  private placeCreator(): void {
+    const post = this.creatorAwake ? CREATOR_POSTS.desk : CREATOR_POSTS.bed;
+    this.creator.lying = !this.creatorAwake;
+    this.creator.facing = "F";
+    this.creator.flip = false;
+    // asleep, the figure lies across the bed; its lower half sinks under the quilt like a blanket
+    this.creator.group.position.set(post.x, this.creatorAwake ? FLOOR : 0.85, post.z);
+    for (const zee of this.zees) zee.visible = !this.creatorAwake;
+  }
+
+  private stackStation(request: IntakeRequest): StationId | null {
+    if (this.hidden.has(request.id)) return null;
+    return this.shownAt.get(request.id) ?? stationForStatus(request.status);
+  }
+
+  private countsByStation(): Record<StationId, number> {
+    const counts = Object.fromEntries(STATION_IDS.map((id) => [id, 0])) as Record<StationId, number>;
+    for (const request of this.requests ?? []) {
+      const station = this.stackStation(request);
+      if (station) counts[station]++;
+    }
+    return counts;
+  }
+
+  /** Redraws every station's card stack: up to three cards, and a count badge when there is more than one. */
+  private rebuildStacks(): void {
+    const counts = this.countsByStation();
+    for (const station of STATION_IDS) {
+      const group = this.stackGroups.get(station);
+      if (!group) continue;
+      const count = counts[station];
+      group.clear();
+      for (let i = 0; i < Math.min(3, count); i++) {
+        const card = makeCard(this.cardMaterials);
+        card.position.set(i * 0.02, i * 0.03, -i * 0.015);
+        card.rotation.y = (i - 1) * 0.12;
+        group.add(card);
+      }
+      const old = this.stackBadges.get(station);
+      if (old) {
+        group.remove(old);
+        disposeSprite(old);
+        this.stackBadges.delete(station);
+      }
+      if (count > 1) {
+        const badge = makeBadge(count > 99 ? "99+" : String(count), { fill: "#c0392b", ink: "#fffaf1" });
+        badge.position.set(0.18, 0.32, 0);
+        group.add(badge);
+        this.stackBadges.set(station, badge);
+      }
+    }
+    for (const [role, member] of this.crew) {
+      if (member.sparkles) member.sparkles.visible = counts[role] > 0;
+    }
+  }
+
+  private workingAt(role: ElfRole): boolean {
+    return (this.requests ?? []).some((request) => this.stackStation(request) === role);
+  }
+
+  // ---------- the crew carrying cards ----------
+
+  private queueTransfer(transfer: Transfer): void {
+    const member = transfer.carrier ? this.crew.get(transfer.carrier) : undefined;
+    if (!member || this.options.reducedMotion) return;
+    this.shownAt.set(transfer.requestId, transfer.from);
+    member.jobs.push(transfer);
+  }
+
+  /** Plans the walk for the next job: to the card (unless it is on the elf's own desk), to the next desk, home. */
+  private startJob(member: CrewMember, job: Transfer): void {
+    const pickUp = () => {
+      this.shownAt.delete(job.requestId);
+      this.hidden.add(job.requestId);
+      member.carrying = makeCard(this.cardMaterials);
+      member.carrying.position.set(0.28, 0.85, 0.08);
+      member.carrying.rotation.set(0.9, 0, 0.2);
+      member.actor.group.add(member.carrying);
+      this.rebuildStacks();
+    };
+    const putDown = () => {
+      this.hidden.delete(job.requestId);
+      if (member.carrying) {
+        member.actor.group.remove(member.carrying);
+        member.carrying = null;
+      }
+      this.rebuildStacks();
+    };
+    const standAt = (station: StationId): Point =>
+      station === member.role ? member.post : hotspot(STATION_HOTSPOTS[station]).stand;
+    const legs: Leg[] = [];
+    if (job.from === member.role) pickUp();
+    else legs.push({ to: standAt(job.from), arrive: pickUp });
+    legs.push({ to: standAt(job.to), arrive: putDown });
+    legs.push({ to: member.post, arrive: () => undefined });
+    member.legs = legs;
+    member.path = [];
+  }
+
+  private stepCrew(member: CrewMember, dt: number, t: number): void {
+    const actor = member.actor;
+    if (member.legs.length === 0) {
+      const job = member.jobs.shift();
+      if (job) this.startJob(member, job);
+    }
+    const leg = member.legs[0];
+    if (leg) {
+      if (member.path.length === 0) {
+        member.path = findPath(this.grid, member.pos, leg.to) ?? [];
+        if (member.path.length === 0) {
+          member.legs.shift();
+          leg.arrive();
+          actor.running = false;
+          actor.update(t, YAW);
+          return;
+        }
+      }
+      if (this.walk(member.pos, member.path, actor, CREW_SPEED * dt)) {
+        member.legs.shift();
+        leg.arrive();
+        if (member.legs.length === 0) {
+          actor.facing = "F";
+          actor.flip = false;
+        }
+      }
+      actor.hop = 0;
+    } else {
+      actor.running = false;
+      const working = !this.options.reducedMotion && this.workingAt(member.role);
+      actor.hop = working ? Math.abs(Math.sin(t * 5 + member.post.x)) * 0.07 : 0;
+    }
+    actor.group.position.set(member.pos.x, FLOOR, member.pos.z);
+    actor.update(t, YAW);
+  }
+
+  /** Moves along a path; returns true on arriving at its end. */
+  private walk(pos: Point, path: Point[], actor: Actor, step: number): boolean {
+    const next = path[0];
+    if (!next) return true;
+    const dx = next.x - pos.x;
+    const dz = next.z - pos.z;
+    const dist = Math.hypot(dx, dz);
+    actor.running = true;
+    if (dist > 1e-6) Object.assign(actor, facingOfMove(dx, dz));
+    if (dist <= step) {
+      pos.x = next.x;
+      pos.z = next.z;
+      path.shift();
+      if (path.length === 0) {
+        actor.running = false;
+        return true;
+      }
+      return false;
+    }
+    pos.x += (dx / dist) * step;
+    pos.z += (dz / dist) * step;
+    return false;
+  }
+
+  private dropIntoTray(requestId: string): void {
+    if (this.options.reducedMotion) return;
+    const spot = CARD_SPOTS.inbox;
+    const card = makeCard(this.cardMaterials);
+    card.position.set(spot.x, spot.y + 0.9, spot.z);
+    this.root.add(card);
+    this.hidden.add(requestId);
+    this.drops.push({ card, requestId, from: spot.y + 0.9, to: spot.y + FLOOR, t: 0 });
+  }
+
+  private stepDrops(dt: number): void {
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const drop = this.drops[i];
+      drop.t = Math.min(1, drop.t + dt / 0.7);
+      const fall = drop.t * drop.t;
+      drop.card.position.y = drop.from + (drop.to - drop.from) * fall;
+      drop.card.rotation.y = (1 - drop.t) * 2.5;
+      if (drop.t >= 1) {
+        this.root.remove(drop.card);
+        this.hidden.delete(drop.requestId);
+        this.drops.splice(i, 1);
+        this.rebuildStacks();
+      }
+    }
+  }
+
+  // ---------- the visitor ----------
+
+  private inputVector(): [number, number] {
+    let x = this.stick[0];
+    let y = this.stick[1];
+    for (const key of this.keys) {
+      const direction = KEY_DIRECTIONS[key];
+      if (direction) {
+        x += direction[0];
+        y += direction[1];
+      }
+    }
+    const length = Math.hypot(x, y);
+    return length > 1 ? [x / length, y / length] : [x, y];
+  }
+
+  private stepVisitor(dt: number, t: number): void {
+    const actor = this.visitor;
+    const pos = this.visitorPos;
+    const [ix, iy] = this.paused ? [0, 0] : this.inputVector();
+    if (Math.hypot(ix, iy) > 0.12) {
+      this.visitorPath = [];
+      this.pending = null;
+      // screen right = (cos, -sin); screen up = away from the camera = (-sin, -cos)
+      const dx = (Math.cos(YAW) * ix - Math.sin(YAW) * iy) * SPEED * dt;
+      const dz = (-Math.sin(YAW) * ix - Math.cos(YAW) * iy) * SPEED * dt;
+      const moved = slide(this.grid, pos, dx, dz);
+      pos.x = moved.x;
+      pos.z = moved.z;
+      Object.assign(actor, facingFor(ix, -iy));
+      actor.running = true;
+    } else if (this.visitorPath.length > 0) {
+      if (this.walk(pos, this.visitorPath, actor, SPEED * dt) && this.pending) {
+        const target = this.pending;
+        this.pending = null;
+        this.events.onInteract(target);
+      }
+    } else {
+      actor.running = false;
+    }
+    actor.group.position.set(pos.x, FLOOR, pos.z);
+    this.visitorShadow.position.set(pos.x, FLOOR + 0.012, pos.z);
+    actor.update(t, YAW);
+    this.updateNear();
+  }
+
+  private updateNear(): void {
+    const candidates: { at: Point; target: TalkTarget }[] = [];
+    for (const member of this.crew.values()) candidates.push({ at: member.pos, target: { kind: "crew", role: member.role } });
+    for (const spot of HOTSPOTS) candidates.push({ at: spot.at, target: { kind: "spot", id: spot.id } });
+    const found = this.paused ? null : nearestTarget(this.visitorPos, candidates);
+    const target = found?.target ?? null;
+    if (!targetsEqual(target, this.near)) {
+      this.near = target;
+      this.events.onNear(target);
+    }
+    if (found) {
+      const v = new THREE.Vector3(found.at.x, PROMPT_HEIGHT, found.at.z).project(this.camera);
+      const x = ((v.x + 1) / 2) * this.size.w;
+      const y = ((1 - v.y) / 2) * this.size.h;
+      this.prompt.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    }
+  }
+
+  private walkTo(goal: Point, then: TalkTarget | null): void {
+    const path = findPath(this.grid, this.visitorPos, goal);
+    this.visitorPath = path ?? [];
+    this.pending = then;
+    if (path && path.length === 0 && then) {
+      this.pending = null;
+      this.events.onInteract(then);
+    }
+  }
+
+  // ---------- input ----------
+
+  private readonly onPointerDown = (event: PointerEvent) => {
+    if (this.paused) return;
+    this.el.focus({ preventScroll: true });
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const pointer = new THREE.Vector2(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.ray.setFromCamera(pointer, this.camera);
+    const hit = this.ray.intersectObjects(
+      this.hits.map((entry) => entry.mesh),
+      false,
+    )[0];
+    const entry = hit ? this.hits.find((candidate) => candidate.mesh === hit.object) : undefined;
+    if (entry) {
+      this.walkTo(entry.stand(), entry.target);
+      return;
+    }
+    const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR);
+    const point = new THREE.Vector3();
+    if (this.ray.ray.intersectPlane(floor, point)) this.walkTo({ x: point.x, z: point.z }, null);
+  };
+
+  private readonly onKeyDown = (event: KeyboardEvent) => {
+    if (this.paused || event.altKey || event.ctrlKey || event.metaKey) return;
+    const key = event.key.toLowerCase();
+    if (key in KEY_DIRECTIONS) {
+      event.preventDefault();
+      this.keys.add(key);
+    } else if (key === "e" || key === " " || key === "enter") {
+      if (this.near) {
+        event.preventDefault();
+        this.talk();
+      }
+    }
+  };
+
+  private readonly onKeyUp = (event: KeyboardEvent) => {
+    this.keys.delete(event.key.toLowerCase());
+  };
+
+  private readonly onBlur = () => {
+    this.keys.clear();
+  };
+
+  private readonly onVisibility = () => {
+    if (document.visibilityState === "hidden") this.keys.clear();
+  };
+
+  private readonly onContextLost = (event: Event) => {
+    event.preventDefault();
+    this.events.onFailure();
+  };
+
+  // ---------- camera and loop ----------
+
+  private cameraOffset(): THREE.Vector3 {
+    return new THREE.Vector3(Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH));
+  }
+
+  private readonly resize = () => {
+    const w = this.el.clientWidth || 1;
+    const h = this.el.clientHeight || 1;
+    this.size.w = w;
+    this.size.h = h;
+    this.renderer.setSize(w, h, false);
+    if (this.composer) {
+      this.composer.setPixelRatio(this.renderer.getPixelRatio());
+      this.composer.setSize(w, h);
+    }
+    const target = new THREE.Vector3((VIEW.x0 + VIEW.x1) / 2, 0.9, (VIEW.z0 + VIEW.z1) / 2);
+    this.camera.position.copy(target).addScaledVector(this.cameraOffset(), 30);
+    this.camera.lookAt(target);
+    this.camera.updateMatrixWorld();
+    const inverse = this.camera.matrixWorldInverse;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const x of [VIEW.x0, VIEW.x1]) {
+      for (const z of [VIEW.z0, VIEW.z1]) {
+        for (const y of [0, VIEW_TOP]) {
+          const q = new THREE.Vector3(x, y, z).applyMatrix4(inverse);
+          minX = Math.min(minX, q.x);
+          maxX = Math.max(maxX, q.x);
+          minY = Math.min(minY, q.y);
+          maxY = Math.max(maxY, q.y);
+        }
+      }
+    }
+    const aspect = w / h;
+    const bw = maxX - minX;
+    const bh = maxY - minY;
+    if (aspect < 0.9) {
+      const hh = Math.max((bh / 2) * 0.6, bw / 2 / 2.3 / aspect);
+      this.half.hw = hh * aspect;
+      this.half.hh = hh;
+    } else {
+      const fit = Math.max(bw / 2, (bh / 2) * aspect);
+      this.half.hw = fit / 1.12;
+      this.half.hh = this.half.hw / aspect;
+    }
+    this.aim(true);
+  };
+
+  /** Follows the visitor gently, stopping short of the room's edges. */
+  private aim(snap: boolean): void {
+    const pos = this.visitorPos;
+    const mx = (VIEW.x1 - VIEW.x0) * 0.24;
+    const mz = (VIEW.z1 - VIEW.z0) * 0.24;
+    const want = new THREE.Vector3(
+      Math.max(VIEW.x0 + mx, Math.min(VIEW.x1 - mx, pos.x)),
+      0.9,
+      Math.max(VIEW.z0 + mz, Math.min(VIEW.z1 - mz, pos.z)),
+    );
+    if (snap || this.options.reducedMotion) this.camAt.copy(want);
+    else this.camAt.lerp(want, 0.06);
+    this.camera.position.copy(this.camAt).addScaledVector(this.cameraOffset(), 30);
+    this.camera.lookAt(this.camAt);
+    this.camera.left = -this.half.hw;
+    this.camera.right = this.half.hw;
+    this.camera.top = this.half.hh;
+    this.camera.bottom = -this.half.hh;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private stepAmbient(dt: number, t: number): void {
+    if (!this.options.reducedMotion) {
+      for (const candle of this.candles) candle.group.position.y = candle.base + Math.sin(t * 1.2 + candle.phase) * 0.09;
+      for (const particles of this.particles) {
+        if (!particles.points.visible) continue;
+        const attribute = particles.points.geometry.getAttribute("position") as THREE.BufferAttribute;
+        particles.step(attribute.array as Float32Array, dt, t);
+        attribute.needsUpdate = true;
+      }
+    }
+    const bed = CREATOR_POSTS.bed;
+    this.zees.forEach((zee, i) => {
+      const life = this.options.reducedMotion ? i / 3 : (t * 0.25 + i / 3) % 1;
+      zee.position.set(bed.x - 0.9 + life * 0.5, 1.15 + life * 0.9, bed.z + 0.2);
+      zee.material.opacity = this.options.reducedMotion ? 0.9 : Math.sin(life * Math.PI);
+    });
+    for (const entry of this.hits) {
+      const member = entry.mesh.userData.follow as CrewMember | undefined;
+      if (member) entry.mesh.position.set(member.pos.x, 0.8, member.pos.z);
+    }
+  }
+
+  private readonly loop = () => {
+    if (this.disposed) return;
+    this.raf = requestAnimationFrame(this.loop);
+    const dt = Math.min(0.05, this.clock.getDelta());
+    if (!this.visible || document.visibilityState === "hidden") return;
+    const t = this.clock.elapsedTime;
+    this.stepVisitor(dt, t);
+    for (const member of this.crew.values()) this.stepCrew(member, dt, t);
+    this.creator.update(t, YAW);
+    this.stepDrops(dt);
+    this.stepAmbient(dt, t);
+    this.aim(false);
+    if (this.composer) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
+  };
+
+  dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.raf);
+    const canvas = this.renderer.domElement;
+    canvas.removeEventListener("pointerdown", this.onPointerDown);
+    canvas.removeEventListener("webglcontextlost", this.onContextLost);
+    this.el.removeEventListener("keydown", this.onKeyDown);
+    this.el.removeEventListener("keyup", this.onKeyUp);
+    this.el.removeEventListener("blur", this.onBlur);
+    document.removeEventListener("visibilitychange", this.onVisibility);
+    window.removeEventListener("resize", this.resize);
+    this.resizeObserver?.disconnect();
+    this.intersection?.disconnect();
+    this.handles.forEach((handle) => handle.dispose());
+    this.visitor?.dispose();
+    this.creator?.dispose();
+    for (const member of this.crew.values()) member.actor.dispose();
+    for (const sprite of [...this.stackBadges.values(), ...this.zees]) disposeSprite(sprite);
+    for (const particles of this.particles) {
+      particles.points.geometry.dispose();
+      (particles.points.material as THREE.Material).dispose();
+    }
+    this.root.traverse((object) => {
+      if (object instanceof THREE.Mesh && object.geometry instanceof THREE.CircleGeometry) {
+        object.geometry.dispose();
+        (object.material as THREE.Material).dispose();
+      }
+    });
+    for (const entry of this.hits) entry.mesh.geometry.dispose();
+    this.cardMaterials.paper.dispose();
+    this.cardMaterials.seal.dispose();
+    clearSheetCache();
+    this.composer?.dispose();
+    this.renderer.dispose();
+    canvas.remove();
+  }
+}
