@@ -18,3 +18,4 @@ What was built, with which tool, and which SonarQube issues were found and fixed
 | 2026-12-20 | Tirion | Demo app step 3: sales query page (store, category, date range, quick ranges, paged table with totals, shareable URL), tests. |
 | 2026-12-20 | Tirion | Demo app step 4: analysis registry (one module + one page per analysis), dependency-free SVG line chart, sales trend page with month-over-month table, tests. |
 | 2026-12-20 | Tirion | Demo app step 5: store ranking (top/bottom 3, share, half-year growth) with a dependency-free SVG bar chart, tests. |
+| 2026-12-20 | Tirion | Demo app step 6: feedback themes from zh/en keyword rules (6 themes, sentiment from rating, recent complaints, unmatched count), stacked bar chart, tests. |
