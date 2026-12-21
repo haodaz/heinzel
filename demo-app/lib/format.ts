@@ -10,6 +10,17 @@ export function formatMoney(cents: number, tag: string, fractionDigits = 0): str
   }).format(cents / 100);
 }
 
+/** Short amounts for chart axes, e.g. "¥8M" or "¥800万". */
+export function formatMoneyCompact(cents: number, tag: string): string {
+  return new Intl.NumberFormat(tag, {
+    style: "currency",
+    currency: "CNY",
+    currencyDisplay: "narrowSymbol",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(cents / 100);
+}
+
 export function formatNumber(value: number, tag: string): string {
   return new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }).format(value);
 }

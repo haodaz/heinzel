@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ANALYSES, analysisHref } from "@/lib/analyses/registry";
 import type { Translate } from "@/lib/i18n/dictionary";
 import type { Locale } from "@/lib/i18n/locale";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -25,6 +26,11 @@ export function SiteHeader({ locale, t }: Readonly<SiteHeaderProps>) {
           <li>
             <Link href="/query">{t("navQuery")}</Link>
           </li>
+          {ANALYSES.map((entry) => (
+            <li key={entry.slug}>
+              <Link href={analysisHref(entry)}>{t(entry.titleKey)}</Link>
+            </li>
+          ))}
         </ul>
       </nav>
     </header>

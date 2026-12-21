@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { KpiCard } from "@/components/KpiCard";
+import { ANALYSES, analysisHref } from "@/lib/analyses/registry";
 import { loadDataset, sumRevenueCents } from "@/lib/data";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
@@ -25,6 +26,12 @@ export default async function HomePage() {
           <Link href="/query">{t("queryTitle")}</Link>
           <p>{t("querySummary")}</p>
         </li>
+        {ANALYSES.map((entry) => (
+          <li key={entry.slug} className="card">
+            <Link href={analysisHref(entry)}>{t(entry.titleKey)}</Link>
+            <p>{t(entry.summaryKey)}</p>
+          </li>
+        ))}
       </ul>
     </>
   );

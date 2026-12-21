@@ -249,6 +249,80 @@ tfoot td {
   margin: 0.3rem 0 0;
 }
 
+.chart {
+  margin: 1rem 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+.chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chart figcaption {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.chart .grid {
+  stroke: var(--line);
+}
+
+.chart .line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.5;
+}
+
+.chart .dot {
+  fill: var(--brand);
+}
+
+.chart .tick,
+.chart .axis-label,
+.chart .bar-label,
+.chart .bar-value {
+  font-size: 12px;
+  fill: var(--muted);
+}
+
+.chart .bar-label {
+  fill: var(--ink);
+}
+
+.tone-primary {
+  fill: var(--highlight);
+}
+
+.tone-muted {
+  fill: var(--neutral);
+}
+
+.tone-positive {
+  fill: var(--positive);
+}
+
+.tone-neutral {
+  fill: var(--neutral);
+}
+
+.tone-negative {
+  fill: var(--negative);
+}
+
+td.up {
+  color: var(--positive);
+}
+
+td.down {
+  color: var(--negative);
+}
+
 .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--line);

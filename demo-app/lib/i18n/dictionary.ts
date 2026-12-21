@@ -43,6 +43,14 @@ const en = {
   queryPage: "Page {page} of {pages}",
   queryPrevious: "← Previous",
   queryNext: "Next →",
+  trendTitle: "Sales trend",
+  trendSummary: "Monthly revenue of the whole chain, and how each month compares with the one before.",
+  trendChartLabel: "Monthly revenue, all stores",
+  trendBest: "Best month: {month}, with {revenue}.",
+  trendColMonth: "Month",
+  trendColRevenue: "Revenue",
+  trendColUnits: "Units sold",
+  trendColChange: "vs. previous month",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -89,6 +97,14 @@ const zh: Messages = {
   queryPage: "第 {page} 页，共 {pages} 页",
   queryPrevious: "← 上一页",
   queryNext: "下一页 →",
+  trendTitle: "销售趋势",
+  trendSummary: "全连锁每月销售额，以及每月与上月相比的变化。",
+  trendChartLabel: "全部门店每月销售额",
+  trendBest: "最佳月份：{month}，销售额 {revenue}。",
+  trendColMonth: "月份",
+  trendColRevenue: "销售额",
+  trendColUnits: "销量（件）",
+  trendColChange: "环比",
 };
 
 export const dictionary: Record<Locale, Messages> = { en, zh };
