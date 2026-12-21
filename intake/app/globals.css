@@ -932,52 +932,166 @@ a {
   pointer-events: none;
 }
 
+/*
+ * RPG dialogue: a compact box along the bottom (at most about 28 % of the canvas), a name plate on its top edge,
+ * the portrait standing beside it and rising above it, the choices on the right. Phones: full width, smaller
+ * portrait above the box's left end, choices in a row under the line.
+ */
 .world-dialogue {
+  --portrait-h: 128px;
+  --portrait-w: calc(var(--portrait-h) * 0.525);
+
   position: absolute;
-  right: 10px;
-  bottom: 10px;
-  left: 10px;
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
-  padding: 12px;
-  border: 3px solid #8a5a3c;
-  border-radius: var(--radius);
-  background: rgb(255 250 241 / 97%);
-  box-shadow: 0 8px 28px rgb(74 46 20 / 28%);
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  outline: none;
+  pointer-events: none;
 }
 
 .world-dialogue-portrait {
-  flex: none;
-  align-self: flex-end;
-}
-
-.world-dialogue-portrait img {
+  position: absolute;
+  bottom: 0;
+  left: 2px;
+  z-index: 1;
   display: block;
-  width: 112px;
-  height: auto;
+  height: var(--portrait-h);
+  width: auto;
+  filter: drop-shadow(0 4px 8px rgb(74 46 20 / 30%));
+  pointer-events: none;
 }
 
-.world-dialogue-body {
-  flex: 1;
-  min-width: 0;
+.world-dialogue-box {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  max-height: max(120px, 19vh);
+  overflow-y: auto;
+  padding: 18px 14px 10px;
+  border: 3px solid #8a5a3c;
+  border-radius: 10px;
+  background: rgb(255 250 241 / 96%);
+  box-shadow:
+    inset 0 0 0 2px #f1dcb6,
+    0 8px 24px rgb(74 46 20 / 28%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.has-portrait .world-dialogue-name {
+  left: calc(var(--portrait-w) + 4px);
+}
+
+.has-portrait .world-dialogue-line {
+  padding-left: calc(var(--portrait-w) - 10px);
 }
 
 .world-dialogue-name {
-  margin: 0 0 4px;
-  color: #8a5a3c;
+  position: absolute;
+  top: 0;
+  left: 12px;
+  margin: 0;
+  padding: 2px 12px;
+  border: 2px solid #8a5a3c;
+  border-radius: 8px;
+  background: #8a5a3c;
+  color: #fffaf1;
+  font-size: 0.875rem;
   font-weight: 700;
+  transform: translateY(-60%);
 }
 
 .world-dialogue-line {
-  margin: 0 0 10px;
+  min-height: 3.1em;
+  margin: 0;
   line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.world-dialogue-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: #c9894a;
+  animation: world-caret 0.7s steps(2) infinite;
+}
+
+@keyframes world-caret {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-dialogue-caret {
+    animation: none;
+  }
 }
 
 .world-dialogue-choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+@media (min-width: 640px) {
+  .world-dialogue {
+    --portrait-h: clamp(190px, 32vh, 320px);
+
+    right: 16px;
+    bottom: 14px;
+    left: 16px;
+    top: 0;
+  }
+
+  /* the portrait stands to the left of the box, its feet level with the box's bottom, and rises above it */
+  .world-dialogue-portrait {
+    left: 0;
+  }
+
+  .world-dialogue-box {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 16px;
+    max-height: 28%;
+    padding: 22px 18px 14px;
+  }
+
+  .has-portrait .world-dialogue-box {
+    left: calc(var(--portrait-w) - 8px);
+  }
+
+  .has-portrait .world-dialogue-name {
+    left: 14px;
+  }
+
+  .has-portrait .world-dialogue-line {
+    padding-left: 0;
+  }
+
+  .world-dialogue-name {
+    left: 14px;
+    font-size: 0.9375rem;
+  }
+
+  .world-dialogue-line {
+    font-size: 1.0625rem;
+  }
+
+  .world-dialogue-choices {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    min-width: 9em;
+  }
 }
 
 .sprite-thumb {
