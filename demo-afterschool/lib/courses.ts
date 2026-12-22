@@ -37,7 +37,7 @@ export function weekdayName(weekday: number, locale: Locale): string {
 
 /** The school days a course can run on, for the weekday filter. */
 export function weekdayOptions(): number[] {
-  return Array.from({ length: 4 }, (_, index) => index + 1);
+  return Array.from({ length: 5 }, (_, index) => index + 1);
 }
 
 function firstValue(value: string | string[] | undefined): string {

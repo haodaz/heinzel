@@ -8,6 +8,7 @@ import {
   seatsLeft,
   slotLabel,
   weekdayName,
+  weekdayOptions,
 } from "@/lib/courses";
 import { DATASET, type Course } from "@/lib/data";
 
@@ -56,6 +57,20 @@ describe("the course list", () => {
       weekday: 0,
     });
     expect(coursesHref({ school: "", grade: 0, weekday: 0 })).toBe("/courses");
+  });
+
+  it("offers Monday to Friday in the 星期 filter, and no weekend", () => {
+    const labels = weekdayOptions().map((day) => weekdayName(day, "zh"));
+    expect(labels).toEqual(["周一", "周二", "周三", "周四", "周五"]);
+    expect(labels).toHaveLength(5);
+    expect(labels).toContain("周五");
+    expect(labels).not.toContain("周六");
+    expect(labels).not.toContain("周日");
+    expect(parseCourseFilters({ weekday: "5" }, DATASET).weekday).toBe(5);
+    const friday = course("f", { slots: [{ id: "f-1", weekday: 5, start: "16:00", end: "17:00", capacity: 10, taken: 1 }] });
+    expect(filterCourses([course("a"), friday], { school: "", grade: 0, weekday: 5 }, "zh").map((c) => c.id)).toEqual([
+      "f",
+    ]);
   });
 });
 
