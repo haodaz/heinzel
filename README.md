@@ -22,9 +22,9 @@ Built for **Night Shift** (WeMakeDevs × Sonar × Future AGI, December 2026) wit
 | Live workshop (invite code needed) | https://www.aiyeban.com |
 | Demo products the crew works on (fictional data) | [Learning Radar](https://demo.aiyeban.com) · [Parent Messenger](https://notice.aiyeban.com) · [After-school Buddy](https://afterschool.aiyeban.com) |
 | SonarQube Cloud (quality gate: passed) | https://sonarcloud.io/summary/overall?id=haodaz_heinzel |
-| 6-hour unattended run log (2026-12-22 01:00–07:01 UTC) | [run-logs/2026-12-22-night-run.log](run-logs/2026-12-22-night-run.log) · [its morning report](run-logs/2026-12-22-morning-report.md) |
-| Pull-the-plug test (real, on the live crew) | [run-logs/pull-the-plug-2026-12-22.txt](run-logs/pull-the-plug-2026-12-22.txt): `kill -9` during HZ-0008's check → restart resumes at the check, 0 repeated steps, then auto-released |
-| Second shift (5 h, live requests from teammates) | [run-logs/2026-12-22-second-shift.log](run-logs/2026-12-22-second-shift.log) · [report](run-logs/2026-12-22-second-shift-report.md) |
+| 6-hour unattended run log (2026-12-22 01:00–07:01 UTC) | [runs/2026-12-22-night-run.log](runs/2026-12-22-night-run.log) · [its morning report](runs/2026-12-22-morning-report.md) |
+| Pull-the-plug test (real, on the live crew) | [runs/pull-the-plug-2026-12-22.txt](runs/pull-the-plug-2026-12-22.txt): `kill -9` during HZ-0008's check → restart resumes at the check, 0 repeated steps, then auto-released |
+| Second shift (5 h, live requests from teammates) | [runs/2026-12-22-second-shift.log](runs/2026-12-22-second-shift.log) · [report](runs/2026-12-22-second-shift-report.md) |
 | How it was built (Tirion sessions, Sonar found → fixed, every decision) | [BUILD-LOG.md](BUILD-LOG.md) |
 
 ## How it works
@@ -62,11 +62,22 @@ Built for **Night Shift** (WeMakeDevs × Sonar × Future AGI, December 2026) wit
 | `intake/` | Next.js app at www.aiyeban.com: 3D workshop (three.js), Requirements elf (`/desk`), my requests, board, reports, projects, owner page |
 | `crew/` | the Omega night crew: `node src/cli.ts night [--hours N] [--once] [--dry-run]`, `node src/cli.ts status` |
 | `demo-app/`, `demo-notice/`, `demo-afterschool/` | three fictional education products with planted bugs and code smells (`PLANTED.md` in each) |
-| `run-logs/` | run logs, the pull-the-plug record, morning reports |
+| `runs/` | run logs, the pull-the-plug record, morning reports |
 | `docs/` | art references |
 
 Run locally: Node ≥ 22.18. In `intake/` and `crew/`, copy `.env.example` to a git-ignored `.env.local` and fill it in,
 then `npm ci && npm test`.
+
+## AI tools used besides Tirion
+
+| Tool | Used for |
+|---|---|
+| Claude Code (Anthropic) | the crew's fixer (headless, one worktree per request); also the owner's assistant that wrote Tirion's prompts, checked each run in the browser and fixed small things by hand (see BUILD-LOG) |
+| Claude Sonnet (`claude-sonnet-5-5`, Anthropic API) | the Requirements elf on `/desk`; first choice for every crew agent (triage, dispatcher, checker summary, analyst, reporter) |
+| Qwen (`qwen-plus`, Alibaba DashScope) | fallback for the Requirements elf and the crew agents |
+| Meta Muse Ember (`muse-ember-1.0`) | last model fallback for the crew agents (demo data only) |
+| Google Gemini (image and video models) | pixel-art characters, portraits and props for the workshop; the illustrated scenes in the demo video |
+| OpenAI `gpt-4o-mini-tts` | the demo video's voice-over |
 
 ## Honest notes
 
