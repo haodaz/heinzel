@@ -1377,6 +1377,46 @@ main .ticket-card.ticket-card {
 .dash-scenes .mp-scene {
   min-height: 88px;
 }
+/*
+ * Desktops and tablets: each side column is one full-height stack from under the top bar to the bottom of the
+ * viewport. Panels keep their natural height while there is room; the last one stretches to fill the rest. When the
+ * content is taller than the column, the open panels give way and scroll inside their bodies (never half-cut).
+ */
+@media (min-width: 640px) {
+  .dash-overlay .dash-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .dash-overlay .dash-col > * {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+  .dash-overlay .dash-col > .mp-panel:has(> .mp-panel-body:not([hidden])) {
+    min-height: 116px;
+  }
+  .dash-overlay .dash-col > .mp-panel > .mp-panel-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .dash-overlay .dash-col > :last-child {
+    flex-grow: 1;
+  }
+  .dash-overlay .dash-col > .mp-panel:last-child:has(> .mp-panel-body[hidden]) {
+    flex-grow: 0;
+  }
+  .dash-overlay .dash-col > :is(.dash-hero, .dash-scenes) {
+    flex-shrink: 0;
+  }
+  .dash-overlay .dash-hero {
+    min-height: clamp(220px, 28vh, 300px);
+  }
+}
 .board-preview-counts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
