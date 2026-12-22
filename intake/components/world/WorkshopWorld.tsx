@@ -16,8 +16,10 @@ import { loadReturnSpot, saveReturnSpot } from "@/lib/world/returnSpot";
 import { buildTalk, talkFor, type TalkChoice, type TalkContext } from "@/lib/world/talk";
 import { verbFor } from "@/lib/world/verbs";
 import type { TalkState } from "@/lib/world/talk";
+import { reportClientError } from "@/lib/clientLog";
 import { isTouchDevice, prefersReducedMotion } from "@/lib/world3d/support";
 import type { Workshop } from "@/lib/world3d/engine";
+import { ENGINE_TIMEOUT_MS, LOAD_STEPS, loadEngine, type LoadStep } from "@/lib/world3d/loadEngine";
 import { useLanguage } from "../LanguageProvider";
 import { useCreatorAwake } from "../useCreatorAwake";
 import { Joystick } from "./Joystick";
@@ -88,6 +90,8 @@ export const WorkshopWorld = memo(function WorkshopWorld({
   const prompt = useRef<HTMLButtonElement>(null);
   const engine = useRef<Workshop | null>(null);
   const [ready, setReady] = useState(false);
+  /** How many loading steps are done (the line "正在点灯… 2/5" while the world loads). */
+  const [stepsDone, setStepsDone] = useState(0);
   const [touch] = useState(isTouchDevice);
   const [near, setNear] = useState<TalkTarget | null>(null);
   const [talk, setTalk] = useState<TalkState | null>(null);
@@ -127,19 +131,45 @@ export const WorkshopWorld = memo(function WorkshopWorld({
       return;
     }
     let active = true;
+    let settled = false;
     let created: Workshop | null = null;
-    import("@/lib/world3d/engine")
+    const began = Date.now();
+    const done = (step: LoadStep) => {
+      if (active) setStepsDone(LOAD_STEPS.indexOf(step) + 1);
+    };
+    // whatever stops the world (a throw, the timeout, WebGL lost): one beacon to the server log, then the flat page
+    const fail = (where: string, error: unknown) => {
+      if (!active || settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      reportClientError(where, error, Date.now() - began);
+      latest.current.onFailure();
+    };
+    const timer = window.setTimeout(
+      () => fail("world.timeout", `not ready after ${ENGINE_TIMEOUT_MS} ms`),
+      ENGINE_TIMEOUT_MS,
+    );
+    loadEngine()
       .then(async ({ Workshop }) => {
         if (!active) {
           return;
         }
+        done("engine");
         created = new Workshop(
           element,
           promptElement,
           {
             onNear: setNear,
             onInteract: arrive,
-            onFailure: () => latest.current.onFailure(),
+            onFailure: () => {
+              if (settled) {
+                // after the world was up (the GPU dropped it): log it and fall back all the same
+                reportClientError("world.lost", "WebGL context lost", Date.now() - began);
+                latest.current.onFailure();
+                return;
+              }
+              fail("world.engine", "engine failure");
+            },
             onHover: (target, at) => setHover(target && at ? { target, ...at } : null),
           },
           {
@@ -153,15 +183,15 @@ export const WorkshopWorld = memo(function WorkshopWorld({
         engine.current = created;
         created.setCreatorAwake(latest.current.awake);
         created.setPreview(latest.current.preview);
-        await created.start();
+        await created.start(done);
         created.setRequests(latest.current.requests);
-        if (active) setReady(true);
+        done("cards");
+        if (!active || settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        setReady(true);
       })
-      .catch(() => {
-        if (active) {
-          latest.current.onFailure();
-        }
-      });
+      .catch((error: unknown) => fail("world.load", error));
     // leaving for a page (/desk, /mine, …) or closing the tab: remember where the visitor stood
     const remember = () => {
       if (created && engine.current === created) saveReturnSpot(created.snapshot());
@@ -169,6 +199,7 @@ export const WorkshopWorld = memo(function WorkshopWorld({
     window.addEventListener("pagehide", remember);
     return () => {
       active = false;
+      window.clearTimeout(timer);
       window.removeEventListener("pagehide", remember);
       remember();
       created?.dispose();
@@ -297,9 +328,15 @@ export const WorkshopWorld = memo(function WorkshopWorld({
         aria-label={t("worldCanvasLabel")}
       />
       {!ready && (
-        <p className="world-loading" role="status">
-          {t("worldLoading")}
-        </p>
+        <div className="world-loading" role="status">
+          <p>
+            {t("worldLoading")} {stepsDone}/{LOAD_STEPS.length}
+          </p>
+          <p className="world-loading-step">{t(`worldStep_${LOAD_STEPS[Math.min(stepsDone, LOAD_STEPS.length - 1)]}`)}</p>
+          <span className="world-loading-bar" aria-hidden="true">
+            <span style={{ width: `${(stepsDone / LOAD_STEPS.length) * 100}%` }} />
+          </span>
+        </div>
       )}
       <button
         ref={prompt}

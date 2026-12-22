@@ -1039,6 +1039,24 @@ a {
   padding: 12px;
 }
 
+.flat-note {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.flat-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* the world fills its cell from the first frame, loading line included: the same box as the lit world */
+.shell-stage > .world {
+  position: absolute;
+  inset: 0;
+}
+
 /* ---------- the world and its floating HUD ---------- */
 
 .world {
@@ -1311,10 +1329,38 @@ a {
 .world-loading {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
   margin: 0;
   color: var(--ink-faint);
+  pointer-events: none;
+}
+
+.world-loading p {
+  margin: 0;
+}
+
+.world-loading-step {
+  font-size: 0.8125rem;
+}
+
+.world-loading-bar {
+  width: min(220px, 60%);
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(175 117 57 / 25%);
+}
+
+.world-loading-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.3s ease;
 }
 
 .world-back {

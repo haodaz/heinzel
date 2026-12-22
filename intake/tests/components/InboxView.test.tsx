@@ -227,8 +227,11 @@ describe("InboxView request list", () => {
     renderInbox();
     await list().findByText(/^No requests yet\./);
     expect(screen.queryByLabelText("What should the night crew do?")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Bring a request" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reception · Bring a request" }));
     expect(navigation.to).toHaveBeenCalledWith("/desk");
+    // without 3D every main action is a plain link
+    expect(screen.getByRole("link", { name: "My requests" }).getAttribute("href")).toBe("/mine");
+    expect(screen.getByRole("link", { name: "Board" }).getAttribute("href")).toBe("/board");
   });
 });
 

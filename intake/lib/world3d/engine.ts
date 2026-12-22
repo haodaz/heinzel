@@ -374,19 +374,25 @@ export class Workshop {
     }
   }
 
-  /** Builds the room a few props per frame, then starts the loop. Resolves once the room is on screen. */
-  async start(): Promise<void> {
+  /**
+   * Builds the room a few props per frame, then starts the loop. Resolves once the room is on screen. `onStep` hears
+   * each part as it is done ("room", "furniture", "characters"), for the loading line.
+   */
+  async start(onStep?: (step: "room" | "furniture" | "characters") => void): Promise<void> {
     this.lights();
     this.buildRoom();
     this.buildBoard();
+    onStep?.("room");
     await nextFrame();
     if (this.disposed) return;
     this.buildFurniture();
+    onStep?.("furniture");
     await nextFrame();
     if (this.disposed) return;
     this.buildFantasy();
     this.buildStreet();
     this.buildPeople();
+    onStep?.("characters");
     this.buildHits();
     for (const station of STATION_IDS) {
       const group = new THREE.Group();

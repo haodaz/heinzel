@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { bannerLine, myRequests, viewHref, type SideTab, type View } from "@/lib/dashboard";
 import { deskHref, navigateTo } from "@/lib/navigate";
 import type { IntakeRequest } from "@/lib/types";
+import { prefetchEngine } from "@/lib/world3d/loadEngine";
 import { webglAvailable } from "@/lib/world3d/support";
 import { OWNER_SHEET } from "@/lib/world/manifest";
 import { AppHeader } from "./AppHeader";
@@ -35,6 +36,10 @@ function getClientSupport(): Support {
   support ??= webglAvailable() ? "webgl" : "flat";
   return support;
 }
+
+// Start downloading the 3D engine as soon as this code runs in a browser that can draw it, before React has even
+// hydrated the page; the world picks up the same download when it mounts.
+if (typeof window !== "undefined" && getClientSupport() === "webgl") prefetchEngine();
 
 function getServerSupport(): Support {
   return "unknown";
@@ -104,6 +109,8 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
   const { look, colors } = useVisitorLook();
   const detected = useSyncExternalStore(subscribeNever, getClientSupport, getServerSupport);
   const [failed, setFailed] = useState(false);
+  /** Bumped by "重试 3D": a fresh world (and a fresh 12 s) after the flat page took over. */
+  const [attempt, setAttempt] = useState(0);
   const [view, setViewState] = useState<View>(initialView);
   /** Switches the view and keeps the address in step (`?view=dashboard`), without a navigation. */
   const setView = useCallback((next: View) => {
@@ -136,6 +143,10 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
   const showWorld = useCallback(() => setView("world"), [setView]);
   const showDashboard = useCallback(() => setView("dashboard"), [setView]);
   const fail = useCallback(() => setFailed(true), []);
+  const retry3d = useCallback(() => {
+    setFailed(false);
+    setAttempt((value) => value + 1);
+  }, []);
 
   const sceneRequests = state.status === "ready" ? state.requests : NO_REQUESTS;
   // memoised so the world (React.memo) only re-renders when what it shows changes, never for panels or dialogs
@@ -163,10 +174,26 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
       <OfficeScene requests={sceneRequests} onOpenCard={setReceipt} />
     ) : (
       <div className="flat-page stack">
+        {failed && (
+          <p className="notice flat-note" role="status">
+            {t("worldFlatNote")} ·{" "}
+            <button type="button" className="button button-link" onClick={retry3d}>
+              {t("worldRetry3d")}
+            </button>
+          </p>
+        )}
         <OfficeScene requests={sceneRequests} onOpenCard={setReceipt} />
         <CtaButton wide onClick={() => openDesk()}>
-          {t("sideBringRequest")}
+          {t("flatDesk")}
         </CtaButton>
+        <div className="flat-links">
+          <a className="button button-small" href="/mine">
+            {t("flatMine")}
+          </a>
+          <a className="button button-small" href="/board">
+            {t("flatBoard")}
+          </a>
+        </div>
         <RequestList state={state} refreshing={refreshing} onRefresh={reload} onViewReceipt={setReceipt} />
         <div className="sign-out">
           <SignOutButton />
@@ -176,6 +203,7 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
   } else if (mode === "webgl") {
     stage = (
       <WorkshopWorld
+        key={attempt}
         requests={sceneRequests}
         look={worldLook}
         owner={owner}
@@ -192,6 +220,16 @@ export function InboxView({ source = null, initialView = "world", editMode = fal
         onFailure={fail}
         editMode={editMode}
       />
+    );
+  } else {
+    // before the browser has said whether it draws WebGL (the server's page, the first paint): the loading line already
+    // fills the whole stage
+    stage = (
+      <section className="world">
+        <div className="world-loading" role="status">
+          <p>{t("worldLoading")}</p>
+        </div>
+      </section>
     );
   }
 
