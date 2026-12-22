@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import { DATASET, type Course } from "@/lib/data";
 import { describe, expect, it, vi } from "vitest";
 import CoursesPage from "@/app/courses/page";
 import MinePage from "@/app/mine/page";
@@ -60,6 +61,36 @@ describe("pages", () => {
     expect(screen.getByText("5 courses")).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(5);
     expect(screen.getAllByRole("link", { name: "Sign up" })[0].getAttribute("href")).toMatch(/^\/signup\?slot=C\d{3}-\d$/);
+  });
+
+  it("shows Full and no Sign up on Thursday courses with no seats left", async () => {
+    useLocale("en");
+    const thursday = (id: string, en: string, taken: number): Course => ({
+      id,
+      school: "P01",
+      category: "art",
+      name: { zh: en, en },
+      teacher: { zh: "王老师", en: "Teacher Wang" },
+      grades: [1, 6],
+      room: { zh: "1号楼", en: "Building 1" },
+      fee: 0,
+      slots: [{ id: `${id}-1`, weekday: 4, start: "16:00", end: "17:30", capacity: 10, taken }],
+    });
+    const original = DATASET.courses;
+    DATASET.courses = [thursday("T1", "Over by two", 12), thursday("T2", "Over by one", 11), thursday("T3", "Two left", 8)];
+    try {
+      render(await CoursesPage({ searchParams: Promise.resolve({ weekday: "4" }) }));
+    } finally {
+      DATASET.courses = original;
+    }
+    expect(screen.queryByText(/-\d+ seats left/)).toBeNull();
+    const card = (name: string) => screen.getByRole("heading", { level: 2, name }).closest("li") as HTMLElement;
+    for (const name of ["Over by two", "Over by one"]) {
+      expect(within(card(name)).getByText("Full")).toBeTruthy();
+      expect(within(card(name)).queryByRole("link", { name: "Sign up" })).toBeNull();
+    }
+    expect(within(card("Two left")).getByText("2 seats left")).toBeTruthy();
+    expect(within(card("Two left")).getByRole("link", { name: "Sign up" }).getAttribute("href")).toBe("/signup?slot=T3-1");
   });
 
   it("opens the sign-up form for a slot, and says so for an unknown one", async () => {
