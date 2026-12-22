@@ -1,5 +1,6 @@
 // The sign-ups made on this device (kept in localStorage as a JSON list, newest last).
 
+import { canSignUp } from "./courses";
 import { slotById } from "./data";
 
 export const SIGNUPS_KEY = "afterschool.signups";
@@ -40,6 +41,8 @@ export function cleanChildName(name: string): string {
 
 /** Adds a sign-up; refuses the same child in the same slot twice. */
 export function addSignup(list: readonly Signup[], signup: Signup): Signup[] | null {
+  const found = slotById(signup.slotId);
+  if (found && !canSignUp(found.slot)) return null;
   const duplicate = list.some((item) => item.slotId === signup.slotId && item.child === signup.child);
   return duplicate ? null : [...list, signup];
 }

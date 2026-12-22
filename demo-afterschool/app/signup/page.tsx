@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/EmptyState";
 import { KindIcon } from "@/components/KindIcon";
 import { SignupForm, type SignupLabel } from "@/components/SignupForm";
-import { gradeName, gradeRange, slotLabel, type SearchParams } from "@/lib/courses";
+import { canSignUp, gradeName, gradeRange, slotLabel, type SearchParams } from "@/lib/courses";
 import { schoolByCode, slotById } from "@/lib/data";
 import type { MessageKey } from "@/lib/i18n/dictionary";
 import { getI18n } from "@/lib/i18n/server";
@@ -21,10 +21,10 @@ export default async function SignupPage({ searchParams }: Readonly<{ searchPara
   const { locale, t } = await getI18n();
   const requested = (await searchParams).slot;
   const found = slotById(typeof requested === "string" ? requested : "");
-  if (!found) {
+  if (!found || !canSignUp(found.slot)) {
     return (
       <>
-        <EmptyState title={t("signupMissing")}>
+        <EmptyState title={t(found ? "signupFull" : "signupMissing")}>
           <Link href="/courses" className="button">
             {t("signupBack")}
           </Link>
@@ -56,7 +56,7 @@ export default async function SignupPage({ searchParams }: Readonly<{ searchPara
         </div>
       </div>
       <SignupForm
-        slots={course.slots.map((item) => ({ value: item.id, label: slotLabel(item, locale) }))}
+        slots={course.slots.filter(canSignUp).map((item) => ({ value: item.id, label: slotLabel(item, locale) }))}
         initialSlot={slot.id}
         grades={grades.map((grade) => ({ value: String(grade), label: gradeName(grade, locale) }))}
         labels={labels}

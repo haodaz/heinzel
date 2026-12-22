@@ -37,3 +37,9 @@ describe("sign-ups on this device", () => {
     expect(cancelSignup([signup("a", "C001-1")], 0)).toEqual([]);
   });
 });
+
+describe("addSignup on a full slot (HZ-0012 follow-up)", () => {
+  it("refuses a sign-up for a slot with no seats left", () => {
+    expect(addSignup([], signup("a", "C007-1"))).toBeNull();
+  });
+});
