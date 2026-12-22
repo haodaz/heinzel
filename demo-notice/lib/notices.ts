@@ -72,7 +72,7 @@ export function readRows(notice: Notice): ReadRow[] {
     if (!schoolClass) return [];
     const read = Math.min(notice.reads[code] ?? 0, schoolClass.parents);
     const unread = schoolClass.parents - read;
-    return [{ schoolClass, read, unread, rate: unread === 0 ? 1 : read / unread }];
+    return [{ schoolClass, read, unread, rate: schoolClass.parents > 0 ? read / schoolClass.parents : 0 }];
   });
 }
 

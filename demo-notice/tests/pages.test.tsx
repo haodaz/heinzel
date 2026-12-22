@@ -100,6 +100,23 @@ describe("pages", () => {
     expect(screen.getAllByRole("list").length).toBeGreaterThan(0);
   });
 
+  it("shows each class's read rate as read out of parents, never above 100%, and the total unchanged", async () => {
+    useLocale("zh");
+    const { container } = render(await ReadsPage({ params: params("N039") }));
+    const table = container.querySelector("table")!;
+    const cells = (row: Element) => Array.from(row.children).map((cell) => cell.textContent ?? "");
+    const bodyRows = Array.from(table.querySelectorAll("tbody tr")).map(cells);
+    expect(bodyRows.length).toBeGreaterThan(0);
+    for (const [, parents, read, , rate] of bodyRows) {
+      const expected = Math.round((Number(read.replace(/,/g, "")) / Number(parents.replace(/,/g, ""))) * 100);
+      expect(rate).toBe(`${expected}%`);
+      expect(expected).toBeLessThanOrEqual(100);
+    }
+    expect(bodyRows.find((row) => row[0] === "七年级1班")?.[4]).toBe("97%");
+    expect(table.textContent).not.toMatch(/3,500%|350%/);
+    expect(cells(table.querySelector("tfoot tr")!)[4]).toBe("85%");
+  });
+
   it("says so for an unknown notice", async () => {
     useLocale("en");
     render(await NoticePage({ params: params("N999") }));
