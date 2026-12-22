@@ -186,7 +186,7 @@ h3 {
   background: var(--panel);
 }
 
-.site-header nav a.nav-ask {
+.site-header nav a.nav-active {
   color: var(--cyan);
   border: 1px solid rgb(46 230 255 / 40%);
 }

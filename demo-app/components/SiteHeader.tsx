@@ -4,6 +4,7 @@ import type { Translate } from "@/lib/i18n/dictionary";
 import type { Locale } from "@/lib/i18n/locale";
 import { FeedbackLink } from "./FeedbackLink";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { NavLink } from "./NavLink";
 import { RadarLogo } from "./RadarLogo";
 
 interface SiteHeaderProps {
@@ -32,23 +33,23 @@ export function SiteHeader({ locale, t }: Readonly<SiteHeaderProps>) {
       <nav aria-label={t("appName")}>
         <ul>
           <li>
-            <Link href="/">{t("navHome")}</Link>
+            <NavLink href="/">{t("navHome")}</NavLink>
           </li>
           <li>
-            <Link href="/overview">{t("navOverview")}</Link>
+            <NavLink href="/overview">{t("navOverview")}</NavLink>
           </li>
           <li>
-            <Link href="/ask" className="nav-ask">
+            <NavLink href="/ask">
               <span aria-hidden="true">✦ </span>
               {t("navAsk")}
-            </Link>
+            </NavLink>
           </li>
           <li>
-            <Link href="/query">{t("navQuery")}</Link>
+            <NavLink href="/query">{t("navQuery")}</NavLink>
           </li>
           {ANALYSES.map((entry) => (
             <li key={entry.slug}>
-              <Link href={analysisHref(entry)}>{t(entry.titleKey)}</Link>
+              <NavLink href={analysisHref(entry)}>{t(entry.titleKey)}</NavLink>
             </li>
           ))}
         </ul>
