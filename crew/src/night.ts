@@ -670,7 +670,16 @@ export class Night {
           : attempt >= SONAR_TRIES
             ? "no analysis yet; release stays UNVERIFIED"
             : "no analysis yet; looking again";
-    return { summary: `SonarQube on main (look ${attempt}): ${gate.state.toUpperCase()} · ${gate.reason} · ${what}`, output: { gate, info } };
+    let freed = "";
+    if (gate.state === "ok" || (gate.state !== "error" && attempt >= SONAR_TRIES)) {
+      try {
+        await this.d.tools.removeWorktree?.(this.worktreeOf(request));
+        freed = " · worktree removed to free disk (branch kept)";
+      } catch {
+        freed = " · worktree could not be removed";
+      }
+    }
+    return { summary: `SonarQube on main (look ${attempt}): ${gate.state.toUpperCase()} · ${gate.reason} · ${what}${freed}`, output: { gate, info } };
   }
 
   /** The final gate failed: revert the merge commit on main, the request goes to the owner. */

@@ -19,6 +19,8 @@ export interface Links {
 export interface Tools extends FixRunner {
   readonly kind: string;
   prepareWorktree(input: { branch: string; folder: string }): Promise<{ worktree: string; note: string }>;
+  /** Frees disk once a request is released and verified (the branch stays). Optional. */
+  removeWorktree?(worktree: string): Promise<void>;
   commitAndPush(input: { worktree: string; folder: string; branch: string; message: string; links: Links }): Promise<PushOutcome>;
   runChecks(input: { worktree: string; folder: string; attempt: number }): Promise<CheckCommand[]>;
   review(input: { worktree: string; folder: string; brief: string }): Promise<CheckOutcome["review"]>;
@@ -175,6 +177,11 @@ export class RealTools implements Tools {
   private async findOnMain(worktree: string, text: string): Promise<string | null> {
     const r = await this.git(["log", "origin/main", "-n", "1", "--format=%H", "--fixed-strings", `--grep=${text}`], worktree);
     return r.code === 0 && r.out.trim() ? r.out.trim() : null;
+  }
+
+  async removeWorktree(worktree: string): Promise<void> {
+    await this.git(["worktree", "remove", "--force", worktree]);
+    await this.git(["worktree", "prune"]);
   }
 
   async diffStat({ worktree }: { worktree: string; folder: string }): Promise<DiffStat> {
