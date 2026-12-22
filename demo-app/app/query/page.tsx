@@ -4,7 +4,7 @@ import { ScoreTable } from "@/components/ScoreTable";
 import { loadDataset } from "@/lib/data";
 import type { MessageKey } from "@/lib/i18n/dictionary";
 import { getI18n } from "@/lib/i18n/server";
-import { parseFilters, queryHref, runQuery, type SearchParams } from "@/lib/query";
+import { parseFilters, queryHref, querySubjects, runQuery, type SearchParams } from "@/lib/query";
 
 const FILTER_LABELS: Record<FilterLabel, MessageKey> = {
   school: "querySchool",
@@ -32,7 +32,8 @@ export default async function QueryPage({ searchParams }: Readonly<{ searchParam
   ) as Record<FilterLabel, string>;
   const schoolNames = new Map(dataset.schools.map((school) => [school.code, school.name[locale]]));
   const gradeNames = new Map(dataset.grades.map((grade) => [grade.grade, grade.name[locale]]));
-  const subjectNames = new Map(dataset.subjects.map((subject) => [subject.code, subject.name[locale]]));
+  const subjects = querySubjects(dataset);
+  const subjectNames = new Map(subjects.map((subject) => [subject.code, subject.name[locale]]));
 
   return (
     <>
@@ -44,7 +45,7 @@ export default async function QueryPage({ searchParams }: Readonly<{ searchParam
         range={dataset.range}
         schools={dataset.schools.map((school, index) => ({ value: String(index), label: school.name[locale] }))}
         grades={dataset.grades.map((grade) => ({ value: String(grade.grade), label: grade.name[locale] }))}
-        subjects={dataset.subjects.map((subject) => ({ value: subject.code, label: subject.name[locale] }))}
+        subjects={subjects.map((subject) => ({ value: subject.code, label: subject.name[locale] }))}
         terms={dataset.terms.map((term) => ({ value: term.code, label: term.name[locale], start: term.start, end: term.end }))}
         labels={labels}
       />

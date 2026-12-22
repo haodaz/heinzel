@@ -1,12 +1,21 @@
 // The score query: filters from the URL, matching exam results, one page of them and their summary.
 
-import { summarizeScores, type Dataset, type DateRange, type ScoreRow, type ScoreSummary } from "./data";
+import { summarizeScores, type Dataset, type DateRange, type ScoreRow, type ScoreSummary, type Subject } from "./data";
 
 export const PAGE_SIZE = 50;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export type SearchParams = Record<string, string | string[] | undefined>;
+
+/** Subjects the query form offers beyond the dataset's own; they may have no exam results yet. */
+const EXTRA_QUERY_SUBJECTS: readonly Subject[] = [{ code: "pe", name: { zh: "体育", en: "Physical Education" } }];
+
+/** The subjects in the query form's dropdown: the dataset's subjects, then any extra ones it lacks. */
+export function querySubjects(dataset: Pick<Dataset, "subjects">): Subject[] {
+  const known = new Set(dataset.subjects.map((subject) => subject.code));
+  return [...dataset.subjects, ...EXTRA_QUERY_SUBJECTS.filter((subject) => !known.has(subject.code))];
+}
 
 export interface QueryFilters {
   from: string;
@@ -60,7 +69,7 @@ export function parseFilters(params: SearchParams, dataset: Dataset): QueryFilte
     to: from <= to ? to : from,
     school: firstValue(params.school),
     grade: dataset.grades.some((item) => String(item.grade) === grade) ? grade : "",
-    subject: dataset.subjects.some((item) => item.code === subject) ? subject : "",
+    subject: querySubjects(dataset).some((item) => item.code === subject) ? subject : "",
     term: term?.code ?? "",
     page: Number.isInteger(page) && page > 0 ? page : 1,
     swapped: from > to,

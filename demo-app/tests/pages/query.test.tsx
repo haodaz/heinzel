@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import QueryPage from "@/app/query/page";
 import { useLocale } from "../helpers/i18n";
@@ -57,6 +57,24 @@ describe("query page", () => {
     expect(screen.getByRole("columnheader", { name: "平均分" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "及格率" })).toBeTruthy();
     expect(screen.getAllByText("期中考试").length).toBeGreaterThan(0);
+  });
+
+  it("offers 体育 after the existing subjects and shows the empty state when it has no results", async () => {
+    useLocale("zh");
+    await renderQuery({});
+
+    const subject = screen.getByLabelText("科目") as HTMLSelectElement;
+    const options = within(subject).getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual(["全部科目", "语文", "数学", "英语", "科学", "体育"]);
+    const pe = within(subject).getByRole("option", { name: "体育" }) as HTMLOptionElement;
+    expect(pe.disabled).toBe(false);
+    fireEvent.change(subject, { target: { value: pe.value } });
+    expect(subject.value).toBe("pe");
+
+    cleanup();
+    await renderQuery({ subject: "pe" });
+    expect(screen.getByLabelText("科目")).toHaveProperty("value", "pe");
+    expect(screen.getByText("没有符合条件的成绩记录。一、二年级不安排纸笔考试。")).toBeTruthy();
   });
 
   it("explains swapped dates and an empty result", async () => {
