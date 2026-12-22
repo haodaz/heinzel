@@ -135,7 +135,8 @@ h3 {
   font-size: 0.66rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--faint);
+  /* Light blue: readable on the near-black header (about 7.8:1 against --night). */
+  color: #60a5fa;
 }
 
 .radar-logo-tile {
