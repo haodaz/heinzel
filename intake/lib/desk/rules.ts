@@ -5,6 +5,7 @@
 
 import type { Locale } from "../i18n/locale";
 import { fill } from "../office/bubbles";
+import { INTENT_QUESTION, intentReply, type OwnerIntent } from "../ownerIntent";
 import { guessProject } from "../projectGuess";
 import { PRODUCTS, projectById, type ProjectId } from "../projects";
 import { classifyRequest } from "../world/triage";
@@ -23,6 +24,8 @@ export interface DeskContext {
   attachments: readonly string[];
   /** The product chosen on its project page (/desk?project=<id>), or null: then she does not ask which one. */
   project?: ProjectId | null;
+  /** 好大壮's product intent (content/owner-intent.md), or null when the note is missing. */
+  ownerIntent?: OwnerIntent | null;
 }
 
 type Text = { zh: string; en: string };
@@ -205,6 +208,12 @@ export function rulesTurn(messages: readonly ChatMessage[], ctx: DeskContext): D
   const all = userTexts.join("\n");
   if (asked.size === 0 && userTexts.length === 1 && PROGRESS.test(first) && !MESSAGE.test(first)) {
     return { reply: LINES.progress[locale], intent: "progress", ticket: null };
+  }
+  // "why is it like this?" / "is it planned?": answered from 好大壮's note, no ticket
+  const latest = userTexts.at(-1) ?? first;
+  if (ctx.ownerIntent && asked.size === 0 && INTENT_QUESTION.test(latest) && !MESSAGE.test(latest)) {
+    const project = ctx.project ?? guessProject(all, ctx.source).project;
+    return { reply: intentReply(ctx.ownerIntent, latest, project, locale), intent: "intent", ticket: null };
   }
 
   const message = MESSAGE.test(first);

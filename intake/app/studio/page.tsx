@@ -5,6 +5,7 @@ import { StudioView } from "@/components/StudioView";
 import { findUser } from "@/lib/account.server";
 import { readGateConfig } from "@/lib/env";
 import { tryGetSupabase } from "@/lib/http.server";
+import { loadOwnerIntent } from "@/lib/ownerIntent.server";
 import { isOwnerLogin } from "@/lib/owner.server";
 import { SESSION_COOKIE, readSession } from "@/lib/session";
 
@@ -24,14 +25,16 @@ async function visitorIsOwner(): Promise<boolean> {
   }
 }
 
-/** The admin room: "即将上线 / Coming soon" for the owner, a plain 404 for everyone else (signed in or not). */
+/** The admin room: 好大壮's product intent for the owner, a plain 404 for everyone else (signed in or not). */
 export default async function StudioPage() {
   if (!(await visitorIsOwner())) notFound();
+  const note = loadOwnerIntent();
+  const intent = note && { title: note.title, intro: note.intro, sections: note.sections, updatedAt: note.updatedAt };
   return (
     <>
       <AppHeader />
       <main className="app-main page-main">
-        <StudioView />
+        <StudioView intent={intent} />
       </main>
     </>
   );

@@ -272,6 +272,13 @@ describe("the dispatcher writes a real brief", () => {
     expect(brief).not.toContain("页面:");
     for (const part of ["What is wrong: ", "Where: ", "Expected behaviour: ", "Acceptance test: ", "Do not touch: ", "Done when:"]) expect(brief).toContain(part);
     expect(brief).toContain(GOOD_BRIEF.acceptanceTest);
+    // 好大壮's intent for the workshop and this product (read from the checkout), then the requester's words
+    const intentAt = brief.indexOf("Owner's intent (follow it):");
+    expect(intentAt).toBeGreaterThan(0);
+    expect(brief.slice(intentAt)).toContain("### Heinzel 夜班工坊");
+    expect(brief.slice(intentAt)).toContain("### 云溪课后伙伴 · Yunxi After-school Buddy");
+    expect(brief.slice(intentAt)).not.toContain("Yunxi Parent Messenger");
+    expect(brief.slice(brief.indexOf("Requester's words (陈老师, verbatim):"))).toContain(`> ${FRIDAY}`);
   });
 
   it("no model writes a valid brief → the rules write one from the request, still with every part", async () => {

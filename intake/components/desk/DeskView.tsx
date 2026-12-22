@@ -95,6 +95,7 @@ const QUICK_REPLIES = [
   { label: "deskQuickBug", text: "deskQuickBugText", send: false },
   { label: "deskQuickFeature", text: "deskQuickFeatureText", send: false },
   { label: "deskQuickProgress", text: "deskQuickProgressText", send: true },
+  { label: "deskQuickWhy", text: "deskQuickWhyText", send: false },
   { label: "deskQuickMessage", text: null, send: false },
 ] as const;
 

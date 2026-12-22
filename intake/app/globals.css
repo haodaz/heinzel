@@ -2999,6 +2999,57 @@ body:has(.receipt-dialog[open]) {
   padding: 20px;
 }
 
+/* /studio: 好大壮's product intent on light paper inside the dark frame */
+.studio-used-by {
+  margin: 0 0 14px;
+}
+
+.intent-paper {
+  display: grid;
+  gap: 14px;
+  padding: 22px 22px 18px;
+  border: 1px solid #edd8b0;
+  border-radius: var(--radius);
+  background: #fffdf8;
+  color: #3a2a1c;
+  line-height: 1.65;
+}
+
+.intent-updated {
+  margin: 0;
+  color: #7c6650;
+  font-size: 13px;
+}
+
+.intent-title {
+  margin: 0;
+  font-size: 19px;
+}
+
+.intent-intro {
+  margin: 0;
+  color: #66513c;
+}
+
+.intent-section {
+  padding-top: 12px;
+  border-top: 1px dashed #edd8b0;
+}
+
+.intent-section h4 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.intent-section ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.intent-section li + li {
+  margin-top: 4px;
+}
+
 .desk {
   display: flex;
   flex-direction: column;

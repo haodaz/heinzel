@@ -8,8 +8,11 @@ import { PROJECT_IDS, projectById, type ProjectId } from "../projects";
 export const TICKET_TYPES = ["bug", "copy", "feature", "taste", "data", "document", "question", "message"] as const;
 export type TicketType = (typeof TICKET_TYPES)[number];
 
-/** What the visitor came for: a request, a message for 好大壮, a progress question, or small talk. */
-export const DESK_INTENTS = ["request", "message", "progress", "chat"] as const;
+/**
+ * What the visitor came for: a request, a message for 好大壮, a progress question, a question about 好大壮's intent ("why is
+ * it like this?", "is this planned?": answered from her note, never a ticket), or small talk.
+ */
+export const DESK_INTENTS = ["request", "message", "progress", "intent", "chat"] as const;
 export type DeskIntent = (typeof DESK_INTENTS)[number];
 
 /** The draft as the model (or the rules) writes it. Kept plain so it converts to a strict JSON schema. */

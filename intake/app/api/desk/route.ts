@@ -10,6 +10,7 @@ import { parseFeedbackSource } from "@/lib/feedbackSource";
 import { parseProjectParam } from "@/lib/projectPages";
 import { jsonError, readJsonBody } from "@/lib/http.server";
 import { LOCALES } from "@/lib/i18n/locale";
+import { loadOwnerIntent } from "@/lib/ownerIntent.server";
 import { clientIp } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,13 @@ export async function POST(request: Request) {
   if (!verdict.ok) return jsonError("daily_limit", 429, { limit: verdict.reason });
 
   const { messages, locale, from, project, attachments } = parsed.data;
-  const ctx: DeskContext = { locale, source: parseFeedbackSource(from ?? null), attachments, project: parseProjectParam(project) };
+  const ctx: DeskContext = {
+    locale,
+    source: parseFeedbackSource(from ?? null),
+    attachments,
+    project: parseProjectParam(project),
+    ownerIntent: loadOwnerIntent(),
+  };
   const result = await callModel({
     task: "desk-turn",
     system: deskSystemPrompt(ctx, messages),
@@ -53,11 +60,13 @@ export async function POST(request: Request) {
     rules: () => rulesTurn(messages, ctx),
   });
   const turn = result.value;
+  // an answer about 好大壮's intent never carries a ticket
+  const ticket = turn.intent === "intent" ? null : turn.ticket;
   return NextResponse.json(
     {
       reply: turn.reply.trim() || rulesTurn(messages, ctx).reply,
       intent: turn.intent,
-      ticket: turn.ticket ? finishTicket(turn.ticket, attachments) : null,
+      ticket: ticket ? finishTicket(ticket, attachments) : null,
       provider: result.provider,
     },
     { headers: { "Cache-Control": "no-store" } },

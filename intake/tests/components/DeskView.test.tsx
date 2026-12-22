@@ -128,6 +128,11 @@ describe("the request desk", () => {
     const input = screen.getByLabelText("Your message to the Requirements elf") as HTMLTextAreaElement;
     expect(input.value).toBe("I want to report a bug: ");
     expect(document.activeElement).toBe(input);
+    // "why is it designed this way?" prefills too, and sends nothing
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Quick starts" })).getByRole("button", { name: "Why is it designed this way?" }));
+    expect(input.value).toBe("Why is it designed this way? ");
+    expect(posts(fetchMock, "/api/desk")).toHaveLength(0);
     // a typed input hides them
     expect(screen.queryByRole("group", { name: "Quick starts" })).toBeNull();
     fireEvent.change(input, { target: { value: "" } });

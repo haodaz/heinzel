@@ -16,6 +16,7 @@ import { scrubError } from "./claude.ts";
 import type { CrewModel, ModelRole } from "./model.ts";
 import { MODEL_ROLES, dataOf } from "./model.ts";
 import { classifyText, isCopyFix } from "./fakeBrain.ts";
+import { readOwnerIntent } from "./intent.ts";
 import { productRef, type ProductRef } from "./projects.ts";
 import { type Brief, type CheckOutcome, type FixOutcome, type ForYou, type Kind, type ModelUse, type TriageResult } from "./types.ts";
 import { briefFieldsOf, parseStrictJson, validateBrief, validateTriage } from "./validate.ts";
@@ -369,14 +370,18 @@ export class Crew {
     branch: string;
     /** The product by its current name (default: from the registry). */
     product?: ProductRef;
+    /** 好大壮's intent note (default: read from this checkout now; null: none). */
+    ownerIntent?: string | null;
   }): Promise<AgentCall<Brief>> {
     const product = input.product ?? { ...productRef(input.projectId), folder: input.folder };
     const spec: AnswerSpec = { strict: true, check: (j) => validateBrief(j) };
-    const { json, usable, costUsd, handoff, use } = await this.chain("dispatcher", `Write the brief for ${input.hz}.`, { ...input, product }, spec);
+    const { ownerIntent, ...forModel } = input;
+    const { json, usable, costUsd, handoff, use } = await this.chain("dispatcher", `Write the brief for ${input.hz}.`, { ...forModel, product }, spec);
     const req = input.request as { text?: string; sender?: string };
     const ctx = { hz: input.hz, kind: input.kind, product, sender: req.sender ?? "?", text: req.text ?? "" };
     const fields = usable && json ? briefFieldsOf(json) : ruleBriefFields(ctx);
-    const value: Brief = { branch: input.branch, title: fields.title, brief: composeBrief(fields, ctx).slice(0, 8000), doneWhen: fields.doneWhen };
+    const note = ownerIntent === undefined ? readOwnerIntent() : ownerIntent;
+    const value: Brief = { branch: input.branch, title: fields.title, brief: composeBrief(fields, ctx, note), doneWhen: fields.doneWhen };
     return { value, costUsd, handoff, fallback: !usable, use };
   }
 

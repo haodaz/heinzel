@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { Crew, type ReporterNote } from "./agents.ts";
 import type { Config } from "./config.ts";
 import { fakeAnswer } from "./fakeBrain.ts";
+import { readOwnerIntent } from "./intent.ts";
 import { hz, type RunLog } from "./log.ts";
 import { MODEL_ROLES, type CrewModel } from "./model.ts";
 import { isKnownProject, loadProjects, productRef, projectFolder, projectName, routeProject } from "./projects.ts";
@@ -419,7 +420,8 @@ export class Night {
           const draft = branchName(request.requestNumber, "", t.kind);
           const folder = projectFolder(t.projectId) as string;
           const product = { ...productRef(t.projectId), folder };
-          const call = await crew.dispatch({ hz: tag, kind: t.kind, projectId: t.projectId, folder, request: reqData, branch: draft, product });
+          const ownerIntent = readOwnerIntent(this.d.config.repoDir);
+          const call = await crew.dispatch({ hz: tag, kind: t.kind, projectId: t.projectId, folder, request: reqData, branch: draft, product, ownerIntent });
           const branch = branchName(request.requestNumber, call.value.title, t.kind);
           const brief = { ...call.value, branch };
           await this.setStatus(request, "in_progress", request.language === "zh" ? `任务说明已写好：${brief.title}（分支 ${branch}）` : `Brief written: ${brief.title} (branch ${branch})`);

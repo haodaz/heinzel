@@ -1,7 +1,9 @@
 // @vitest-environment node
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Children, type ReactElement, type ReactNode } from "react";
 import StudioPage from "@/app/studio/page";
+import { StudioView, type StudioIntent } from "@/components/StudioView";
 import { SESSION_COOKIE, createSessionToken } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase.server";
 import { createFakeSupabase } from "./helpers/fakeSupabase";
@@ -41,10 +43,20 @@ describe("/studio", () => {
     await expect(StudioPage()).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("shows the owner (OWNER_LOGIN, checked on the server) the coming-soon page", async () => {
+  it("shows the owner (OWNER_LOGIN, checked on the server) the product intent page with the note", async () => {
     jar.token = createSessionToken(SECRET, Date.now(), 60, USER.id);
     const page = await StudioPage();
-    expect(page).toBeTruthy();
     expect(SESSION_COOKIE).toBe("heinzel_session");
+    const children = Children.toArray((page as ReactElement<{ children: ReactNode }>).props.children) as ReactElement<{ children: ReactNode }>[];
+    const view = Children.toArray(children[1].props.children)[0] as ReactElement<{ intent: StudioIntent | null }>;
+    expect(view.type).toBe(StudioView);
+    const intent = view.props.intent;
+    expect(intent?.sections.map((s) => s.heading)).toEqual([
+      "Heinzel 夜班工坊 (the workshop itself)",
+      "云溪学情雷达 · Yunxi Learning Radar (demo.aiyeban.com)",
+      "云溪家校信使 · Yunxi Parent Messenger (notice.aiyeban.com)",
+      "云溪课后伙伴 · Yunxi After-school Buddy (afterschool.aiyeban.com)",
+    ]);
+    expect(intent?.updatedAt).toMatch(/^\d{4}-/);
   });
 });

@@ -2,6 +2,7 @@
 // the request quoted and the product named as it is called now. The model fills in the fields; the rules write
 // them from the request text when no model gave a valid brief.
 
+import { briefAppendix } from "./intent.ts";
 import type { ProductRef } from "./projects.ts";
 import type { Kind } from "./types.ts";
 import type { BriefFields } from "./validate.ts";
@@ -59,16 +60,18 @@ export function ruleBriefFields(ctx: BriefContext): BriefFields {
   };
 }
 
-/** The brief text the fixer and the checker read. */
-export function composeBrief(fields: BriefFields, ctx: BriefContext): string {
+/**
+ * The brief text the fixer and the checker read: the dispatcher's parts (capped at 8000 characters), then the owner's
+ * intent for this product (from intake/content/owner-intent.md, null: not available) and the requester's words verbatim.
+ */
+export function composeBrief(fields: BriefFields, ctx: BriefContext, ownerIntent: string | null = null): string {
   const { body } = requestParts(ctx.text);
   const folder = folderOf(ctx.product);
-  return [
+  const core = [
     fields.title,
     "",
     `Product: ${ctx.product.zh} / ${ctx.product.en} (${ctx.product.id}). Work only in ${folder}.${ctx.product.url ? ` Live: ${ctx.product.url}` : ""}`,
-    `Request ${ctx.hz} (${ctx.kind}) from ${ctx.sender}:`,
-    ...body.split(/\n/).map((line) => `> ${line}`),
+    `Request ${ctx.hz} (${ctx.kind}) from ${ctx.sender}; their words are quoted at the end.`,
     "",
     `What is wrong: ${fields.problem}`,
     `Where: ${fields.where}`,
@@ -77,5 +80,8 @@ export function composeBrief(fields: BriefFields, ctx: BriefContext): string {
     ...(fields.doNotTouch ? [`Do not touch: ${fields.doNotTouch}`] : []),
     "Done when:",
     ...fields.doneWhen.map((d) => `- ${d}`),
-  ].join("\n");
+  ]
+    .join("\n")
+    .slice(0, 8000);
+  return `${core}\n\n${briefAppendix(ownerIntent, ctx.product, ctx.sender, body)}`;
 }
