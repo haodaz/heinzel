@@ -939,143 +939,415 @@ main .ticket-card,
   background: var(--cta);
 }
 
-/* ---------- the request desk: painted reception strip, framed chat column, styled ticket card ---------- */
-.desk-strip {
-  position: relative;
-  display: flex;
-  min-height: 132px;
-  align-items: center;
-  border-radius: 14px;
-}
-.desk-strip > *:not(.mp-scene-shade) {
-  position: relative;
-}
-.desk-strip .mp-scene-shade {
-  background: linear-gradient(90deg, rgb(21 18 12 / 92%) 0%, rgb(21 18 12 / 72%) 55%, rgb(21 18 12 / 30%) 100%);
-}
-.desk-strip .desk-portrait {
-  border: 2px solid var(--brass);
-  border-radius: 10px;
-  background: rgb(21 18 12 / 70%);
-}
-.desk-job {
-  color: var(--ink-soft);
-  font-size: 15px;
-}
 /*
- * The chat area (after the AI workspace principles): the dark frame holds a LIGHT chat flow, at most 720 px wide, and
- * the app area, an inner framed card panel beside it (never a line splitting the page). The display controls sit in
- * the chat area's top-right.
+ * ---------- the request desk: one full-bleed scene ----------
+ * Under the top bar the page is the workshop painting (soft, dimmed), no frames. The 需求精灵 stands large at the
+ * bottom left like the in-world characters, with the dialogue name plate at her feet; her lines are warm paper
+ * dialogue boxes with a copper edge, the visitor's light bubbles on the right; one wide input bar below them. Ghost
+ * buttons sit on the scene's corners; the app area is one floating paper card on the right.
  */
-.desk {
-  gap: 12px;
-  padding: 12px 16px 16px;
-}
-.desk-body {
+.desk-scene {
+  --talk-color: #d9668c;
+  --desk-edge: rgb(164 82 31 / 42%);
+  --speaker-left: clamp(0px, 3vw, 56px);
+  --speaker-h: min(80vh, calc(100vh - var(--topbar-h) - 20px));
+  --speaker-w: calc(var(--speaker-h) * 0.555 + var(--speaker-left));
+  --speaker-w-small: calc(var(--speaker-w) * 0.66);
+  --card-w: min(440px, 34vw);
+
   position: relative;
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  min-height: 0;
-  padding: 50px 14px 14px;
-  border: 2px solid var(--brass);
-  border-radius: 14px;
-  background: var(--frame-bg);
-  box-shadow:
-    0 0 0 2px #2a1a0b,
-    0 0 0 4px var(--brass-dark),
-    inset 0 1px 0 rgb(255 230 180 / 14%);
+  isolation: isolate;
+  overflow: hidden;
 }
-.desk-body.has-apps {
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 42%);
-}
-.desk-body.is-app-full {
-  grid-template-columns: minmax(0, 1fr);
-}
-.desk-body.is-app-full .desk-flow {
-  display: none;
-}
-.desk-display {
+.desk-backdrop {
   position: absolute;
-  top: 10px;
-  right: 14px;
-  display: flex;
-  gap: 8px;
+  inset: -24px;
+  z-index: -1;
+  background: url("/world/art-workshop.jpg") center 42% / cover no-repeat;
+  filter: blur(4px) saturate(0.92) brightness(0.7);
 }
-.desk-icon-button {
+.desk-backdrop::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(24 16 9 / 40%) 0%, rgb(24 16 9 / 8%) 45%, rgb(24 16 9 / 22%) 100%),
+    linear-gradient(0deg, rgb(24 16 9 / 45%) 0%, transparent 40%);
+  content: "";
+}
+
+/* ghost buttons on the scene's corners: the way back top-left, the desk's controls top-right */
+.desk-ghost {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 32px;
-  padding: 4px 10px;
-  border: 1px solid rgb(201 154 75 / 60%);
-  border-radius: 8px;
-  background: rgb(0 0 0 / 22%);
-  color: var(--ink);
+  padding: 4px 13px;
+  border: 1px solid rgb(255 244 222 / 55%);
+  border-radius: 999px;
+  background: rgb(251 243 226 / 80%);
+  color: var(--paper-ink);
   font: inherit;
   font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
   cursor: pointer;
 }
-.desk-icon-button:hover,
-.desk-icon-button:focus-visible {
-  border-color: var(--brass-light);
+.desk-ghost:hover,
+.desk-ghost:focus-visible {
+  border-color: var(--paper-accent);
+  background: var(--paper-card);
 }
-.desk-icon-button[aria-pressed="true"] {
-  background: rgb(226 176 74 / 22%);
-  border-color: var(--gold);
+.desk-ghost[aria-pressed="true"] {
+  border-color: var(--cta);
+  background: var(--paper-card);
+  color: var(--paper-accent);
 }
-.desk-icon-button:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-/* "Use a form": a quiet text button among the display controls, away from the send button */
 .desk-display-form {
   border-style: dashed;
-  color: var(--ink-soft);
+}
+summary.desk-ghost {
+  list-style: none;
+}
+summary.desk-ghost::-webkit-details-marker {
+  display: none;
+}
+.desk-back {
+  position: absolute;
+  top: 14px;
+  left: 20px;
+  z-index: 4;
+}
+.desk-controls {
+  position: absolute;
+  top: 14px;
+  right: 20px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.desk-display {
+  display: flex;
+  gap: 8px;
+}
+.desk-scene .desk-history-panel {
+  border-color: var(--desk-edge);
+  border-radius: 14px;
+  background: var(--paper-card);
+  box-shadow: 0 16px 40px rgb(12 8 4 / 45%);
+}
+
+/* her: the standing portrait, bottom-left, with the dialogue name plate at her feet */
+.desk-speaker {
+  position: absolute;
+  bottom: 0;
+  left: var(--speaker-left);
+  z-index: 1;
+  height: var(--speaker-h);
+  margin: 0;
+  transform-origin: 0 100%;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease;
+}
+.desk-scene .desk-portrait {
+  display: block;
+  width: auto;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 0 28px rgb(12 8 4 / 70%));
+  animation: desk-breathe 4s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.desk-scene.has-apps .desk-speaker {
+  opacity: 0.8;
+  transform: scale(0.68);
+}
+.desk-plate {
+  position: absolute;
+  bottom: 22px;
+  left: 6px;
+  display: grid;
+  max-width: calc(100% + 40px);
+  padding: 10px 22px 12px 20px;
+  background: rgb(30 22 14 / 88%);
+  box-shadow:
+    inset 4px 0 0 var(--talk-color),
+    0 8px 24px rgb(12 8 4 / 45%);
+}
+.desk-plate-head {
+  margin: 0 0 2px;
+  color: #c9bba3;
+  font-size: 0.75rem;
+  letter-spacing: 0.25em;
+}
+.desk-scene .desk-name {
+  margin: 0;
+  color: var(--talk-color);
+  font-size: 1.5rem;
+  letter-spacing: 0.2em;
+}
+.desk-name-other {
+  margin: 0;
+  color: #e7c9d4;
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+}
+.desk-scene .desk-job {
+  margin: 4px 0 0;
+  color: #f3e6cc;
+  font-size: 0.9375rem;
+}
+
+/* the conversation: right of her, at most 760 px wide, the latest line near the input */
+.desk-scene .desk-body {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--speaker-w) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 24px;
+  padding: 58px 32px 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+.desk-scene .desk-body > * {
+  pointer-events: auto;
+}
+.desk-scene.has-apps .desk-body {
+  grid-template-columns: var(--speaker-w-small) minmax(0, 1fr) var(--card-w);
+}
+.desk-scene.is-app-full .desk-body {
+  grid-template-columns: var(--speaker-w-small) minmax(0, 1fr);
+}
+.desk-body.is-app-full .desk-flow {
+  display: none;
 }
 .desk-flow {
   position: relative;
   display: flex;
+  grid-column: 2;
   flex-direction: column;
   justify-self: center;
   width: 100%;
-  max-width: 720px;
+  max-width: 760px;
   min-height: 0;
-  padding: 0 18px;
-  border: 1px solid var(--paper-line);
-  border-radius: 12px;
-  background:
-    radial-gradient(circle at 12% 8%, rgb(226 176 74 / 10%), transparent 40%),
-    var(--paper);
+  color: var(--paper-ink);
 }
 .desk-flow .desk-msgs {
-  padding: 20px 0;
+  gap: 18px;
+  padding: 28px 6px 18px;
+  scrollbar-color: rgb(251 243 226 / 40%) transparent;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(180deg, transparent 0, #000 32px);
 }
-.desk-flow .desk-msg-portrait {
-  width: 40px;
-  height: 40px;
-  border: 2px solid var(--brass);
-  background: var(--paper-2);
+.desk-flow .desk-msgs > :first-child {
+  margin-top: auto;
+}
+/* her lines: the in-world dialogue box, but light */
+.desk-line {
+  position: relative;
+  max-width: 100%;
+  margin: 0;
+  padding: 18px 26px 20px 28px;
+  border: 1px solid var(--desk-edge);
+  border-radius: 4px 16px 16px;
+  background: linear-gradient(180deg, #fffaf0 0%, #fbf0da 100%);
+  box-shadow:
+    inset 4px 0 0 var(--copper),
+    0 12px 30px rgb(12 8 4 / 35%);
+  color: var(--paper-ink);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  animation: desk-line-in 0.25s ease-out;
+}
+.desk-line.is-typing {
+  color: transparent;
+}
+.desk-typed {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: var(--paper-ink);
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+.desk-typed::before {
+  content: attr(data-typed);
+}
+.desk-line-skip {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+/* the visitor's lines: simple light bubbles on the right */
+.desk-flow .desk-bubble-wrap {
+  max-width: 78%;
 }
 .desk-flow .desk-bubble {
-  border-color: var(--paper-line);
-  background: #fff;
+  margin: 0;
+  padding: 11px 17px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 18px 18px 6px;
+  background: rgb(255 252 246 / 95%);
+  box-shadow: 0 6px 18px rgb(12 8 4 / 28%);
   color: var(--paper-ink);
-  box-shadow: 0 1px 0 rgb(91 71 51 / 12%);
+  font-size: 1rem;
 }
 .desk-flow .desk-msg.is-user .desk-bubble {
-  border-color: #e9c27a;
-  background: #f8deaa;
+  border-color: rgb(255 255 255 / 70%);
+  background: rgb(255 252 246 / 95%);
   color: var(--paper-ink);
 }
+.desk-flow .desk-bubble-files {
+  margin: 4px 6px 0;
+  color: #f3e6cc;
+  text-align: right;
+}
+.desk-flow .desk-bubble.is-notice {
+  border-color: var(--danger);
+  border-radius: 4px 16px 16px;
+  color: var(--danger);
+}
+.desk-flow .desk-msg.is-typing .desk-bubble {
+  border-radius: 4px 16px 16px;
+  background: rgb(255 250 240 / 88%);
+  color: var(--paper-ink-soft);
+}
+.desk-dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.desk-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--copper);
+  animation: talk-blink 0.6s infinite alternate;
+}
+.desk-dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.desk-dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.desk-flow .desk-name-card {
+  margin: 12px 0 0;
+  border-color: var(--desk-edge);
+  border-radius: 14px;
+}
+/* the input: one wide dialogue-style bar, quick starts and attachments above it */
 .desk-flow .desk-composer {
-  border-top-color: var(--paper-line);
+  gap: 8px;
+  padding: 6px 0 22px;
+  border-top: 0;
+}
+.desk-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.desk-quick-chip {
+  padding: 6px 15px;
+  border: 1px solid rgb(255 244 222 / 60%);
+  border-radius: 999px;
+  background: rgb(251 243 226 / 88%);
+  color: var(--paper-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.desk-quick-chip:hover,
+.desk-quick-chip:focus-visible {
+  border-color: var(--cta);
+  background: var(--paper-card);
+  color: var(--paper-accent);
+}
+.desk-flow .desk-composer .attach-chips {
+  padding: 6px;
+  border-radius: 12px;
+  background: rgb(251 243 226 / 70%);
+}
+.desk-flow .desk-composer .attach-chips:empty {
+  display: none;
+}
+.desk-flow .desk-input-row {
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border: 1px solid var(--desk-edge);
+  border-radius: 16px;
+  background: var(--paper-card);
+  box-shadow:
+    inset 4px 0 0 var(--copper),
+    0 14px 36px rgb(12 8 4 / 42%);
+}
+.desk-flow .desk-input-row:focus-within {
+  border-color: var(--cta);
+}
+.desk-flow .desk-input.textarea {
+  min-height: 52px;
+  padding: 8px 6px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  resize: none;
+  outline: none;
 }
 .desk-flow .desk-attach {
+  flex: none;
+  width: 44px;
+  height: 44px;
   border-color: var(--paper-line);
   background: #fff;
   color: var(--paper-ink-soft);
+}
+.desk-flow .desk-attach:hover {
+  border-color: var(--paper-accent);
+  color: var(--paper-accent);
+}
+.desk-flow .desk-input-row .button-cta {
+  min-height: 46px;
+  padding: 0 26px;
+  border-radius: 12px;
+  font-size: 1rem;
+}
+@keyframes desk-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes desk-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-0.5%) scaleY(1.006);
+  }
 }
 .desk-entry {
   display: grid;
@@ -1116,66 +1388,110 @@ main .ticket-card,
   font-size: 14px;
   font-weight: 700;
 }
-/* the app area: an inner framed card panel inside the chat area; its own controls in its top-right */
+/*
+ * The app area: ONE floating light paper card on the right of the scene (rounded, soft shadow, expand and ✕ in its
+ * top-right); its sections are divided by dashed rules, never boxes inside it.
+ */
 .desk-apps {
   display: flex;
+  grid-column: 3;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  margin-bottom: 24px;
   overflow: hidden;
-  border: 2px solid var(--brass);
-  border-radius: 12px;
-  background: var(--paper-2);
+  border: 1px solid var(--desk-edge, var(--paper-line));
+  border-radius: 18px;
+  background: var(--paper);
   box-shadow:
-    0 0 0 2px #2a1a0b,
-    var(--shadow);
+    0 24px 60px rgb(12 8 4 / 50%),
+    inset 0 1px 0 rgb(255 255 255 / 70%);
+  animation: desk-card-in 0.28s ease-out;
+}
+.desk-scene.is-app-full .desk-apps {
+  grid-column: 2;
 }
 .desk-apps-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px 8px 16px;
-  border-bottom: 2px solid var(--brass);
-  background: var(--frame-bg);
+  padding: 12px 12px 10px 22px;
+  border-bottom: 1px dashed var(--paper-line);
 }
 .desk-apps-title {
-  color: var(--brass-light);
-  font-size: 15px;
+  color: var(--paper-accent);
+  font-size: 14px;
+  letter-spacing: 0.12em;
 }
 .desk-apps-controls {
   display: flex;
   gap: 6px;
 }
-.desk-apps-controls .desk-icon-button {
-  justify-content: center;
-  min-width: 32px;
+.desk-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   padding: 0;
+  border: 1px solid var(--paper-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--paper-ink);
+  font: inherit;
   font-size: 16px;
+  cursor: pointer;
+}
+.desk-icon-button:hover,
+.desk-icon-button:focus-visible {
+  border-color: var(--paper-accent);
+  color: var(--paper-accent);
+}
+.desk-icon-button[aria-pressed="true"] {
+  border-color: var(--cta);
 }
 .desk-apps-body {
   display: grid;
   flex: 1;
   align-content: start;
-  gap: 12px;
-  padding: 14px;
+  gap: 0;
+  padding: 4px 22px 20px;
   overflow-y: auto;
 }
 .desk-apps-empty {
+  padding: 16px 0;
   color: var(--paper-ink-soft);
 }
 .desk-app-card {
   display: grid;
   gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--paper-line);
-  border-radius: 10px;
-  background: var(--paper-card);
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px dashed var(--paper-line);
+  border-radius: 0;
+  background: none;
+}
+.desk-apps-body > :first-child {
+  border-top: 0;
 }
 .desk-app-card.is-ticket {
+  padding: 16px 0;
+}
+.desk-scene .desk-apps .ticket-card.ticket-card {
   padding: 0;
   border: 0;
   background: none;
+  box-shadow: none;
+}
+@keyframes desk-card-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .desk-app-card-title {
   display: flex;
@@ -1295,28 +1611,136 @@ main .ticket-card,
   display: grid;
   width: auto;
   margin: 0;
+  padding: 16px 0;
+  border: 0;
+  border-top: 1px dashed var(--paper-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 .desk-sheet-backdrop {
   display: none;
 }
 /* phones: the app area is a bottom sheet, opened on demand */
 @media (max-width: 860px) {
-  .desk {
-    padding: 8px;
+  /* phones: a small bust at the top, the conversation full width, the app card as a bottom sheet */
+  .desk-scene {
+    display: grid;
+    grid-template:
+      "back controls" auto
+      "speaker speaker" auto
+      "body body" minmax(0, 1fr) / auto minmax(0, 1fr);
+    gap: 8px 8px;
+    padding: 10px 10px 0;
   }
-  .desk-body,
-  .desk-body.has-apps {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 48px 8px 8px;
+  .desk-back,
+  .desk-controls {
+    position: static;
+  }
+  .desk-back {
+    grid-area: back;
+    align-self: start;
+  }
+  .desk-controls {
+    grid-area: controls;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .desk-display {
+    gap: 6px;
+  }
+  .desk-ghost {
+    min-height: 30px;
+    padding: 3px 10px;
+    font-size: 12px;
+  }
+  .desk-speaker,
+  .desk-scene.has-apps .desk-speaker {
+    position: static;
+    display: flex;
+    grid-area: speaker;
+    align-items: flex-end;
+    gap: 10px;
+    height: auto;
+    opacity: 1;
+    transform: none;
+  }
+  .desk-scene .desk-portrait {
+    flex: none;
+    width: 72px;
+    height: 92px;
+    border-bottom: 3px solid var(--talk-color);
+    object-fit: cover;
+    object-position: 50% 4%;
+    animation: none;
+  }
+  .desk-plate {
+    position: static;
+    max-width: none;
+    margin-bottom: 6px;
+    padding: 8px 14px 10px;
+  }
+  .desk-plate-head,
+  .desk-name-other {
+    display: none;
+  }
+  .desk-scene .desk-name {
+    font-size: 1.125rem;
+  }
+  .desk-scene .desk-job {
+    font-size: 0.875rem;
+  }
+  .desk-scene .desk-body,
+  .desk-scene.has-apps .desk-body,
+  .desk-scene.is-app-full .desk-body {
+    position: static;
+    display: flex;
+    grid-area: body;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0;
   }
   .desk-body.is-app-full .desk-flow {
     display: flex;
   }
-  .desk-display-full {
-    display: none;
-  }
   .desk-flow {
-    padding: 0 10px;
+    flex: 1;
+  }
+  .desk-flow .desk-msgs {
+    gap: 14px;
+    padding: 16px 2px 12px;
+  }
+  .desk-line {
+    padding: 13px 16px 14px 18px;
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+  .desk-flow .desk-bubble-wrap {
+    max-width: 86%;
+  }
+  .desk-flow .desk-composer {
+    padding-bottom: 10px;
+  }
+  .desk-flow .desk-input-row {
+    gap: 6px;
+    padding: 6px 6px 6px 10px;
+  }
+  .desk-flow .desk-input.textarea {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .desk-flow .desk-attach {
+    width: 38px;
+    height: 38px;
+  }
+  .desk-flow .desk-input-row .button-cta {
+    min-height: 42px;
+    padding: 0 16px;
+  }
+  .desk-quick-chip {
+    padding: 5px 12px;
+    font-size: 13px;
   }
   .desk-sheet-backdrop {
     position: fixed;
@@ -1334,8 +1758,9 @@ main .ticket-card,
     z-index: 50;
     max-height: 80vh;
     max-height: 80dvh;
+    margin: 0;
     border-bottom: 0;
-    border-radius: 16px 16px 0 0;
+    border-radius: 18px 18px 0 0;
     animation: desk-sheet-up 0.22s ease-out;
   }
 }
@@ -1348,8 +1773,14 @@ main .ticket-card,
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .desk-apps {
+  .desk-apps,
+  .desk-line,
+  .desk-dots i,
+  .desk-scene .desk-portrait {
     animation: none;
+  }
+  .desk-speaker {
+    transition: none;
   }
 }
 /* ticket and receipt cards: light paper inside a brass frame */

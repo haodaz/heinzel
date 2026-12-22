@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -36,7 +37,8 @@ import { formatReceiptTime } from "@/lib/receipt";
 import { submitRequest, failureOf } from "@/lib/submitRequest";
 import type { IntakeRequest } from "@/lib/types";
 import { REQUIREMENTS_PORTRAIT_URL } from "@/lib/world/manifest";
-import { sceneStyle } from "@/lib/ui/scenes";
+import { lineLength, typedText } from "@/lib/world/typewriter";
+import { prefersReducedMotion } from "@/lib/world3d/support";
 import { AppHeader } from "../AppHeader";
 import { AttachmentChips, FILE_PROBLEM_MESSAGES, useFileDrop } from "../AttachmentChips";
 import { EmptyState } from "../EmptyState";
@@ -88,6 +90,14 @@ function isNarrow(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 860px)").matches;
 }
 
+/** Quick starts above the input while nothing has been said in this turn: a prefill, or a question sent at once. */
+const QUICK_REPLIES = [
+  { label: "deskQuickBug", text: "deskQuickBugText", send: false },
+  { label: "deskQuickFeature", text: "deskQuickFeatureText", send: false },
+  { label: "deskQuickProgress", text: "deskQuickProgressText", send: true },
+  { label: "deskQuickMessage", text: null, send: false },
+] as const;
+
 function PaperclipIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -113,13 +123,15 @@ interface DeskViewProps {
 
 /**
  * The request desk, run by the 需求精灵 (Requirements elf, the AI intake specialist; the receptionist in the world
- * hands requests over to her). Laid out after the owner's AI workspace principles: inside the dark site frame, the
- * chat area holds a LIGHT chat flow (warm paper, dark text, her portrait on her bubbles, at most ~720 px wide) and,
- * when there is something to show, the app area: an inner framed card panel with the ticket draft (editable), the
- * receipt, the live progress, the product card and the visitor's open requests. The display controls (open / close
- * the app area, full width) sit in the chat area's top-right; the app area's own expand / close in its top-right.
- * Phones: the app area is a bottom sheet opened on demand. She asks one question at a time and creates nothing until
- * Submit. Recent conversations stay on the device (or on the account once migration 0008 has run).
+ * hands requests over to her). She presents herself like the in-world characters: under the top bar the page is one
+ * full-bleed scene (the workshop painting, dimmed and soft), her large standing portrait bottom-left with the
+ * dialogue-style name plate, her lines in warm paper dialogue boxes (the newest typed out, a click shows it whole),
+ * the visitor's as light bubbles on the right, and one wide input bar below them with quick starts. No frames: the
+ * way back sits top-left, new chat / history / form / app area as ghost buttons top-right. The app area (ticket
+ * draft, receipt, live progress, product card, open requests, the plain form) is one floating paper card on the
+ * right; phones get a small bust at the top and the card as a bottom sheet opened on demand. She asks one question at
+ * a time and creates nothing until Submit. Recent conversations stay on the device (or on the account once migration
+ * 0008 has run).
  */
 export function DeskView({ source = null, topic = null, project = null }: Readonly<DeskViewProps>) {
   const { t, locale } = useLanguage();
@@ -149,6 +161,8 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
   const [appOpen, setAppOpen] = useState(false);
   const [appFull, setAppFull] = useState(false);
   const [progressAsked, setProgressAsked] = useState(false);
+  /** Her line being typed out (the newest one), or null when every line shows whole. */
+  const [typingId, setTypingId] = useState<string | null>(GREETING_ID);
   const posted = useRef(new Set<string>());
   const userId = account.user?.id ?? null;
   const end = useRef<HTMLLIElement>(null);
@@ -221,17 +235,18 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
     update((current) => ({ ...current, items: current.items.map((item) => (item.id === id ? change(item) : item)) }));
   }
 
-  async function send(event?: FormEvent<HTMLFormElement>) {
+  async function send(event?: FormEvent<HTMLFormElement>, override?: string) {
     event?.preventDefault();
-    const said = text.trim();
+    const said = (override ?? text).trim();
     if (!said || busy) return;
     const attached = [...files, ...pending];
     const userItem: DeskItem = { id: newId(), kind: "say", role: "user", text: said, files: pending.map((file) => file.name) };
     const next = { ...conversation, items: [...conversation.items, userItem], updatedAt: new Date().toISOString() };
     setConversation(next);
-    setText("");
+    if (override === undefined) setText("");
     setFiles(attached);
     setPending([]);
+    setTypingId(null);
     setBusy(true);
     try {
       const response = await fetch("/api/desk", {
@@ -255,6 +270,7 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
       if (answer.intent === "progress") items.push({ id: newId(), kind: "progress" });
       if (answer.ticket) items.push({ id: newId(), kind: "ticket", ticket: answer.ticket, state: "draft" });
       append(...items);
+      setTypingId(items[0].id);
       setProgressAsked(answer.intent === "progress");
       if (answer.intent === "progress" || answer.ticket) reveal();
     } catch {
@@ -323,13 +339,15 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
       const running = await crewRunning();
       const when = t(running ? "deskWhenNow" : "deskWhenTonight");
       const handoff = fill(t("deskHandoff"), { handler: HANDLER_LABELS[item.ticket.handler][locale], when });
+      const lineId = newId();
+      setTypingId(lineId);
       update((current) => ({
         ...current,
         items: [
           ...current.items.map((entry) =>
             entry.id === item.id ? ({ ...entry, state: "submitted", ...(created ? { request: created } : {}) } as DeskItem) : entry,
           ),
-          { id: newId(), kind: "say", role: "assistant", text: `${handoff} ${t("deskMore")}` },
+          { id: lineId, kind: "say", role: "assistant", text: `${handoff} ${t("deskMore")}` },
         ],
         turnStart: current.items.length + 1,
       }));
@@ -349,11 +367,13 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
   }
 
   function dismiss(item: Extract<DeskItem, { kind: "ticket" }>) {
+    const lineId = newId();
+    setTypingId(lineId);
     update((current) => ({
       ...current,
       items: [
         ...current.items.map((entry) => (entry.id === item.id ? ({ ...entry, state: "dismissed" } as DeskItem) : entry)),
-        { id: newId(), kind: "say", role: "assistant", text: t("deskNotNowLine") },
+        { id: lineId, kind: "say", role: "assistant", text: t("deskNotNowLine") },
       ],
       turnStart: current.items.length + 1,
     }));
@@ -367,6 +387,7 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
     setLive(null);
     setProgressAsked(false);
     setAppOpen(false);
+    setTypingId(GREETING_ID);
   }
 
   function open(saved: Conversation) {
@@ -374,6 +395,18 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
     setFiles([]);
     setLive(null);
     setProgressAsked(false);
+    setTypingId(null);
+  }
+
+  /** A quick start: prefills the input (and focuses it), or sends its question at once. */
+  function quick(reply: (typeof QUICK_REPLIES)[number]) {
+    const said = reply.text === null ? MESSAGE_PREFILL[locale] : t(reply.text);
+    if (reply.send) {
+      void send(undefined, said);
+      return;
+    }
+    setText(said);
+    input.current?.focus();
   }
 
   const requests = requestsState.status === "ready" ? requestsState.requests : [];
@@ -389,6 +422,10 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
   const ticket = lastTicket && lastTicket.state !== "dismissed" ? lastTicket : null;
   const showApps = appOpen;
   const openApps = () => setAppOpen(true);
+  // quick starts while nothing has been said in this turn (and the input is empty)
+  const saidThisTurn = conversation.items.slice(conversation.turnStart).some((item) => item.kind === "say" && item.role === "user");
+  const awaitingTicket = ticket !== null && (ticket.state === "draft" || ticket.state === "editing");
+  const showQuick = !busy && !saidThisTurn && !awaitingTicket && text.trim() === "" && name !== null;
 
   /** Cancel: the form card closes (and the app area, if the form opened it with nothing else to show); focus back to the chat. */
   function closeForm() {
@@ -404,72 +441,67 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
   return (
     <div className="app desk-app">
       <AppHeader />
-      <main className="desk">
-        <header className="desk-head mp-strip desk-strip" style={sceneStyle("reception")}>
-          <span className="mp-scene-shade" aria-hidden="true" />
-          <a className="chip chip-button desk-back" href="/inbox">
-            <span aria-hidden="true">← </span>
-            {t("deskBack")}
-          </a>
+      <main className={`desk desk-scene${showApps ? " has-apps" : ""}${showApps && appFull ? " is-app-full" : ""}`}>
+        {/* the scene: the workshop painting, soft and dimmed, full bleed under the top bar */}
+        <div className="desk-backdrop" aria-hidden="true" />
+        <a className="desk-ghost desk-back" href="/inbox">
+          <span aria-hidden="true">← </span>
+          {t("deskBack")}
+        </a>
+        <figure className="desk-speaker">
           {/* eslint-disable-next-line @next/next/no-img-element -- her cut-out portrait from the art manifest */}
           <img className="desk-portrait" src={REQUIREMENTS_PORTRAIT_URL} alt="" />
-          <div className="desk-who">
+          <figcaption className="desk-plate">
+            <p className="desk-plate-head">{t("deskElfHead")}</p>
             <h1 className="desk-name">{t("deskElfName")}</h1>
+            <p className="desk-name-other" lang={locale === "zh" ? "en" : "zh"}>
+              {t("deskElfOtherName")}
+            </p>
             <p className="desk-job">{t("deskElfJob")}</p>
             {project !== null && (
               <a className="project-tag desk-project" href={`/projects/${project}`} style={{ "--tag": projectById(project).color } as CSSProperties}>
                 {fill(t("deskProjectChip"), { name: projectById(project).name[locale] })}
               </a>
             )}
-          </div>
-          <div className="desk-head-actions">
-            <button type="button" className="button button-small" onClick={startNew}>
-              {t("deskNewChat")}
-            </button>
-            <details className="desk-history">
-              <summary className="button button-small">{t("deskHistory")}</summary>
-              <div className="desk-history-panel">
-                {others.length === 0 ? (
-                  <EmptyState art="triage" line={t("deskHistoryEmpty")} compact />
-                ) : (
-                  <ul>
-                    {others.map((saved) => (
-                      <li key={saved.id}>
-                        <button type="button" className="desk-history-item" onClick={() => open(saved)}>
-                          <span>{conversationTitle(saved) || "…"}</span>
-                          <time className="hint" dateTime={saved.updatedAt}>
-                            {formatReceiptTime(saved.updatedAt, locale)}
-                          </time>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {serverHistory === null && <p className="hint">{t("deskHistoryDevice")}</p>}
-              </div>
-            </details>
-          </div>
-        </header>
-
-        <section className={`desk-body${showApps ? " has-apps" : ""}${showApps && appFull ? " is-app-full" : ""}`} aria-label={t("deskTitle")}>
-          {/* the display controls belong to the chat area, in its top-right */}
+          </figcaption>
+        </figure>
+        <div className="desk-controls" role="group" aria-label={t("deskControls")}>
+          <button type="button" className="desk-ghost" onClick={startNew}>
+            {t("deskNewChat")}
+          </button>
+          <details className="desk-history">
+            <summary className="desk-ghost">{t("deskHistory")}</summary>
+            <div className="desk-history-panel paper">
+              {others.length === 0 ? (
+                <EmptyState art="triage" line={t("deskHistoryEmpty")} compact />
+              ) : (
+                <ul>
+                  {others.map((saved) => (
+                    <li key={saved.id}>
+                      <button type="button" className="desk-history-item" onClick={() => open(saved)}>
+                        <span>{conversationTitle(saved) || "…"}</span>
+                        <time className="hint" dateTime={saved.updatedAt}>
+                          {formatReceiptTime(saved.updatedAt, locale)}
+                        </time>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {serverHistory === null && <p className="hint">{t("deskHistoryDevice")}</p>}
+            </div>
+          </details>
           <div className="desk-display" role="group" aria-label={t("deskAppArea")}>
-            <button type="button" className="desk-icon-button desk-display-form" title={t("deskUseFormHint")} aria-pressed={showApps && plainForm} onClick={() => openForm()}>
+            <button type="button" className="desk-ghost desk-display-form" title={t("deskUseFormHint")} aria-pressed={showApps && plainForm} onClick={() => openForm()}>
               {t("deskUseForm")}
             </button>
-            <button type="button" className="desk-icon-button desk-display-apps" aria-pressed={showApps} onClick={() => setAppOpen((value) => !value)}>
+            <button type="button" className="desk-ghost desk-display-apps" aria-pressed={showApps} onClick={() => setAppOpen((value) => !value)}>
               <span aria-hidden="true">◫</span> {t(showApps ? "deskAppClose" : "deskAppOpen")}
             </button>
-            <button
-              type="button"
-              className="desk-icon-button desk-display-full"
-              aria-pressed={showApps && appFull}
-              disabled={!showApps}
-              onClick={() => setAppFull((value) => !value)}
-            >
-              <span aria-hidden="true">⤢</span> {t(appFull ? "deskAppSplit" : "deskAppFull")}
-            </button>
           </div>
+        </div>
+
+        <section className={`desk-body${showApps ? " has-apps" : ""}${showApps && appFull ? " is-app-full" : ""}`} aria-label={t("deskTitle")}>
           <div className={`desk-flow paper${dropping ? " is-dropping" : ""}`} {...dropProps}>
             {dropping && (
               <p className="drop-hint" aria-hidden="true">
@@ -485,24 +517,41 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
             <ol className="desk-msgs" aria-live="polite">
               {conversation.items.map((item) => (
                 <li key={item.id} className={`desk-msg ${item.kind === "say" ? `is-${item.role}` : `is-${item.kind}`}`}>
-                  {item.kind !== "say" || item.role === "assistant" ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- her portrait beside her messages
-                    <img className="desk-msg-portrait" src={REQUIREMENTS_PORTRAIT_URL} alt="" />
-                  ) : null}
-                  <DeskMessage item={item} greeting={greeting} current={item.id === ticket?.id} onOpenApps={openApps} />
+                  <DeskMessage
+                    item={item}
+                    greeting={greeting}
+                    current={item.id === ticket?.id}
+                    onOpenApps={openApps}
+                    typing={item.id === typingId}
+                    onTyped={() => setTypingId(null)}
+                  />
                 </li>
               ))}
               {busy && (
                 <li className="desk-msg is-assistant is-typing" role="status">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- her portrait */}
-                  <img className="desk-msg-portrait" src={REQUIREMENTS_PORTRAIT_URL} alt="" />
-                  <p className="desk-bubble">{t("deskThinking")}</p>
+                  <p className="desk-bubble">
+                    {t("deskThinking")}
+                    <span className="desk-dots" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  </p>
                 </li>
               )}
               <li ref={end} className="desk-end" aria-hidden="true" />
             </ol>
 
             <form className="desk-composer" onSubmit={(event) => void send(event)}>
+              {showQuick && (
+                <div className="desk-quick" role="group" aria-label={t("deskQuickLabel")}>
+                  {QUICK_REPLIES.map((reply) => (
+                    <button key={reply.label} type="button" className="desk-quick-chip" onClick={() => quick(reply)}>
+                      {t(reply.label)}
+                    </button>
+                  ))}
+                </div>
+              )}
               <AttachmentChips
                 files={pending}
                 removeLabel={t("deskRemoveFile")}
@@ -545,6 +594,7 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
                   onChange={(event) => setText(event.target.value)}
                   onKeyDown={onKeyDown}
                   onPaste={onPaste}
+                  onFocus={() => setTypingId(null)}
                 />
                 <button type="submit" className="button button-cta" disabled={busy || text.trim() === ""}>
                   {t("deskSend")}
@@ -601,19 +651,67 @@ interface DeskMessageProps {
   /** This ticket is the one shown in the app area. */
   current: boolean;
   onOpenApps: () => void;
+  /** Her newest line, being typed out. */
+  typing: boolean;
+  /** The line shows whole (typed out, or a click). */
+  onTyped: () => void;
+}
+
+/**
+ * The typed part of a line, drawn over the whole (transparent) text with the same box, so the line takes its full
+ * space from the start and wraps the same way. The text sits in a CSS `content: attr()`, never in the document: screen
+ * readers and searches see the whole line once.
+ */
+function TypedOverlay({ text, onDone }: Readonly<{ text: string; onDone: () => void }>) {
+  const [elapsed, setElapsed] = useState(0);
+  const shown = typedText(text, elapsed);
+  const done = lineLength(shown) >= lineLength(text);
+  const finish = useEffectEvent(onDone);
+  useEffect(() => {
+    if (done || prefersReducedMotion()) {
+      finish();
+      return;
+    }
+    let frame = 0;
+    let start: number | null = null;
+    const tick = (now: number) => {
+      start ??= now;
+      setElapsed(now - start);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [done]);
+  return <span className="desk-typed" data-typed={shown} aria-hidden="true" />;
 }
 
 /** One line of the chat flow; tickets and progress answers leave an entry here and open in the app area. */
-function DeskMessage({ item, greeting, current, onOpenApps }: Readonly<DeskMessageProps>) {
+function DeskMessage({ item, greeting, current, onOpenApps, typing, onTyped }: Readonly<DeskMessageProps>) {
   const { t } = useLanguage();
   switch (item.kind) {
-    case "say":
+    case "say": {
+      const said = item.id === GREETING_ID ? greeting : item.text;
+      if (item.role === "assistant") {
+        return (
+          <p className={`desk-line${typing ? " is-typing" : ""}`}>
+            {said}
+            {typing && (
+              <>
+                <TypedOverlay text={said} onDone={onTyped} />
+                {/* a click anywhere on the line shows it whole */}
+                <button type="button" className="desk-line-skip" aria-label={t("deskSkipTyping")} tabIndex={-1} onClick={onTyped} />
+              </>
+            )}
+          </p>
+        );
+      }
       return (
         <div className="desk-bubble-wrap">
-          <p className="desk-bubble">{item.id === GREETING_ID ? greeting : item.text}</p>
+          <p className="desk-bubble">{said}</p>
           {item.files && item.files.length > 0 && <p className="hint desk-bubble-files">📎 {item.files.join(", ")}</p>}
         </div>
       );
+    }
     case "notice":
       return <p className="desk-bubble is-notice">{item.text}</p>;
     case "progress":

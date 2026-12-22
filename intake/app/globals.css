@@ -3006,41 +3006,6 @@ body:has(.receipt-dialog[open]) {
   height: calc(100dvh - var(--topbar-h));
 }
 
-.desk-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
-}
-
-.desk-portrait {
-  width: 48px;
-  height: 48px;
-  object-fit: cover;
-  object-position: top;
-  border: 2px solid #f29bb8;
-  border-radius: 50%;
-  background: var(--panel-3);
-}
-
-.desk-who {
-  flex: 1;
-  min-width: 0;
-}
-
-.desk-name {
-  font-size: 18px;
-  color: #f29bb8;
-}
-
-.desk-head-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
 .desk-history {
   position: relative;
 }
@@ -3129,16 +3094,6 @@ body:has(.receipt-dialog[open]) {
 
 .desk-msg.is-user {
   justify-content: flex-end;
-}
-
-.desk-msg-portrait {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  object-fit: cover;
-  object-position: top;
-  border-radius: 50%;
-  background: var(--panel-3);
 }
 
 .desk-bubble-wrap {
@@ -3458,15 +3413,6 @@ body:has(.receipt-dialog[open]) {
 }
 
 @media (max-width: 639px) {
-  .desk-head {
-    flex-wrap: wrap;
-  }
-
-  .desk-portrait {
-    width: 38px;
-    height: 38px;
-  }
-
   .ticket-field,
   .ticket-row {
     grid-template-columns: 1fr;

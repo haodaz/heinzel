@@ -98,7 +98,7 @@ describe("the request desk with a product preselected (?project=)", () => {
 });
 
 describe("the request desk", () => {
-  it("belongs to the 需求精灵: her portrait, name and job line, the way back, a light chat flow and the attachment button", async () => {
+  it("belongs to the 需求精灵: her standing portrait, name plate and job line, the way back, her lines and the attachment button", async () => {
     serve({ answers: [] });
     await renderDesk();
     expect(screen.getByRole("heading", { name: "Requirements elf" })).toBeTruthy();
@@ -106,14 +106,50 @@ describe("the request desk", () => {
     expect(document.querySelector(".desk-portrait")?.getAttribute("src")).toBe("/world/portraits/requirements.png");
     expect(screen.getByRole("link", { name: "Back to the workshop" }).getAttribute("href")).toBe("/inbox");
     expect(screen.getByText(/^Hi, Ada! I'm the Requirements elf/)).toBeTruthy();
-    // every bubble of hers carries her portrait, on the light paper flow
-    for (const portrait of document.querySelectorAll(".desk-msg-portrait")) expect(portrait.getAttribute("src")).toBe("/world/portraits/requirements.png");
+    // she is the speaker: one large portrait with her name plate, her lines without little avatars, on paper
+    expect(document.querySelector(".desk-portrait")?.closest("figure")?.querySelector("figcaption h1")?.textContent).toBe("Requirements elf");
+    expect(document.querySelectorAll(".desk img")).toHaveLength(1);
+    expect(screen.getByText(/^Hi, Ada! I'm the Requirements elf/).classList.contains("desk-line")).toBe(true);
     expect(document.querySelector(".desk-msgs")?.closest(".desk-flow")?.classList.contains("paper")).toBe(true);
     expect(screen.getByLabelText(/Attach files/)).toBeTruthy();
     expect(screen.getByLabelText("Your message to the Requirements elf").tagName).toBe("TEXTAREA");
-    // nothing to show yet: the app area is closed, its display controls in the chat area
+    // nothing to show yet: the app area is closed, its toggle among the scene's top-right controls
     expect(screen.queryByRole("complementary", { name: "App area" })).toBeNull();
-    expect(screen.getByRole("button", { name: /Full width/ }).hasAttribute("disabled")).toBe(true);
+    const controls = within(screen.getByRole("group", { name: "Desk controls" }));
+    expect(controls.getByRole("button", { name: /Open the app area/ }).getAttribute("aria-pressed")).toBe("false");
+    expect(controls.getByRole("button", { name: "New conversation" })).toBeTruthy();
+  });
+
+  it("offers quick starts above the input: they prefill the input or send the question", async () => {
+    const fetchMock = serve({ answers: [{ reply: "Here is how your requests are doing.", intent: "progress", ticket: null, provider: "rules" }] });
+    await renderDesk();
+    const quick = within(screen.getByRole("group", { name: "Quick starts" }));
+    fireEvent.click(quick.getByRole("button", { name: "Report a bug" }));
+    const input = screen.getByLabelText("Your message to the Requirements elf") as HTMLTextAreaElement;
+    expect(input.value).toBe("I want to report a bug: ");
+    expect(document.activeElement).toBe(input);
+    // a typed input hides them
+    expect(screen.queryByRole("group", { name: "Quick starts" })).toBeNull();
+    fireEvent.change(input, { target: { value: "" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "How are my requests?" }));
+    });
+    const body = JSON.parse(String(posts(fetchMock, "/api/desk")[0][1]?.body)) as { messages: { content: string }[] };
+    expect(body.messages.map((m) => m.content)).toEqual(["How are my requests doing?"]);
+    expect(screen.getByRole("region", { name: "Your requests" })).toBeTruthy();
+    // after the visitor has spoken in this turn they stay away
+    expect(screen.queryByRole("group", { name: "Quick starts" })).toBeNull();
+  });
+
+  it("types her newest line out and shows it whole on a click; the whole line is in the document from the start", async () => {
+    serve({ answers: [] });
+    await renderDesk();
+    const line = screen.getByText(/^Hi, Ada!/);
+    expect(line.classList.contains("is-typing")).toBe(true);
+    expect(line.querySelector(".desk-typed")?.getAttribute("aria-hidden")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Show the whole line" }));
+    expect(line.classList.contains("is-typing")).toBe(false);
+    expect(line.querySelector(".desk-typed")).toBeNull();
   });
 
   it("opens the ticket in the app area with the product card and the visitor's open requests; closes and reopens it", async () => {
