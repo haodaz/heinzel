@@ -108,3 +108,4 @@ What was built, with which tool, and which SonarQube issues were found and fixed
 - 2026-12-22: HZ-0012 follow-up: the review was right that only the course card was fixed; /signup now refuses a full slot, the slot list hides full slots, and addSignup rejects them (test added).
 - 2026-12-22: second shift log and report added under run-logs/; README rewritten for judges (links, how it works, honest notes).
 - 2026-12-22: run logs moved to runs/ (the submission form asks for that folder); README lists the AI tools used besides Tirion.
+- 2026-12-22: demo video published: https://youtu.be/IQ-n-Gu2JG8

@@ -18,7 +18,7 @@ Built for **Night Shift** (WeMakeDevs × Sonar × Future AGI, December 2026) wit
 
 | What | Where |
 |---|---|
-| Demo video (≤ 3 min) | _link added at submission_ |
+| Demo video (≤ 3 min) | https://youtu.be/IQ-n-Gu2JG8 |
 | Live workshop (invite code needed) | https://www.aiyeban.com |
 | Demo products the crew works on (fictional data) | [Learning Radar](https://demo.aiyeban.com) · [Parent Messenger](https://notice.aiyeban.com) · [After-school Buddy](https://afterschool.aiyeban.com) |
 | SonarQube Cloud (quality gate: passed) | https://sonarcloud.io/summary/overall?id=haodaz_heinzel |
