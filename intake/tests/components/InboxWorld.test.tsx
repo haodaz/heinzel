@@ -441,7 +441,11 @@ describe("InboxView: dashboard view", () => {
     expect(screen.queryByRole("complementary", { name: "Requests and form" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Camera" })).toBeNull();
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Expand the workshop" })[0]);
+    // exactly one Expand the workshop: the floating one at the bottom centre
+    const expand = screen.getAllByRole("button", { name: "Expand the workshop" });
+    expect(expand).toHaveLength(1);
+    expect(expand[0].closest(".dash-expand")).toBeTruthy();
+    fireEvent.click(expand[0]);
     expect(views().getByRole("button", { name: "World" }).getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector(".dash-overlay")).toBeNull();
     expect(screen.getByRole("group", { name: "Camera" })).toBeTruthy();

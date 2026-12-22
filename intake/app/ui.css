@@ -2142,6 +2142,21 @@ main .ticket-card.ticket-card {
 :is(.mp-panel-body, .side-panel, .paper, .desk-apps-body) .mp-dot-failed {
   color: #b42318;
 }
+/* the board panel's six number cards: light paper cards, dark numbers and labels */
+.mp-panel-body .board-preview-counts li {
+  border-color: var(--paper-line);
+  background: var(--paper-card);
+  color: var(--paper-ink-soft);
+  font-weight: 600;
+}
+.mp-panel-body .board-preview-counts li.is-busy {
+  border-color: #d89f32;
+  background: #fff4d6;
+  color: var(--paper-ink);
+}
+.mp-panel-body .board-preview-counts strong {
+  color: var(--paper-ink);
+}
 .profile-member {
   color: var(--paper-accent);
 }
