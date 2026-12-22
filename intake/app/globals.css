@@ -953,6 +953,50 @@ a {
   gap: 12px;
 }
 
+.gate-card {
+  padding-top: 0;
+  overflow: hidden;
+}
+
+.gate-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 -16px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.gate-tab {
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink-faint);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gate-tab[aria-selected="true"] {
+  border-bottom-color: var(--gold);
+  color: var(--ink);
+}
+
+.gate-tab:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.gate-guest {
+  justify-self: center;
+  font-size: 0.8125rem;
+}
+
+.gate-ask {
+  margin: 8px 0 0;
+  text-align: center;
+}
+
 .shell {
   position: relative;
   flex: 1;

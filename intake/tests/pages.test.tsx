@@ -49,9 +49,11 @@ describe("desk page", () => {
 });
 
 describe("gate page", () => {
-  it("renders the team code form", async () => {
+  it("renders one card with the sign-up and sign-in tabs", async () => {
+    window.localStorage.clear(); // a device that never came in: sign-up first
     const page = await Home({ searchParams: Promise.resolve({ from: "https://demo.aiyeban.com/" }) });
     render(<LanguageProvider>{page}</LanguageProvider>);
-    expect(screen.getByLabelText("Team code")).toBeTruthy();
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getByLabelText(/Invite code|邀请码/)).toBeTruthy();
   });
 });
