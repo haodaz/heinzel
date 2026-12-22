@@ -1,0 +1,29 @@
+=== 2026-12-22 08:15:24Z BEFORE: crew status
+Crew state: Supabase (requests and crew state)
+Run night-20261222T081349 (Claude (triage claude-sonnet-5-5, dispatcher claude-sonnet-5-5, checker claude-sonnet-5-5, analyst claude-sonnet-5-5, reporter claude-sonnet-5-5) → Qwen qwen-plus → Meta muse-ember-1.0 → rules; Supabase (requests and crew state))
+  running; started 2026-12-22T08:13:49.832+00:00; ends 2026-12-22T13:13:49.832+00:00
+  spent $0.0307 of $15
+  steps: triage 1, dispatcher 2, fixer 2, checker 0 (+1 unfinished)
+  unfinished: HZ-0008 check try 1 since 2026-12-22T08:14:59.094+00:00
+  requests touched: 1
+
+=== 2026-12-22 08:15:26Z PULL THE PLUG: kill -9 36042 (and its child processes)
+crew process is gone
+
+=== 2026-12-22 08:15:28Z AFTER KILL: crew status
+Crew state: Supabase (requests and crew state)
+Run night-20261222T081349 (Claude (triage claude-sonnet-5-5, dispatcher claude-sonnet-5-5, checker claude-sonnet-5-5, analyst claude-sonnet-5-5, reporter claude-sonnet-5-5) → Qwen qwen-plus → Meta muse-ember-1.0 → rules; Supabase (requests and crew state))
+  running; started 2026-12-22T08:13:49.832+00:00; ends 2026-12-22T13:13:49.832+00:00
+  spent $0.0307 of $15
+  steps: triage 1, dispatcher 2, fixer 2, checker 0 (+1 unfinished)
+  unfinished: HZ-0008 check try 1 since 2026-12-22T08:14:59.094+00:00
+  requests touched: 1
+
+=== 2026-12-22 08:15:39Z RESTART: node src/cli.ts night --hours 5 (no --fresh)
+2026-12-22 08:15:40Z  crew       -        resuming run night-20261222T081349 (ends 2026-12-22T13:13:49.832+00:00); spent so far $0.3020 of $15  [$0.3020]
+2026-12-22 08:15:40Z  crew       HZ-0008  will resume at step check (try 1), left unfinished at 2026-12-22T08:14:59.094+00:00  [$0.3020]
+2026-12-22 08:15:40Z  checker    HZ-0008  resuming check (try 1)  [$0.3020]
+2026-12-22 08:17:40Z  checker    HZ-0008  PASS → release decision next · lint ok, typecheck ok, test ok · Tirion pass · SonarQube has no analysis for this branch (branch/PR analysis needs a paid plan); main is OK. Sonar on main after merge · Lint, typech
+2026-12-22 08:17:41Z  checker    HZ-0008  release decision: AUTO (the crew releases it) · small copy/translation fix in edu-dashboard; 2 file(s), 17 line(s) (limits 3 / 80); lint, typecheck, tests and the Tirion review passed · diff 2 file(s), 17 line(s)  [$
+2026-12-22 08:17:43Z  crew       HZ-0008  RELEASED: merged into main as 4d771215a4 · merged into main with --no-ff and pushed · requester notified (released)  [$0.3194]
+--- triage/dispatcher/fixer steps for HZ-0008 after restart: 0
