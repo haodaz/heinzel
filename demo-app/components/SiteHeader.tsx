@@ -21,7 +21,7 @@ export function SiteHeader({ locale, t }: Readonly<SiteHeaderProps>) {
             <Link href="/" className="brand-name">
               {t("appName")}
             </Link>
-            <span className="brand-eyebrow">{t("appEyebrow")}</span>
+            <span className="brand-eyebrow" data-testid="brand-eyebrow">{t("appEyebrow")}</span>
           </div>
         </div>
         <div className="header-actions">
