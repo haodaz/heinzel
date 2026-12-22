@@ -7,6 +7,7 @@ import { deskDailyCap, deskQuota } from "@/lib/desk/quota.server";
 import { rulesTurn, type DeskContext } from "@/lib/desk/rules";
 import { deskTurnSchema, finishTicket } from "@/lib/desk/ticket";
 import { parseFeedbackSource } from "@/lib/feedbackSource";
+import { parseProjectParam } from "@/lib/projectPages";
 import { jsonError, readJsonBody } from "@/lib/http.server";
 import { LOCALES } from "@/lib/i18n/locale";
 import { clientIp } from "@/lib/rateLimit";
@@ -20,6 +21,8 @@ const bodySchema = z.object({
     .max(40),
   locale: z.enum(LOCALES),
   from: z.string().max(2000).nullable().optional(),
+  /** The product chosen on its project page (/desk?project=<id>); anything else is ignored. */
+  project: z.string().max(40).nullable().optional(),
   attachments: z.array(z.string().max(255)).max(5).default([]),
 });
 
@@ -40,8 +43,8 @@ export async function POST(request: Request) {
   const verdict = deskQuota.take({ user: session.userId ?? `gate:${ip}`, ip, cap: deskDailyCap() });
   if (!verdict.ok) return jsonError("daily_limit", 429, { limit: verdict.reason });
 
-  const { messages, locale, from, attachments } = parsed.data;
-  const ctx: DeskContext = { locale, source: parseFeedbackSource(from ?? null), attachments };
+  const { messages, locale, from, project, attachments } = parsed.data;
+  const ctx: DeskContext = { locale, source: parseFeedbackSource(from ?? null), attachments, project: parseProjectParam(project) };
   const result = await callModel({
     task: "desk-turn",
     system: deskSystemPrompt(ctx, messages),

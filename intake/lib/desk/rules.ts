@@ -21,6 +21,8 @@ export interface DeskContext {
   source: string | null;
   /** File names attached in this conversation. */
   attachments: readonly string[];
+  /** The product chosen on its project page (/desk?project=<id>), or null: then she does not ask which one. */
+  project?: ProjectId | null;
 }
 
 type Text = { zh: string; en: string };
@@ -179,6 +181,7 @@ function productStep(all: string, ctx: DeskContext, asked: Map<QuestionId, strin
   if (typeof pick === "string") {
     return { project: productFromAnswer(pick) ?? "other" };
   }
+  if (ctx.project) return { project: ctx.project };
   if (guess.confident && guess.project) {
     return { ask: "productConfirm", values: { name: projectById(guess.project).name[ctx.locale] } };
   }

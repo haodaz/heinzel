@@ -60,7 +60,7 @@ describe("proxy", () => {
   });
 
   it("guards the new pages", () => {
-    for (const path of ["/profile", "/board", "/insights", "/reports", "/checks", "/feedback"]) {
+    for (const path of ["/profile", "/board", "/projects", "/projects/notice", "/insights", "/reports", "/checks", "/feedback"]) {
       expect(proxy(request(path)).headers.get("location")).toBe("http://localhost/");
     }
   });

@@ -62,6 +62,7 @@ export const config = {
     "/mine/:path*",
     "/profile/:path*",
     "/board/:path*",
+    "/projects/:path*",
     "/insights/:path*",
     "/reports/:path*",
     "/checks/:path*",

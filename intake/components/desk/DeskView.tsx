@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ChangeEvent, type CSSProperties, type FormEvent, type KeyboardEvent } from "react";
 import { ACCEPTED_EXTENSIONS, checkFiles } from "@/lib/attachments";
 import { readDeviceValue, subscribeToDeviceValues, writeDeviceValue } from "@/lib/deviceStorage";
 import {
@@ -19,6 +19,7 @@ import { HANDLER_LABELS, ticketText } from "@/lib/desk/ticket";
 import { myRequests } from "@/lib/dashboard";
 import { navigateTo } from "@/lib/navigate";
 import { fill } from "@/lib/office/bubbles";
+import { projectById, type ProjectId } from "@/lib/projects";
 import { formatReceiptTime } from "@/lib/receipt";
 import { submitRequest, failureOf } from "@/lib/submitRequest";
 import type { IntakeRequest } from "@/lib/types";
@@ -93,6 +94,8 @@ interface DeskViewProps {
   source?: string | null;
   /** "message": opened to leave 好大壮 a message (the input starts with it). */
   topic?: "message" | null;
+  /** The product chosen before coming here (?project= from a project page): she does not ask which one it is. */
+  project?: ProjectId | null;
 }
 
 /**
@@ -105,7 +108,7 @@ interface DeskViewProps {
  * Phones: the app area is a bottom sheet opened on demand. She asks one question at a time and creates nothing until
  * Submit. Recent conversations stay on the device (or on the account once migration 0008 has run).
  */
-export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps>) {
+export function DeskView({ source = null, topic = null, project = null }: Readonly<DeskViewProps>) {
   const { t, locale } = useLanguage();
   const account = useAccount();
   const { name: localName } = useSenderName();
@@ -207,7 +210,7 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
       const response = await fetch("/api/desk", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: modelMessages(next), locale, from: source, attachments: attached.map((file) => file.name) }),
+        body: JSON.stringify({ messages: modelMessages(next), locale, from: source, project, attachments: attached.map((file) => file.name) }),
       });
       if (response.status === 401) {
         navigateTo("/");
@@ -350,6 +353,11 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
           <div className="desk-who">
             <h1 className="desk-name">{t("deskElfName")}</h1>
             <p className="desk-job">{t("deskElfJob")}</p>
+            {project !== null && (
+              <a className="project-tag desk-project" href={`/projects/${project}`} style={{ "--tag": projectById(project).color } as CSSProperties}>
+                {fill(t("deskProjectChip"), { name: projectById(project).name[locale] })}
+              </a>
+            )}
           </div>
           <div className="desk-head-actions">
             <button type="button" className="button button-small" onClick={startNew}>
@@ -482,7 +490,7 @@ export function DeskView({ source = null, topic = null }: Readonly<DeskViewProps
                 {plainForm ? t("deskPlainFormClose") : t("deskPlainForm")}
               </button>
             </form>
-            {plainForm && <RequestForm source={source} onSubmitted={() => reload()} />}
+            {plainForm && <RequestForm source={source} project={project} onSubmitted={() => reload()} />}
           </div>
           {showApps && (
             <>

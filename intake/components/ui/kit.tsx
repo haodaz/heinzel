@@ -155,10 +155,12 @@ interface CtaProps {
   plain?: boolean;
   className?: string;
   ariaLabel?: string;
+  /** A link that opens in a new tab (another site). */
+  external?: boolean;
 }
 
 /** The big primary button: orange (gold, teal for profile actions) with a small square arrow badge on the right. */
-export function CtaButton({ children, href, onClick, tone = "orange", type = "button", disabled, wide, small, plain, className, ariaLabel }: Readonly<CtaProps>) {
+export function CtaButton({ children, href, onClick, tone = "orange", type = "button", disabled, wide, small, plain, className, ariaLabel, external }: Readonly<CtaProps>) {
   const classes = ["mp-cta", `mp-cta-${tone}`, wide ? "is-wide" : "", small ? "is-small" : "", className ?? ""].filter(Boolean).join(" ");
   const inner = (
     <>
@@ -172,7 +174,7 @@ export function CtaButton({ children, href, onClick, tone = "orange", type = "bu
   );
   if (href) {
     return (
-      <a className={classes} href={href} aria-label={ariaLabel}>
+      <a className={classes} href={href} aria-label={ariaLabel} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
         {inner}
       </a>
     );

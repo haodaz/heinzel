@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { myRequests } from "@/lib/dashboard";
+import { projectSummaries } from "@/lib/projectPages";
 import { PRODUCTS, projectById, type ProjectId } from "@/lib/projects";
 import { formatRequestNumber } from "@/lib/receipt";
 import { STATUS_MESSAGES } from "@/lib/status";
@@ -124,6 +125,16 @@ export function BoardView({ initialCard = null }: Readonly<{ initialCard?: strin
           ...[...PRODUCTS.map((p) => p.id), "other" as const].map((id) => ({ id, label: projectById(id).short[locale], color: projectById(id).color })),
         ]}
       />
+      <nav className="board-projects" aria-label={t("pageProjects")}>
+        {projectSummaries(requests).map(({ project: p, counts }) => (
+          <a key={p.id} className="project-tag board-project-link" href={`/projects/${p.id}`} style={{ "--tag": p.color } as CSSProperties}>
+            {p.short[locale]}
+            <span className="board-project-count">{counts.total}</span>
+            <span className="visually-hidden"> · {t("boardProjectPage")}</span>
+            <span aria-hidden="true"> ›</span>
+          </a>
+        ))}
+      </nav>
       <div className={`board-layout${open ? " has-detail" : ""}`}>
         <Panel icon="board" title={t("boardColumns")} lights>
           {board}

@@ -20,6 +20,22 @@ function questionCount(reply: string): number {
   return (reply.match(/[？?]/g) ?? []).length;
 }
 
+describe("rulesTurn: a product preselected on its project page (/desk?project=)", () => {
+  it("does not ask which product it is and drafts the ticket for the preselected one", () => {
+    const ctx: DeskContext = { ...zh, project: "notice" };
+    const first = play(["家校通知的已读按钮点了没反应"], ctx).turn;
+    expect(askedIn(first.reply)).toBe("where");
+    const { turn } = play(["家校通知的已读按钮点了没反应", "通知详情页底部", "打开通知，点「我已读」", "应该变成已读"], ctx);
+    expect(turn.ticket).toBeNull();
+    const done = play(["家校通知的已读按钮点了没反应", "通知详情页底部", "打开通知，点「我已读」", "应该变成已读", "家长端显示已读"], ctx).turn;
+    expect(done.ticket).toMatchObject({ type: "bug", projectId: "notice" });
+  });
+
+  it("still asks without a preselected product", () => {
+    expect(askedIn(play(["家校通知的已读按钮点了没反应"], zh).turn.reply)).toBe("productConfirm");
+  });
+});
+
 describe("rulesTurn: one question at a time until actionable", () => {
   it("greets an empty conversation", () => {
     expect(rulesTurn([], zh)).toMatchObject({ intent: "chat", ticket: null });

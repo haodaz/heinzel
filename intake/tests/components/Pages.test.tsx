@@ -6,6 +6,7 @@ import { BoardView } from "@/components/pages/BoardView";
 import { ChecksView } from "@/components/pages/ChecksView";
 import { FeedbackView } from "@/components/pages/FeedbackView";
 import { InsightsView } from "@/components/pages/InsightsView";
+import { ProjectView, ProjectsView } from "@/components/pages/ProjectsView";
 import { ReportsView } from "@/components/pages/ReportsView";
 import { LOCALE_STORAGE_KEY } from "@/lib/i18n/locale";
 import { SENDER_NAME_STORAGE_KEY } from "@/lib/senderName";
@@ -141,5 +142,64 @@ describe("the feedback box", () => {
     const post = fetchMock.mock.calls.find(([url, init]) => url === "/api/requests" && init?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ projectId: "heinzel", kind: "request", sender: "Ada", text: "The board is hard to read on phones" });
     expect(screen.getByRole("status").textContent).toContain("Thank you");
+  });
+});
+
+describe("project pages", () => {
+  it("lists one card per product (the workshop included, 'other' left out) with its host, counts and last activity", async () => {
+    serve([request(1, "new", { projectId: "notice" }), request(2, "needs_you", { projectId: "notice" }), request(3, "done", { projectId: "afterschool" })]);
+    await show(<ProjectsView />);
+    expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toBeTruthy();
+    const cards = screen.getAllByRole("article");
+    expect(cards.map((card) => within(card).getByRole("heading").textContent)).toEqual([
+      "Yunxi Learning Radar",
+      "Yunxi Parent Messenger",
+      "Yunxi After-school Buddy",
+      "Heinzel Night Workshop",
+    ]);
+    const notice = within(screen.getByRole("article", { name: "Yunxi Parent Messenger" }));
+    expect(notice.getByRole("link", { name: "Yunxi Parent Messenger" }).getAttribute("href")).toBe("/projects/notice");
+    expect(notice.getByRole("link", { name: /notice\.aiyeban\.com/ }).getAttribute("target")).toBe("_blank");
+    expect(notice.getByText("In progress").previousElementSibling?.textContent).toBe("1");
+    expect(notice.getByText("With Hao Dazhuang").previousElementSibling?.textContent).toBe("1");
+    expect(notice.getByText(/^Last activity:/)).toBeTruthy();
+    expect(within(screen.getByRole("article", { name: "Yunxi Learning Radar" })).getByText("No requests yet")).toBeTruthy();
+  });
+
+  it("shows a product's page: intro, the big Open the product button, its requests, crew lines, checks, folder and the desk with it chosen", async () => {
+    serve([request(3, "done", { projectId: "notice" }), request(5, "new", { projectId: "afterschool" })], {
+      reports: [parseReportRow(REPORT_ROW)],
+      checks: [CHECK],
+    });
+    await show(<ProjectView id="notice" />);
+    expect(screen.getByRole("heading", { level: 1, name: "Yunxi Parent Messenger" })).toBeTruthy();
+    expect(screen.getByText(/Tidy up/)).toBeTruthy();
+    const open = screen.getByRole("link", { name: "Open the product ↗" });
+    expect(open.getAttribute("href")).toBe("https://notice.aiyeban.com");
+    expect(open.getAttribute("target")).toBe("_blank");
+    expect(open.getAttribute("rel")).toContain("noopener");
+    expect(screen.getByRole("link", { name: "Request something for this product" }).getAttribute("href")).toBe("/desk?project=notice");
+    expect(screen.getByRole("link", { name: "All projects" }).getAttribute("href")).toBe("/projects");
+    // its requests only, each to its card on the board
+    const requests = within(screen.getByRole("region", { name: "Requests" }));
+    expect(requests.getByRole("link", { name: /request 3/ }).getAttribute("href")).toBe("/board?card=HZ-0003");
+    expect(requests.queryByText(/request 5/)).toBeNull();
+    // the morning report's line about it, and the check on its request
+    const crew = within(screen.getByRole("region", { name: "Crew activity and releases" }));
+    expect(crew.getByText("fixed the handler")).toBeTruthy();
+    expect(crew.getByRole("link", { name: "Preview ↗" }).getAttribute("href")).toBe("https://p.example");
+    const checks = within(screen.getByRole("region", { name: "Latest checks" }));
+    expect(checks.getByRole("link", { name: /HZ-0003/ }).getAttribute("href")).toBe("/checks?check=r3%3Acheck%3A1");
+    expect(screen.getByRole("link", { name: "Open the demo-notice/ folder on GitHub ↗" }).getAttribute("href")).toBe(
+      "https://github.com/haodaz/heinzel/tree/main/demo-notice",
+    );
+  });
+
+  it("links the board's product row to the project pages", async () => {
+    serve([request(1, "new", { projectId: "notice" })]);
+    await show(<BoardView />);
+    const row = within(screen.getByRole("navigation", { name: "Projects" }));
+    expect(row.getByRole("link", { name: /Messenger/ }).getAttribute("href")).toBe("/projects/notice");
+    expect(row.getAllByRole("link")).toHaveLength(4);
   });
 });

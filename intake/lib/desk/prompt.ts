@@ -42,7 +42,9 @@ export function deskSystemPrompt(ctx: DeskContext, messages: readonly ChatMessag
     products,
     "",
     ctx.source ? `The person came from this page: ${ctx.source}` : "The person did not come from a product page.",
-    hint,
+    ctx.project
+      ? `The person chose the product on its project page: ${ctx.project}. Use projectId ${ctx.project} and do not ask which product it is, unless they say it is about another one.`
+      : hint,
     ctx.attachments.length > 0 ? `Files attached so far: ${ctx.attachments.join(", ")}` : "No files attached.",
     "",
     "Answer with one JSON object: {\"reply\": string, \"intent\": \"request\"|\"message\"|\"progress\"|\"chat\", \"ticket\": null or the ticket object}.",

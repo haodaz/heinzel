@@ -55,10 +55,10 @@ function serve(backend: Backend) {
   return fetchMock;
 }
 
-async function renderDesk() {
+async function renderDesk(props: Parameters<typeof DeskView>[0] = {}) {
   render(
     <LanguageProvider>
-      <DeskView />
+      <DeskView {...props} />
     </LanguageProvider>,
   );
   await act(async () => undefined);
@@ -78,6 +78,23 @@ beforeEach(() => {
   window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
   window.localStorage.setItem(SENDER_NAME_STORAGE_KEY, "Ada");
   navigation.to.mockReset();
+});
+
+describe("the request desk with a product preselected (?project=)", () => {
+  it("names the product under her job line and sends it with every turn", async () => {
+    const fetchMock = serve({ answers: [{ reply: "Where is it?", intent: "request", ticket: null, provider: "rules" }] });
+    await renderDesk({ project: "notice" });
+    expect(screen.getByRole("link", { name: "Product: Yunxi Parent Messenger" }).getAttribute("href")).toBe("/projects/notice");
+    await say("The read button does nothing");
+    const [, init] = posts(fetchMock, "/api/desk")[0];
+    expect(JSON.parse(String((init as RequestInit).body))).toMatchObject({ project: "notice" });
+  });
+
+  it("shows no product without one", async () => {
+    serve({ answers: [] });
+    await renderDesk();
+    expect(screen.queryByRole("link", { name: /^Product:/ })).toBeNull();
+  });
 });
 
 describe("the request desk", () => {

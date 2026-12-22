@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import type { CSSProperties } from "react";
 import { crewSummary, feedItems, myRequests } from "@/lib/dashboard";
+import { projectSummaries } from "@/lib/projectPages";
 import type { MessageKey } from "@/lib/i18n/dictionary";
 import { fill } from "@/lib/office/bubbles";
 import { cardsByStation, type ElfRole } from "@/lib/office/stations";
@@ -81,10 +84,38 @@ function BoardPreview({ requests }: Readonly<{ requests: readonly IntakeRequest[
   );
 }
 
+/** The compact projects panel: each product's tag, name and open count, each row to its project page. */
+function ProjectsPanel({ requests }: Readonly<{ requests: readonly IntakeRequest[] }>) {
+  const { t, locale } = useLanguage();
+  return (
+    <Panel icon="globe" title={t("dashProjectsTitle")} collapsible className="dash-projects" actions={<Link href="/projects">{t("projectAll")} ›</Link>}>
+      <ul className="mp-list">
+        {projectSummaries(requests).map(({ project, counts }) => (
+          <li key={project.id}>
+            <a className="mp-card board-preview-card dash-project-row" href={`/projects/${project.id}`}>
+              <span className="project-tag" style={{ "--tag": project.color } as CSSProperties}>
+                {project.short[locale]}
+              </span>
+              <span className="mp-card-title">{project.name[locale]}</span>
+              <span
+                className={`count${counts.open > 0 ? " is-busy" : ""}`}
+                title={t("projectCountOpen")}
+                aria-label={`${t("projectCountOpen")}: ${counts.open}`}
+              >
+                {counts.open}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 /**
  * The dashboard view, after Merry Shipmas: the world stays full-bleed and framed panels dock over its edges. Left: the
- * hero with the big orange button, 好大壮 (her asleep / working portrait), the morning report and scene cards to the
- * full pages. Bottom: the workshop feed. Right: the board preview, the night crew and the visitor's own requests.
+ * hero with the big orange button, 好大壮 (her asleep / working portrait), the morning report, scene cards to the
+ * full pages (项目 first) and the compact projects panel, which fills the rest of the column. Bottom: the workshop feed. Right: the board preview, the night crew and the visitor's own requests.
  * "展开工坊 / Expand the workshop" (one floating orange button at the bottom centre; or a click on the world) hides them.
  */
 export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt, onExpand }: Readonly<DashboardProps>) {
@@ -149,11 +180,13 @@ export function Dashboard({ requests, name, userId = null, onSend, onViewReceipt
           )}
         </Panel>
         <div className="mp-scene-grid dash-scenes">
+          <SceneCard scene="moon" icon="globe" label={t("pageProjects")} href="/projects" className="dash-scene-projects" />
           <SceneCard scene="board" icon="board" label={t("pageBoard")} href="/board" />
           <SceneCard scene="dragon" icon="chart" label={t("pageInsights")} href="/insights" />
           <SceneCard scene="report" icon="quill" label={t("pageReports")} href="/reports" />
           <SceneCard scene="inspection" icon="magnifier" label={t("pageChecks")} href="/checks" />
         </div>
+        <ProjectsPanel requests={requests} />
       </div>
 
       <Panel icon="sparkle" title={t("dashFeedTitle")} lights className="dash-feed">

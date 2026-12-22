@@ -48,6 +48,15 @@ describe("POST /api/desk", () => {
     expect(quota.take).not.toHaveBeenCalled();
   });
 
+  it("honours the product preselected on its project page and ignores an unknown one", async () => {
+    const ask = async (project: unknown) =>
+      ((await (await post({ messages: [{ role: "user", content: "家校通知的已读按钮点了没反应" }], locale: "zh", project })).json()) as { reply: string }).reply;
+    const asksProduct = /哪个产品|听起来是/;
+    expect(await ask("notice")).not.toMatch(asksProduct);
+    expect(await ask("nonsense")).toMatch(asksProduct);
+    expect(await ask(null)).toMatch(asksProduct);
+  });
+
   it("answers with the rules when no model is configured, counting the visitor and the IP", async () => {
     const response = await post(
       { messages: [{ role: "user", content: "家校通知的已读按钮点了没反应" }], locale: "zh" },

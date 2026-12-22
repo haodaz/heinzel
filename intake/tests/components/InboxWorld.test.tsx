@@ -441,6 +441,16 @@ describe("InboxView: dashboard view", () => {
     expect(screen.queryByRole("complementary", { name: "Requests and form" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Camera" })).toBeNull();
 
+    // the projects: a tile to /projects and the compact panel, each product to its page
+    expect(screen.getByRole("link", { name: "Projects" }).getAttribute("href")).toBe("/projects");
+    const projects = document.querySelector(".dash-projects") as HTMLElement;
+    expect([...projects.querySelectorAll("a.dash-project-row")].map((a) => a.getAttribute("href"))).toEqual([
+      "/projects/edu-dashboard",
+      "/projects/notice",
+      "/projects/afterschool",
+      "/projects/heinzel",
+    ]);
+    expect(projects.closest(".dash-left")?.lastElementChild).toBe(projects);
     // exactly one Expand the workshop: the floating one at the bottom centre
     const expand = screen.getAllByRole("button", { name: "Expand the workshop" });
     expect(expand).toHaveLength(1);

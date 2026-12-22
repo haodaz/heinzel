@@ -57,6 +57,8 @@ interface RequestFormProps {
    * then shows no product picker. Resolving to null cancels the send.
    */
   askProject?: (text: string) => Promise<ProjectPick | null>;
+  /** The product chosen before (?project= on the desk): the picker starts on it. */
+  project?: ProjectId | null;
 }
 
 export interface ProjectPick {
@@ -64,7 +66,7 @@ export interface ProjectPick {
   source: ProjectSource;
 }
 
-export function RequestForm({ source = null, onSubmitted, askProject }: Readonly<RequestFormProps>) {
+export function RequestForm({ source = null, onSubmitted, askProject, project: preselected = null }: Readonly<RequestFormProps>) {
   const { t, locale } = useLanguage();
   const { name } = useSenderName();
   const router = useRouter();
@@ -75,7 +77,7 @@ export function RequestForm({ source = null, onSubmitted, askProject }: Readonly
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   /** The product the sender chose; until then the guess from the text (or "other") is used. */
-  const [picked, setPicked] = useState<ProjectId | null>(null);
+  const [picked, setPicked] = useState<ProjectId | null>(preselected);
   const projectId = useId();
 
   if (name === null) {
