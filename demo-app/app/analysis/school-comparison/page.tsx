@@ -39,7 +39,7 @@ export default async function SchoolComparisonPage() {
         title={t("comparisonChartLabel")}
         bars={ranking.map((entry) => ({
           key: entry.school.code,
-          label: entry.school.name.en,
+          label: entry.school.name[locale],
           valueLabel: score(entry.average),
           segments: [
             {

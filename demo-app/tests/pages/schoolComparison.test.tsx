@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import SchoolComparisonPage from "@/app/analysis/school-comparison/page";
+import { loadDataset } from "@/lib/data";
 import { useLocale } from "../helpers/i18n";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn(), headers: vi.fn() }));
@@ -25,6 +26,20 @@ describe("school comparison page", () => {
     expect(within(table).getAllByText("初中")).toHaveLength(3);
     expect(screen.getByRole("columnheader", { name: "出勤率" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "各校平均分" })).toBeTruthy();
+  });
+
+  it("labels every bar of the average-score chart with the Chinese school name", async () => {
+    useLocale("zh");
+    render(await SchoolComparisonPage());
+
+    const schools = loadDataset().schools;
+    const chart = screen.getByRole("img", { name: "各校平均分" });
+    const labels = Array.from(chart.querySelectorAll(".bar-label")).map((node) => node.textContent);
+    expect(labels).toHaveLength(schools.length);
+    expect([...labels].sort()).toEqual(schools.map((school) => school.name.zh).sort());
+    for (const school of schools) {
+      expect(labels.some((label) => label?.includes(school.name.en))).toBe(false);
+    }
   });
 
   it("shows the English names", async () => {
