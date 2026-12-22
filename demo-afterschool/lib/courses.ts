@@ -69,14 +69,14 @@ export function filterCourses(courses: readonly Course[], filters: CourseFilters
     .sort((a, b) => a.school.localeCompare(b.school) || a.name[locale].localeCompare(b.name[locale], locale));
 }
 
-/** Seats still free in a slot. */
+/** Seats still free in a slot; never below 0, even when a slot is over-enrolled. */
 export function seatsLeft(slot: Slot): number {
-  return slot.capacity - slot.taken;
+  return Math.max(0, slot.capacity - slot.taken);
 }
 
-/** Whether a slot still takes sign-ups. */
+/** Whether a slot still takes sign-ups: only while it has a seat left. */
 export function canSignUp(slot: Slot): boolean {
-  return seatsLeft(slot) !== 0;
+  return seatsLeft(slot) > 0;
 }
 
 /** "周三 16:00–17:30" / "Wednesday 16:00–17:30". */

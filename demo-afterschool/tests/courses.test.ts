@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canSignUp,
   coursesHref,
   filterCourses,
   gradeName,
@@ -88,5 +89,16 @@ describe("names and seats", () => {
     const slot = { id: "x", weekday: 2, start: "16:00", end: "17:30", capacity: 20, taken: 15 };
     expect(slotLabel(slot, "zh")).toBe("周二 16:00–17:30");
     expect(seatsLeft(slot)).toBe(5);
+  });
+
+  it("never counts fewer than 0 seats and takes no sign-ups on a full slot", () => {
+    const slot = { id: "x", weekday: 4, start: "16:00", end: "17:30", capacity: 10, taken: 10 };
+    expect(seatsLeft({ ...slot, taken: 12 })).toBe(0);
+    expect(seatsLeft({ ...slot, taken: 11 })).toBe(0);
+    expect(seatsLeft(slot)).toBe(0);
+    expect(canSignUp({ ...slot, taken: 12 })).toBe(false);
+    expect(canSignUp({ ...slot, taken: 11 })).toBe(false);
+    expect(canSignUp(slot)).toBe(false);
+    expect(canSignUp({ ...slot, taken: 8 })).toBe(true);
   });
 });
