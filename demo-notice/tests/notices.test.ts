@@ -90,6 +90,29 @@ describe("read receipts", () => {
     expect(recipients(item)).toBe(rows[0].schoolClass.parents + rows[1].schoolClass.parents);
   });
 
+  it("rates each class as read out of its parents, never above 100%", () => {
+    const rows = readRows(DATASET.notices.find((item) => item.id === "N039")!);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.rate).toBeCloseTo(row.read / row.schoolClass.parents);
+      expect(row.rate).toBeLessThanOrEqual(1);
+    }
+    const grade7 = rows.find((row) => row.schoolClass.name.zh === "七年级1班")!;
+    expect([grade7.read, grade7.schoolClass.parents]).toEqual([35, 36]);
+    expect(formatPercent(grade7.rate, "zh-CN")).toBe("97%");
+  });
+
+  it("rates a class with no parents as 0, not NaN or Infinity", () => {
+    const empty = { ...DATASET.classes[0], code: "TEST-EMPTY", parents: 0 };
+    DATASET.classes.push(empty);
+    try {
+      const [row] = readRows(notice("z", { classes: [empty.code], reads: { [empty.code]: 0 } }));
+      expect(row.rate).toBe(0);
+    } finally {
+      DATASET.classes.splice(DATASET.classes.indexOf(empty), 1);
+    }
+  });
+
   it("gives the share of everyone reached who confirmed, over sent notices", () => {
     const item = notice("r", { reads: { "P01-3-1": 20 } });
     expect(overallReadRate([item])).toBeCloseTo(20 / recipients(item));
