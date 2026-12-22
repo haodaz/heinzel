@@ -1,7 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ChangeEvent, type CSSProperties, type FormEvent, type KeyboardEvent } from "react";
-import { ACCEPTED_EXTENSIONS, checkFiles } from "@/lib/attachments";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type ClipboardEvent,
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
+import { ACCEPTED_EXTENSIONS, checkFiles, type AttachmentProblem } from "@/lib/attachments";
 import { readDeviceValue, subscribeToDeviceValues, writeDeviceValue } from "@/lib/deviceStorage";
 import {
   DESK_CHATS_KEY,
@@ -19,6 +30,7 @@ import { HANDLER_LABELS, ticketText } from "@/lib/desk/ticket";
 import { myRequests } from "@/lib/dashboard";
 import { navigateTo } from "@/lib/navigate";
 import { fill } from "@/lib/office/bubbles";
+import { filesFromPaste } from "@/lib/pastedFiles";
 import { projectById, type ProjectId } from "@/lib/projects";
 import { formatReceiptTime } from "@/lib/receipt";
 import { submitRequest, failureOf } from "@/lib/submitRequest";
@@ -26,6 +38,7 @@ import type { IntakeRequest } from "@/lib/types";
 import { REQUIREMENTS_PORTRAIT_URL } from "@/lib/world/manifest";
 import { sceneStyle } from "@/lib/ui/scenes";
 import { AppHeader } from "../AppHeader";
+import { AttachmentChips, FILE_PROBLEM_MESSAGES, useFileDrop } from "../AttachmentChips";
 import { EmptyState } from "../EmptyState";
 import { useLanguage } from "../LanguageProvider";
 import { NamePrompt } from "../NamePrompt";
@@ -37,8 +50,8 @@ import { DeskApps, type TicketItem } from "./DeskApps";
 import { crewRunning } from "./LiveProgress";
 
 const GREETING = {
-  zh: "你好{name}！我是需求精灵。把你的想法告诉我，我一次问一个问题，帮你写成清楚的工单；也可以给好大壮留言，或者问问你的需求进度。截图、文档、表格可以用回形针附上。",
-  en: "Hi{name}! I'm the Requirements elf. Tell me your idea and I'll ask one question at a time and turn it into a clear ticket; you can also leave Hao Dazhuang a message or ask how your requests are doing. Attach screenshots, documents or spreadsheets with the paperclip.",
+  zh: "你好{name}！我是需求精灵。把你的想法告诉我，我一次问一个问题，帮你写成清楚的工单；也可以给好大壮留言，或者问问你的需求进度。截图、文档、表格可以用回形针附上，也可以直接粘贴或拖进来。",
+  en: "Hi{name}! I'm the Requirements elf. Tell me your idea and I'll ask one question at a time and turn it into a clear ticket; you can also leave Hao Dazhuang a message or ask how your requests are doing. Attach screenshots, documents or spreadsheets with the paperclip, or paste or drop them in.",
 };
 const MESSAGE_PREFILL = { zh: "给好大壮留言：", en: "A message for Hao Dazhuang: " };
 
@@ -122,8 +135,15 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
   const [pending, setPending] = useState<File[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
-  const [fileProblem, setFileProblem] = useState(false);
+  const [fileProblem, setFileProblem] = useState<AttachmentProblem | null>(null);
+  /** The plain form: its own card in the app area (never inside the chat), the text it starts with, a fresh key. */
   const [plainForm, setPlainForm] = useState(false);
+  const [formText, setFormText] = useState<string | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  /** The form opened the app area (closing the form closes it again), and the chat input wants focus back. */
+  const formOpenedApp = useRef(false);
+  const focusChat = useRef(false);
+  const input = useRef<HTMLTextAreaElement>(null);
   const [live, setLive] = useState<IntakeRequest | null>(null);
   /** The app area: open (a bottom sheet on phones), widened to the whole chat area, and whether progress was asked. */
   const [appOpen, setAppOpen] = useState(false);
@@ -152,6 +172,13 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
   }, [conversation.items.length, busy]);
+
+  // cancelling the plain form hands the focus back to the chat input
+  useEffect(() => {
+    if (plainForm || !focusChat.current) return;
+    focusChat.current = false;
+    input.current?.focus();
+  }, [plainForm, appOpen]);
 
   // Saves the conversation on the device, and its finished lines on the account (ignored before migration 0008).
   useEffect(() => {
@@ -217,8 +244,9 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
         return;
       }
       if (response.status === 429) {
+        // the daily limit: say so in the chat and open the plain form card beside it, starting with what was said
         append({ id: newId(), kind: "notice", text: t("deskLimit") });
-        setPlainForm(true);
+        openForm(said);
         return;
       }
       if (!response.ok) throw new Error(`desk ${response.status}`);
@@ -243,16 +271,40 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
     }
   }
 
+  /** Files from the paperclip, a paste or a drop: they wait above the input and go with the next message. */
+  function addPending(chosen: readonly File[]) {
+    const known = new Set(pending.map((file) => `${file.name}:${file.size}:${file.lastModified}`));
+    const next = [...pending, ...chosen.filter((file) => !known.has(`${file.name}:${file.size}:${file.lastModified}`))];
+    const problem = checkFiles([...files, ...next]);
+    if (problem === null) setPending(next);
+    setFileProblem(problem);
+  }
+
   function addFiles(event: ChangeEvent<HTMLInputElement>) {
     const chosen = Array.from(event.target.files ?? []);
     event.target.value = "";
-    const next = [...pending, ...chosen];
-    if (checkFiles([...files, ...next]) === null) {
-      setPending(next);
-      setFileProblem(false);
-    } else {
-      setFileProblem(true);
+    addPending(chosen);
+  }
+
+  /** Ctrl/Cmd+V of a screenshot or a copied file attaches it; pasted text stays text. */
+  function onPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const pasted = filesFromPaste(event.clipboardData);
+    if (pasted.length === 0) return;
+    event.preventDefault();
+    addPending(pasted);
+  }
+
+  const { dropping, dropProps } = useFileDrop(addPending);
+
+  /** Opens the plain form as its own card in the app area (the bottom sheet on phones); the chat stays as it is. */
+  function openForm(prefill: string | null = null) {
+    if (!plainForm) {
+      setFormText(prefill);
+      setFormKey((key) => key + 1);
+      formOpenedApp.current = !appOpen;
     }
+    setPlainForm(true);
+    setAppOpen(true);
   }
 
   async function submit(item: Extract<DeskItem, { kind: "ticket" }>) {
@@ -338,6 +390,17 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
   const showApps = appOpen;
   const openApps = () => setAppOpen(true);
 
+  /** Cancel: the form card closes (and the app area, if the form opened it with nothing else to show); focus back to the chat. */
+  function closeForm() {
+    setPlainForm(false);
+    if (formOpenedApp.current && ticket === null && live === null && !progressAsked) {
+      setAppOpen(false);
+      setAppFull(false);
+    }
+    formOpenedApp.current = false;
+    focusChat.current = true;
+  }
+
   return (
     <div className="app desk-app">
       <AppHeader />
@@ -391,6 +454,9 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
         <section className={`desk-body${showApps ? " has-apps" : ""}${showApps && appFull ? " is-app-full" : ""}`} aria-label={t("deskTitle")}>
           {/* the display controls belong to the chat area, in its top-right */}
           <div className="desk-display" role="group" aria-label={t("deskAppArea")}>
+            <button type="button" className="desk-icon-button desk-display-form" title={t("deskUseFormHint")} aria-pressed={showApps && plainForm} onClick={() => openForm()}>
+              {t("deskUseForm")}
+            </button>
             <button type="button" className="desk-icon-button desk-display-apps" aria-pressed={showApps} onClick={() => setAppOpen((value) => !value)}>
               <span aria-hidden="true">◫</span> {t(showApps ? "deskAppClose" : "deskAppOpen")}
             </button>
@@ -404,7 +470,12 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
               <span aria-hidden="true">⤢</span> {t(appFull ? "deskAppSplit" : "deskAppFull")}
             </button>
           </div>
-          <div className="desk-flow paper">
+          <div className={`desk-flow paper${dropping ? " is-dropping" : ""}`} {...dropProps}>
+            {dropping && (
+              <p className="drop-hint" aria-hidden="true">
+                {t("dropToAttach")}
+              </p>
+            )}
             {name === null && (
               <div className="panel desk-name-card">
                 <p className="caps">{t("deskNameTitle")}</p>
@@ -432,26 +503,17 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
             </ol>
 
             <form className="desk-composer" onSubmit={(event) => void send(event)}>
-              {pending.length > 0 && (
-                <ul className="desk-files">
-                  {pending.map((file) => (
-                    <li key={`${file.name}:${file.size}`} className="chip">
-                      {file.name}
-                      <button
-                        type="button"
-                        className="button button-small"
-                        aria-label={`${t("deskRemoveFile")}: ${file.name}`}
-                        onClick={() => setPending((list) => list.filter((f) => f !== file))}
-                      >
-                        ×
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {fileProblem && (
+              <AttachmentChips
+                files={pending}
+                removeLabel={t("deskRemoveFile")}
+                onRemove={(file) => {
+                  setPending((list) => list.filter((f) => f !== file));
+                  setFileProblem(null);
+                }}
+              />
+              {fileProblem !== null && (
                 <p className="notice notice-error" role="alert">
-                  {t("formFilesBadType")}
+                  {t(FILE_PROBLEM_MESSAGES[fileProblem])}
                 </p>
               )}
               <div className="desk-input-row">
@@ -473,6 +535,7 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
                   {t("deskInputLabel")}
                 </label>
                 <textarea
+                  ref={input}
                   id={inputId}
                   className="textarea desk-input"
                   rows={2}
@@ -481,16 +544,13 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
                   value={text}
                   onChange={(event) => setText(event.target.value)}
                   onKeyDown={onKeyDown}
+                  onPaste={onPaste}
                 />
                 <button type="submit" className="button button-cta" disabled={busy || text.trim() === ""}>
                   {t("deskSend")}
                 </button>
               </div>
-              <button type="button" className="button button-link desk-plain-toggle" onClick={() => setPlainForm((value) => !value)}>
-                {plainForm ? t("deskPlainFormClose") : t("deskPlainForm")}
-              </button>
             </form>
-            {plainForm && <RequestForm source={source} project={project} onSubmitted={() => reload()} />}
           </div>
           {showApps && (
             <>
@@ -509,6 +569,22 @@ export function DeskView({ source = null, topic = null, project = null }: Readon
                 onDismiss={dismiss}
                 onEdit={(item) => setItem(item.id, (current) => ({ ...current, state: "editing" }) as DeskItem)}
                 onSave={(id, next) => setItem(id, (current) => ({ ...current, ticket: next, state: "draft" }) as DeskItem)}
+                onCancelEdit={(item) => setItem(item.id, (current) => ({ ...current, state: "draft" }) as DeskItem)}
+                plainForm={
+                  plainForm ? (
+                    <RequestForm
+                      key={formKey}
+                      embedded
+                      source={source}
+                      project={project}
+                      initialText={formText}
+                      cancelLabel={t("deskPlainCancel")}
+                      onCancel={closeForm}
+                      onSubmitted={() => reload()}
+                    />
+                  ) : null
+                }
+                onCancelForm={closeForm}
               />
             </>
           )}

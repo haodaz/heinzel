@@ -21,6 +21,8 @@ interface TicketCardProps {
   onSubmit: () => void;
   onEdit: () => void;
   onSave: (ticket: Ticket) => void;
+  /** Leaves editing without changes (back to the draft). */
+  onCancelEdit?: () => void;
   onDismiss: () => void;
 }
 
@@ -36,12 +38,12 @@ function lines(text: string): string[] {
  * attachments, open questions, who it goes to and the release rule. 确认提交 creates it (then the card turns into
  * the receipt with its HZ number and a saveable PNG), 修改 edits the fields inline, 先不了 creates nothing.
  */
-export function TicketCard({ ticket, state, request, onSubmit, onEdit, onSave, onDismiss }: Readonly<TicketCardProps>) {
+export function TicketCard({ ticket, state, request, onSubmit, onEdit, onSave, onCancelEdit, onDismiss }: Readonly<TicketCardProps>) {
   const { t, locale } = useLanguage();
   const id = useId();
 
   if (state === "submitted" && request) return <TicketReceipt request={request} />;
-  if (state === "editing") return <TicketEditor ticket={ticket} onSave={onSave} />;
+  if (state === "editing") return <TicketEditor ticket={ticket} onSave={onSave} onCancel={onCancelEdit} />;
 
   const rows: [string, ReactNode][] = [
     [t("ticketType"), TYPE_LABELS[ticket.type][locale]],
@@ -102,7 +104,7 @@ export function TicketCard({ ticket, state, request, onSubmit, onEdit, onSave, o
 }
 
 /** The card's fields as inputs; saving re-routes it (type and product decide the handler and the release rule). */
-function TicketEditor({ ticket, onSave }: Readonly<{ ticket: Ticket; onSave: (ticket: Ticket) => void }>) {
+function TicketEditor({ ticket, onSave, onCancel }: Readonly<{ ticket: Ticket; onSave: (ticket: Ticket) => void; onCancel?: () => void }>) {
   const { t, locale } = useLanguage();
   const id = useId();
   const [title, setTitle] = useState(ticket.title);
@@ -187,6 +189,11 @@ function TicketEditor({ ticket, onSave }: Readonly<{ ticket: Ticket; onSave: (ti
         <button type="submit" className="button button-primary">
           {t("ticketSave")}
         </button>
+        {onCancel && (
+          <button type="button" className="button" onClick={onCancel}>
+            {t("ticketCancelEdit")}
+          </button>
+        )}
       </div>
     </form>
   );

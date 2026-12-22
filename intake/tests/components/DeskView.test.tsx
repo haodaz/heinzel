@@ -230,7 +230,155 @@ describe("the request desk", () => {
       url === "/api/desk" ? Response.json({ error: "daily_limit" }, { status: 429 }) : Response.json({ requests: [] }),
     );
     await say("One more");
-    expect(screen.getByText(/We have talked a lot today/)).toBeTruthy();
-    expect(screen.getByLabelText("What should the night crew do?")).toBeTruthy();
+    expect(screen.getByText(/We have reached today's chat limit/)).toBeTruthy();
+    // the plain form opens as its own card in the app area, never inside the chat, starting with what was said
+    const apps = within(screen.getByRole("complementary", { name: "App area" }));
+    const card = within(apps.getByRole("region", { name: "Plain form" }));
+    expect((card.getByLabelText("What should the night crew do?") as HTMLTextAreaElement).value).toBe("One more");
+    expect(card.getAllByRole("button", { name: "Cancel, back to chat" })).toHaveLength(2);
+    expect(document.querySelector(".desk-flow .request-form")).toBeNull();
+  });
+});
+
+describe("the plain form card", () => {
+  it("opens from Use a form in the chat area's top-right, in the app area, and leaves the chat untouched", async () => {
+    serve({ answers: [{ reply: "Which page is it on?", intent: "request", ticket: null, provider: "rules" }] });
+    await renderDesk();
+    await say("The read button is broken");
+    const input = screen.getByLabelText("Your message to the Requirements elf") as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: "half-typed thought" } });
+
+    const useForm = within(screen.getByRole("group", { name: "App area" })).getByRole("button", { name: "Use a form" });
+    // the entry is no longer under the input
+    expect(within(document.querySelector(".desk-composer") as HTMLElement).queryByRole("button", { name: /form/i })).toBeNull();
+    fireEvent.click(useForm);
+
+    const apps = within(screen.getByRole("complementary", { name: "App area" }));
+    const card = within(apps.getByRole("region", { name: "Plain form" }));
+    expect(card.getByRole("heading", { name: "Plain form" })).toBeTruthy();
+    expect(card.getByRole("button", { name: "Send request" })).toBeTruthy();
+    expect(card.getAllByRole("button", { name: "Cancel, back to chat" })).toHaveLength(2);
+    // nothing of the form is inside the chat card; the chat keeps its history and the typed text
+    const flow = document.querySelector(".desk-flow") as HTMLElement;
+    expect(flow.querySelector("form.request-form")).toBeNull();
+    expect(within(flow).getByText("Which page is it on?")).toBeTruthy();
+    expect(input.value).toBe("half-typed thought");
+  });
+
+  it.each([0, 1])("cancel (button %i) closes the card, restores the chat and puts the focus back in the input", async (which) => {
+    serve({ answers: [{ reply: "Which page is it on?", intent: "request", ticket: null, provider: "rules" }] });
+    await renderDesk();
+    await say("The read button is broken");
+    const input = screen.getByLabelText("Your message to the Requirements elf") as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: "still here" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use a form" }));
+    const card = within(screen.getByRole("region", { name: "Plain form" }));
+    await act(async () => {
+      fireEvent.click(card.getAllByRole("button", { name: "Cancel, back to chat" })[which]);
+    });
+    expect(screen.queryByRole("region", { name: "Plain form" })).toBeNull();
+    // the form opened the app area, so it closes again
+    expect(screen.queryByRole("complementary", { name: "App area" })).toBeNull();
+    expect(screen.getByText("Which page is it on?")).toBeTruthy();
+    expect(input.value).toBe("still here");
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("keeps the app area open with the ticket when the form is cancelled", async () => {
+    serve({ answers: [{ reply: "Here it is.", intent: "request", ticket, provider: "rules" }] });
+    await renderDesk();
+    await say("The read button is broken");
+    fireEvent.click(screen.getByRole("button", { name: "Use a form" }));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "Cancel, back to chat" })[0]);
+    });
+    expect(screen.getByRole("article", { name: "Read button does nothing" })).toBeTruthy();
+  });
+});
+
+describe("the draft ticket card", () => {
+  it("has Submit, Edit and Not now; editing can be cancelled without changes", async () => {
+    const fetchMock = serve({ answers: [{ reply: "Here it is.", intent: "request", ticket, provider: "rules" }] });
+    await renderDesk();
+    await say("The read button is broken");
+    const card = within(screen.getByRole("article", { name: "Read button does nothing" }));
+    expect(card.getByRole("button", { name: "Submit" })).toBeTruthy();
+    expect(card.getByRole("button", { name: "Not now" })).toBeTruthy();
+    fireEvent.click(card.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Changed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel editing" }));
+    expect(screen.getByRole("article", { name: "Read button does nothing" })).toBeTruthy();
+    expect(posts(fetchMock, "/api/requests")).toHaveLength(0);
+  });
+});
+
+describe("attachments pasted or dropped into the chat", () => {
+  const chatInput = () => screen.getByLabelText("Your message to the Requirements elf") as HTMLTextAreaElement;
+
+  it("attaches a pasted screenshot as 截图-HHMMSS.png and sends it with the next message", async () => {
+    const fetchMock = serve({ answers: [{ reply: "Thanks.", intent: "request", ticket: null, provider: "rules" }] });
+    await renderDesk();
+    const shot = new File(["png"], "image.png", { type: "image/png" });
+    const allowed = fireEvent.paste(chatInput(), { clipboardData: { files: [shot], types: ["Files"], getData: () => "" } });
+    expect(allowed).toBe(false);
+    const remove = screen.getByRole("button", { name: /^Remove: 截图-\d{6}\.png$/ });
+    expect(remove.closest(".attach-chip")?.querySelector(".attach-chip-thumb")).toBeTruthy();
+
+    await say("See the screenshot");
+    const body = JSON.parse(String(posts(fetchMock, "/api/desk")[0][1]?.body)) as { attachments: string[] };
+    expect(body.attachments).toHaveLength(1);
+    expect(body.attachments[0]).toMatch(/^截图-\d{6}\.png$/);
+    expect(screen.queryByRole("button", { name: /^Remove:/ })).toBeNull();
+  });
+
+  it("lets pasted text be text", async () => {
+    serve({ answers: [] });
+    await renderDesk();
+    const allowed = fireEvent.paste(chatInput(), { clipboardData: { files: [], types: ["text/plain"], getData: () => "hello" } });
+    expect(allowed).toBe(true);
+    expect(screen.queryByRole("button", { name: /^Remove:/ })).toBeNull();
+  });
+
+  it("refuses a pasted file of the wrong type with a clear message", async () => {
+    serve({ answers: [] });
+    await renderDesk();
+    fireEvent.paste(chatInput(), { clipboardData: { files: [new File(["x"], "run.exe")], types: ["Files"], getData: () => "" } });
+    expect(screen.getByRole("alert").textContent).toMatch(/This file type is not accepted/);
+    expect(screen.queryByRole("button", { name: /^Remove:/ })).toBeNull();
+  });
+
+  it("shows Drop to attach while files are dragged over the chat card, and attaches dropped files", async () => {
+    serve({ answers: [] });
+    await renderDesk();
+    const flow = document.querySelector(".desk-flow") as HTMLElement;
+    fireEvent.dragEnter(flow, { dataTransfer: { types: ["Files"], files: [] } });
+    expect(screen.getByText("Drop to attach")).toBeTruthy();
+    expect(flow.classList.contains("is-dropping")).toBe(true);
+    const files = [new File(["a,b"], "data.csv", { type: "text/csv" }), new File(["pdf"], "spec.pdf", { type: "application/pdf" })];
+    fireEvent.drop(flow, { dataTransfer: { types: ["Files"], files } });
+    expect(screen.queryByText("Drop to attach")).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove: data.csv" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove: spec.pdf" }));
+    expect(screen.queryByRole("button", { name: "Remove: spec.pdf" })).toBeNull();
+  });
+
+  it("refuses a sixth file", async () => {
+    serve({ answers: [] });
+    await renderDesk();
+    const flow = document.querySelector(".desk-flow") as HTMLElement;
+    const files = Array.from({ length: 6 }, (_, i) => new File(["x"], `f${i}.png`, { type: "image/png" }));
+    fireEvent.drop(flow, { dataTransfer: { types: ["Files"], files } });
+    expect(screen.getByRole("alert").textContent).toBe("You can attach up to 5 files.");
+  });
+
+  it("pastes files into the plain form card too", async () => {
+    serve({ answers: [] });
+    await renderDesk();
+    fireEvent.click(screen.getByRole("button", { name: "Use a form" }));
+    const card = within(screen.getByRole("region", { name: "Plain form" }));
+    fireEvent.paste(card.getByLabelText("What should the night crew do?"), {
+      clipboardData: { files: [new File(["png"], "image.png", { type: "image/png" })], types: ["Files"], getData: () => "" },
+    });
+    expect(card.getByText(/^截图-\d{6}\.png$/)).toBeTruthy();
   });
 });

@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, useState, type ChangeEvent, type FormEvent } from "react";
+import { useId, useState, type ChangeEvent, type ClipboardEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ACCEPTED_EXTENSIONS, checkFiles, type AttachmentProblem } from "@/lib/attachments";
+import { ACCEPTED_EXTENSIONS, checkFiles } from "@/lib/attachments";
 import { feedbackPrefill, withFeedbackSource } from "@/lib/feedbackSource";
 import { formatBytes } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n/dictionary";
@@ -11,6 +11,8 @@ import { guessProject } from "@/lib/projectGuess";
 import { PROJECTS, type ProjectId, type ProjectSource } from "@/lib/projects";
 import { failureOf, submitRequest, type SubmitFailure } from "@/lib/submitRequest";
 import { MAX_TEXT_LENGTH, type IntakeRequest } from "@/lib/types";
+import { filesFromPaste } from "@/lib/pastedFiles";
+import { FILE_PROBLEM_MESSAGES, useFileDrop } from "./AttachmentChips";
 import { useLanguage } from "./LanguageProvider";
 import { useSenderName } from "./useSenderName";
 
@@ -20,13 +22,6 @@ const FAILURE_MESSAGES: Record<Exclude<SubmitFailure, "unauthorized">, MessageKe
   invalid: "formInvalid",
   upload_failed: "formUploadFailed",
   failed: "formFailed",
-};
-
-const FILE_PROBLEM_MESSAGES: Record<AttachmentProblem, MessageKey> = {
-  too_many: "formFilesTooMany",
-  bad_type: "formFilesBadType",
-  empty: "formFilesEmpty",
-  too_big: "formFilesTooBig",
 };
 
 function PaperclipIcon() {
@@ -59,6 +54,13 @@ interface RequestFormProps {
   askProject?: (text: string) => Promise<ProjectPick | null>;
   /** The product chosen before (?project= on the desk): the picker starts on it. */
   project?: ProjectId | null;
+  /** Inside a card that has its own title (the desk's plain form card): no title of its own. */
+  embedded?: boolean;
+  /** Text to start with (what the visitor said when the desk hit its daily limit). */
+  initialText?: string | null;
+  /** Shows a secondary cancel button next to Send with this label. */
+  cancelLabel?: string;
+  onCancel?: () => void;
 }
 
 export interface ProjectPick {
@@ -66,19 +68,29 @@ export interface ProjectPick {
   source: ProjectSource;
 }
 
-export function RequestForm({ source = null, onSubmitted, askProject, project: preselected = null }: Readonly<RequestFormProps>) {
+export function RequestForm({
+  source = null,
+  onSubmitted,
+  askProject,
+  project: preselected = null,
+  embedded = false,
+  initialText = null,
+  cancelLabel,
+  onCancel,
+}: Readonly<RequestFormProps>) {
   const { t, locale } = useLanguage();
   const { name } = useSenderName();
   const router = useRouter();
   const filesInputId = useId();
   // null until the sender types, so the prefilled page line follows a language switch.
-  const [edited, setEdited] = useState<string | null>(null);
+  const [edited, setEdited] = useState<string | null>(initialText || null);
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   /** The product the sender chose; until then the guess from the text (or "other") is used. */
   const [picked, setPicked] = useState<ProjectId | null>(preselected);
   const projectId = useId();
+  const { dropping, dropProps } = useFileDrop(addChosen);
 
   if (name === null) {
     return <p className="card hint form-needs-name">{t("formNeedsName")}</p>;
@@ -89,11 +101,10 @@ export function RequestForm({ source = null, onSubmitted, askProject, project: p
   const guessed: ProjectId = guess.confident && guess.project ? guess.project : "other";
   const chosen: ProjectPick = picked === null ? { project: guessed, source: "guessed" } : { project: picked, source: "picked" };
 
-  function addFiles(event: ChangeEvent<HTMLInputElement>) {
+  /** Files from the paperclip, a paste or a drop: added when the set still keeps the attachment rules. */
+  function addChosen(chosen: readonly File[]) {
     const known = new Set(files.map(fileKey));
-    const picked = Array.from(event.target.files ?? []).filter((file) => !known.has(fileKey(file)));
-    event.target.value = "";
-    const next = [...files, ...picked];
+    const next = [...files, ...chosen.filter((file) => !known.has(fileKey(file)))];
     const problem = checkFiles(next);
     if (problem === null) {
       setFiles(next);
@@ -101,6 +112,21 @@ export function RequestForm({ source = null, onSubmitted, askProject, project: p
     } else {
       setFeedback({ kind: "error", message: FILE_PROBLEM_MESSAGES[problem] });
     }
+  }
+
+  function addFiles(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    addChosen(chosen);
+  }
+
+  /** A pasted screenshot or copied file is attached; pasted text stays text. */
+  function onPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
+    if (sending) return;
+    const pasted = filesFromPaste(event.clipboardData);
+    if (pasted.length === 0) return;
+    event.preventDefault();
+    addChosen(pasted);
   }
 
   function removeFile(file: File) {
@@ -144,8 +170,17 @@ export function RequestForm({ source = null, onSubmitted, askProject, project: p
   }
 
   return (
-    <form className="card request-form" onSubmit={handleSubmit}>
-      <h2 className="card-title">{t("formTitle")}</h2>
+    <form
+      className={`${embedded ? "" : "card "}request-form${dropping ? " is-dropping" : ""}`}
+      onSubmit={handleSubmit}
+      {...(sending ? {} : dropProps)}
+    >
+      {!embedded && <h2 className="card-title">{t("formTitle")}</h2>}
+      {dropping && (
+        <p className="drop-hint" aria-hidden="true">
+          {t("dropToAttach")}
+        </p>
+      )}
       <label className="field">
         {t("formTextLabel")}
         <textarea
@@ -157,6 +192,7 @@ export function RequestForm({ source = null, onSubmitted, askProject, project: p
           placeholder={t("formTextPlaceholder")}
           value={text}
           onChange={(event) => setEdited(event.target.value)}
+          onPaste={onPaste}
         />
       </label>
       <div className="file-picker">
@@ -220,9 +256,20 @@ export function RequestForm({ source = null, onSubmitted, askProject, project: p
           </span>
         </div>
       )}
-      <button className="button button-primary button-wide" type="submit" disabled={sending || text.trim() === ""}>
-        {sending ? t("formSending") : t("formSubmit")}
-      </button>
+      {onCancel ? (
+        <div className="actions request-form-actions">
+          <button className="button button-primary" type="submit" disabled={sending || text.trim() === ""}>
+            {sending ? t("formSending") : t("formSubmit")}
+          </button>
+          <button className="button" type="button" onClick={onCancel}>
+            {cancelLabel}
+          </button>
+        </div>
+      ) : (
+        <button className="button button-primary button-wide" type="submit" disabled={sending || text.trim() === ""}>
+          {sending ? t("formSending") : t("formSubmit")}
+        </button>
+      )}
       {feedback?.kind === "sent" && (
         <p className="notice" role="status">
           {t("formSent")}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import type { DeskItem } from "@/lib/desk/conversation";
 import type { Ticket } from "@/lib/desk/ticket";
 import { projectById, type ProjectId } from "@/lib/projects";
@@ -43,7 +43,11 @@ interface DeskAppsProps {
   onSubmit: (item: TicketItem) => void;
   onEdit: (item: TicketItem) => void;
   onSave: (id: string, ticket: Ticket) => void;
+  onCancelEdit: (item: TicketItem) => void;
   onDismiss: (item: TicketItem) => void;
+  /** The plain form (its own card, first in the app area), or null when it is not open. */
+  plainForm?: ReactNode;
+  onCancelForm?: () => void;
 }
 
 /**
@@ -53,14 +57,15 @@ interface DeskAppsProps {
  * related open requests. Its own controls (expand, close) sit in its top-right. On phones it is a bottom sheet.
  */
 export function DeskApps(props: Readonly<DeskAppsProps>) {
-  const { ticket, live, onHideLive, mine, progress, expanded, onToggleExpand, onClose } = props;
+  const { ticket, live, onHideLive, mine, progress, expanded, onToggleExpand, onClose, plainForm = null, onCancelForm } = props;
   const { t, locale } = useLanguage();
   const titleId = useId();
+  const formTitleId = useId();
   const projectId = ticket?.ticket.projectId ?? null;
   const product = projectId && projectId !== "other" ? projectById(projectId) : null;
   const submittedId = ticket?.state === "submitted" ? (ticket.request?.id ?? null) : null;
   const related = relatedRequests(mine, projectId, submittedId);
-  const empty = !ticket && !live && !progress;
+  const empty = !ticket && !live && !progress && plainForm === null;
 
   const requestsCard = (
     <section className="desk-app-card paper" aria-label={progress ? t("deskProgressTitle") : t("deskAppRelated")}>
@@ -110,6 +115,19 @@ export function DeskApps(props: Readonly<DeskAppsProps>) {
       </header>
       <div className="desk-apps-body">
         {empty && <p className="hint desk-apps-empty">{t("deskAppEmpty")}</p>}
+        {plainForm !== null && (
+          <section className="desk-app-card paper desk-plain-card" aria-labelledby={formTitleId}>
+            <header className="desk-plain-head">
+              <h3 id={formTitleId} className="desk-app-card-title">
+                {t("deskPlainTitle")}
+              </h3>
+              <button type="button" className="button button-small" onClick={onCancelForm}>
+                {t("deskPlainCancel")}
+              </button>
+            </header>
+            {plainForm}
+          </section>
+        )}
         {progress && requestsCard}
         {ticket && (
           <section className="desk-app-card is-ticket" aria-label={t(ticket.state === "submitted" ? "deskAppReceipt" : "deskAppTicket")}>
@@ -120,6 +138,7 @@ export function DeskApps(props: Readonly<DeskAppsProps>) {
               onSubmit={() => props.onSubmit(ticket)}
               onEdit={() => props.onEdit(ticket)}
               onSave={(next) => props.onSave(ticket.id, next)}
+              onCancelEdit={() => props.onCancelEdit(ticket)}
               onDismiss={() => props.onDismiss(ticket)}
             />
           </section>

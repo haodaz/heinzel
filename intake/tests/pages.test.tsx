@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 async function renderInbox(searchParams: Record<string, string | string[] | undefined>) {
   const page = await DeskPage({ searchParams: Promise.resolve(searchParams) });
   render(<LanguageProvider>{page}</LanguageProvider>);
-  fireEvent.click(screen.getByRole("button", { name: "Rather fill in a form?" }));
+  fireEvent.click(screen.getByRole("button", { name: "Use a form" }));
   return screen.getByLabelText("What should the night crew do?");
 }
 
